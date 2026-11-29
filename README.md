@@ -1,6 +1,7 @@
 # centralized_dashboard_konu
 
-React + TypeScript app scaffolded with Vite.
+Konu CEO 360°: one-screen dashboard for leadership (sales, marketing, finance, operations, data collection, GIS).
+All numbers are **sample data** in `src/data.ts` until the live feeds are connected. Product brief: `PRODUCT.md`.
 
 ```bash
 npm install
