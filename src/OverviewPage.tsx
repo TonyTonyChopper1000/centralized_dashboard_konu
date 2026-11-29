@@ -1,12 +1,13 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react'
-import { ALERTS, DECISIONS, TEAMS, type Status } from './data'
-import { ICONS, STATUS_WORD, href, teamLabel } from './shared'
+import { DECISIONS, type Status } from './data'
+import { ICONS, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
 
 const ORDER: Record<Status, number> = { bad: 0, warn: 1, ok: 2 }
 
 export default function OverviewPage() {
-  const teams = [...TEAMS].sort((a, b) => ORDER[a.status] - ORDER[b.status])
-  const count = (s: Status) => TEAMS.filter((t) => t.status === s).length
+  const { teams: all, alerts } = useLiveTeams()
+  const teams = [...all].sort((a, b) => ORDER[a.status] - ORDER[b.status])
+  const count = (s: Status) => all.filter((t) => t.status === s).length
 
   return (
     <>
@@ -28,7 +29,7 @@ export default function OverviewPage() {
           </div>
         ))}
         <div className="tally-item">
-          <span className="tally-num">{ALERTS.length}</span>
+          <span className="tally-num">{alerts.length}</span>
           <span className="tally-word muted">Alerts open</span>
         </div>
         <div className="tally-item">
@@ -49,7 +50,7 @@ export default function OverviewPage() {
         <ul>
           {teams.map((t) => {
             const Icon = ICONS[t.id]
-            const n = ALERTS.filter((a) => a.team === t.id).length
+            const n = alerts.filter((a) => a.team === t.id).length
             const [m1, m2] = t.metrics
             return (
               <li key={t.id}>
