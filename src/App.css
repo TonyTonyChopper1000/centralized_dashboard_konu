@@ -2523,3 +2523,263 @@ a {
   white-space: nowrap;
   min-width: 0;
 }
+
+
+/* ---------- Team files: search, filters, groups ---------- */
+
+.ftools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.fsearch {
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.fsearch:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px rgb(23 25 28 / 0.06);
+}
+
+.fsearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.fsearch input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.fsearch input::placeholder {
+  color: var(--muted);
+}
+
+.fsearch kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font: 600 0.75rem / 1 inherit;
+  color: var(--muted);
+}
+
+.fsearch-clear {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fsearch-clear:hover {
+    background: var(--bg);
+    color: var(--ink);
+  }
+}
+
+.fwhen {
+  flex: none;
+}
+
+.fchips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.fchip-n {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.fchip[aria-checked='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.fchip[aria-checked='true'] .fchip-n {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fchip[aria-checked='false']:hover {
+    border-color: var(--line-strong);
+  }
+}
+
+.fchip:active {
+  transform: scale(0.97);
+}
+
+/* group cards */
+.fgroup-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.fgroup-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  flex: none;
+}
+
+.fgroup-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.fgroup-title p {
+  font-size: 0.75rem;
+}
+
+/* filtered results */
+.fresults {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 20px 10px;
+  box-shadow: var(--shadow);
+}
+
+.fresults-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 0.875rem;
+}
+
+.fresults .frow {
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.fgroup-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.fempty {
+  padding: 36px 0 40px;
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+
+.fempty p:first-child {
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+
+.frow mark {
+  background: #fff3c4;
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.changes-btn {
+  margin-left: auto;
+  min-height: 32px;
+}
+
+@media (max-width: 720px) {
+  .fwhen {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fchips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px 16px;
+    padding: 0 16px;
+  }
+  .fchip {
+    flex: none;
+  }
+  .fresults {
+    padding: 4px 14px 8px;
+  }
+  .fresults .frow {
+    grid-template-columns: auto 1fr auto;
+  }
+  .fgroup-tag {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fchip:active {
+    transform: none;
+  }
+}

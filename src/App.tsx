@@ -364,7 +364,8 @@ export default function App() {
   // Esc on any inner page goes home
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && route.page !== 'home') go(href.home)
+      const typing = /input|textarea|select/i.test((e.target as HTMLElement).tagName)
+      if (e.key === 'Escape' && !typing && route.page !== 'home') go(href.home)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
