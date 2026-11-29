@@ -17,8 +17,16 @@ export type WorkbookInfo = {
   lastModified?: string
   sheets?: SheetInfo[]
 }
+export type FoundFile = { site: string; name: string; path: string; lastModified?: string; url: string }
 export type ExcelCheck =
-  | { ok: true; checkedAt: string; permissions: string[]; workbooks: WorkbookInfo[] }
+  | {
+      ok: true
+      checkedAt: string
+      permissions: string[]
+      workbooks: WorkbookInfo[]
+      // when no links are set: the Excel files the app can see, to pick from
+      found?: { sites: number; files: FoundFile[]; note?: string }
+    }
   | { ok: false; error: string; missing?: string[] }
 
 const REQUIRED = ['AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET'] as const
@@ -135,6 +143,36 @@ async function inspectWorkbook(token: string, ref: WorkbookRef): Promise<Workboo
   }
 }
 
+// Lists SharePoint sites the app can read and the Excel files in each site's main document library.
+async function findExcelFiles(token: string): Promise<{ sites: number; files: FoundFile[]; note?: string }> {
+  try {
+    const sites = await graph<{ value: { id: string; displayName?: string; name?: string }[] }>(token, '/sites?search=*&$select=id,displayName,name&$top=50')
+    const files: FoundFile[] = []
+    for (const site of sites.value.slice(0, 25)) {
+      try {
+        const hits = await graph<{
+          value: { name: string; webUrl: string; lastModifiedDateTime?: string; parentReference?: { path?: string }; file?: unknown }[]
+        }>(token, `/sites/${encodeURIComponent(site.id)}/drive/root/search(q='xlsx')?$select=name,webUrl,lastModifiedDateTime,parentReference,file&$top=50`)
+        for (const f of hits.value.filter((h) => h.file && /\.xlsx?$/i.test(h.name))) {
+          files.push({
+            site: site.displayName ?? site.name ?? site.id,
+            name: f.name,
+            path: (f.parentReference?.path ?? '').replace(/^\/drives\/[^/]+\/root:?/, '') || '/',
+            lastModified: f.lastModifiedDateTime,
+            url: f.webUrl,
+          })
+        }
+      } catch {
+        /* a site without a document library, or no access: skip */
+      }
+    }
+    files.sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
+    return { sites: sites.value.length, files: files.slice(0, 60) }
+  } catch (e) {
+    return { sites: 0, files: [], note: e instanceof Error ? e.message : 'Could not list sites' }
+  }
+}
+
 export async function checkExcel(env: Env): Promise<ExcelCheck> {
   const missing = REQUIRED.filter((k) => !env[k]?.trim())
   if (missing.length) return { ok: false, error: 'Azure app details are not set', missing }
@@ -142,7 +180,8 @@ export async function checkExcel(env: Env): Promise<ExcelCheck> {
     const token = await graphToken(env)
     const refs = parseWorkbooks(env.SHAREPOINT_WORKBOOK_URLS)
     const workbooks = await Promise.all(refs.map((r) => inspectWorkbook(token, r)))
-    return { ok: true, checkedAt: new Date().toISOString(), permissions: rolesOf(token), workbooks }
+    const found = refs.length === 0 ? await findExcelFiles(token) : undefined
+    return { ok: true, checkedAt: new Date().toISOString(), permissions: rolesOf(token), workbooks, found }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'Microsoft request failed' }
   }
