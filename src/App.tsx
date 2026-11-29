@@ -9,6 +9,7 @@ import MarketingPage from './MarketingPage'
 import SalesPage from './SalesPage'
 import FinancePage from './FinancePage'
 import GisPage from './GisPage'
+import TechPage from './TechPage'
 import { useBusiness } from './business'
 import './App.css'
 
@@ -367,7 +368,7 @@ export default function App() {
         {route.page === 'home' && <HomePage />}
         {route.page === 'overview' && <OverviewPage />}
         {route.page === 'team' &&
-          (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : <TeamPage id={route.id} />)}
+          (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : <TeamPage id={route.id} />)}
       </main>
     </div>
   )

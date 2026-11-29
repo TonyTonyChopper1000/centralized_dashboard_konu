@@ -4203,7 +4203,7 @@ a {
   margin: 18px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr));
 }
 
 .zstep {
@@ -4614,4 +4614,263 @@ a {
 
 .panel > :has(+ .chart-src) {
   margin-bottom: 16px;
+}
+
+/* ---------- Tech (PeopleTech): property scrape snapshot ---------- */
+
+.page-group {
+  font-weight: 500;
+}
+
+.tdup {
+  display: grid;
+  gap: 8px;
+}
+
+.tdup > div {
+  display: grid;
+  gap: 4px;
+}
+
+.tdup-bar {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  transform-origin: left;
+  animation: bar-in 620ms var(--ease-out) backwards;
+}
+
+.tdup-bar.is-rows {
+  background: #c9def7;
+}
+
+.tdup-bar.is-listings {
+  background: #1b64be;
+  animation-delay: 80ms;
+}
+
+.tdup-l {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.tdup-l strong {
+  color: var(--ink);
+}
+
+.tnote {
+  font-size: 0.875rem;
+  max-width: 60ch;
+}
+
+.tmix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 32px;
+}
+
+.tmix-panel {
+  margin-top: 24px;
+}
+
+.tspread {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.tspread-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.tspread-l {
+  flex: 1;
+  font-weight: 600;
+}
+
+.tspread-head strong {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.tspread-head .muted {
+  font-size: 0.75rem;
+}
+
+.tspread-track {
+  position: relative;
+  height: 14px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.tspread-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: #519ced;
+}
+
+.tspread-mid {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.tspread-ends {
+  position: relative;
+  height: 1.3em;
+  margin-top: 4px;
+  font-size: 0.75rem;
+}
+
+.tspread-ends span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tcosts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tfill {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.tfill li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 70px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8125rem;
+}
+
+.tfill-l {
+  display: grid;
+  font-weight: 550;
+}
+
+.tfill-note {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.tfill-t {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.tfill-t span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+}
+
+.tfill-ghost {
+  background: var(--line-strong);
+  opacity: 0.6;
+}
+
+.tfill-bar {
+  transform-origin: left;
+  animation: bar-in 620ms var(--ease-out) backwards;
+}
+
+.tfill-bar.is-ok {
+  background: var(--ok);
+}
+
+.tfill-bar.is-warn {
+  background: #d9a441;
+}
+
+.tfill-bar.is-bad {
+  background: var(--bad);
+}
+
+.tfill-v {
+  text-align: right;
+  font-weight: 650;
+}
+
+.tfill-v .muted {
+  font-weight: 400;
+}
+
+.tfix-panel {
+  margin-top: 24px;
+}
+
+.tfix th[scope='row'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 550;
+}
+
+.tfix-size {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .tfill li {
+    grid-template-columns: minmax(0, 1fr) 60px;
+  }
+  .tfill-t {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tfix thead {
+    display: none;
+  }
+  .tfix tr {
+    display: grid;
+    gap: 2px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tfix th,
+  .tfix td {
+    padding: 0;
+    border: 0;
+  }
+  .tfix-size {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tdup-bar,
+  .tfill-bar {
+    animation: none;
+  }
+}
+
+/* bedrooms are categories, not time: one colour, no "latest" emphasis */
+.tmix .mbar-col span,
+.tmix .mbar:last-child .mbar-col span {
+  background: #519ced;
+}
+
+.tmix .mbar.is-on .mbar-col span {
+  background: #1b64be;
 }

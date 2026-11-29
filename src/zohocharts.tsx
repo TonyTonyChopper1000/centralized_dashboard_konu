@@ -11,13 +11,15 @@ const RAMP = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0b3a78"];
 export function ZPipeline({
   steps,
   changed,
+  label = "Sales pipeline in Zoho",
 }: {
   steps: { k: string; label: string; n: number; note: string }[];
   changed: string[];
+  label?: string;
 }) {
   const top = Math.max(1, steps[0]?.n ?? 1);
   return (
-    <ol className="zpipe" aria-label="Sales pipeline in Zoho">
+    <ol className="zpipe" aria-label={label} style={{ "--n": steps.length } as React.CSSProperties}>
       {steps.map((s, i) => {
         const prev = steps[i - 1];
         const step = prev && prev.n ? Math.round((s.n / prev.n) * 100) : null;

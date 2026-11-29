@@ -96,12 +96,18 @@ export const TEAMS: Team[] = [
     },
   },
   {
+    // PeopleTech's property scrape, profile of 29 Nov 2026 (see src/tech.ts): a snapshot, not a live feed
     id: 'tech',
     name: 'Tech',
     group: 'PeopleTech',
-    status: 'soon',
-    headline: 'Coming soon · PeopleTech tracker',
-    metrics: [],
+    status: 'warn',
+    headline: '93,621 listing rows scraped · cleaning needed',
+    metrics: [
+      { label: 'Rows scraped', value: '93,621', note: 'From 4 portals' },
+      { label: 'Unique listings', value: '27,848', note: 'From 40,529 links', status: 'warn' },
+      { label: 'Clean rows', value: '83%', note: '77,900 usable', status: 'warn' },
+      { label: 'Median price', value: '₹1.25 Cr', note: '₹7,514 per sq ft' },
+    ],
     trend: { label: '', months: [], values: [], unit: '' },
     detail: { title: '', rows: [] },
   },
@@ -147,6 +153,9 @@ export const TEAMS: Team[] = [
 export type Alert = { id: string; team: TeamId; level: 'bad' | 'warn'; text: string; ago: string }
 
 export const ALERTS: Alert[] = [
+  { id: 't1', team: 'tech', level: 'bad', text: 'Same listings scraped many times: 73,698 rows are only 27,848 listings', ago: 'Scrape profile, 29 Nov' },
+  { id: 't2', team: 'tech', level: 'warn', text: '7,069 exact duplicate rows in the scrape', ago: 'Scrape profile, 29 Nov' },
+  { id: 't3', team: 'tech', level: 'warn', text: '11,093 scraped rows fall outside Hyderabad', ago: 'Scrape profile, 29 Nov' },
   { id: 'g1', team: 'gis', level: 'warn', text: '81% of parcel boundaries cut off in the export', ago: 'GIS check, 29 Nov' },
   { id: 'g2', team: 'gis', level: 'warn', text: '507 parcels have no survey number', ago: 'GIS check, 29 Nov' },
   { id: 'g3', team: 'gis', level: 'warn', text: '12 duplicate survey numbers (11 in Pulumamidi)', ago: 'GIS check, 29 Nov' },
