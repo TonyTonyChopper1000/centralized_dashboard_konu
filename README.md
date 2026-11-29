@@ -1,6 +1,6 @@
 # centralized_dashboard_konu
 
-Konu CEO 360°: one-screen dashboard for leadership (sales, marketing, finance, operations, data collection, GIS).
+Konu Pulse: centralized dashboard for leadership (sales, marketing, finance, tech by PeopleTech, data collection, GIS). Pages: Home, Overview, and one page per team.
 All numbers are **sample data** in `src/data.ts` until the live feeds are connected. Product brief: `PRODUCT.md`.
 
 ```bash

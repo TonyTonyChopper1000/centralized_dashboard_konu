@@ -18,15 +18,15 @@
 }
 
 :root {
-  /* warm paper, dark ink, one deep-blue accent */
+  /* warm paper, dark ink; Konu pink only from the logo */
   --bg: #f5f3ee;
   --surface: #ffffff;
   --ink: #17191c;
   --muted: #5d6168;
   --line: #e3dfd6;
   --line-strong: #cfc9bd;
-  --accent: #1d4f7a;
-  --accent-soft: #e6eef5;
+  --accent: #17191c;
+  --brand: #f4004d;
 
   --ok: #1d7f52;
   --ok-soft: #e3f2ea;
