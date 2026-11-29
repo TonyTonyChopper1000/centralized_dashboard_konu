@@ -37,7 +37,10 @@ type AdSetRow = {
   updated_time?: string
 }
 
-export type DayPoint = { date: string; spend: number; leads: number; hiring: number }
+export type ProjectDay = { spend: number; leads: number }
+export type DayPoint = { date: string; spend: number; leads: number; hiring: number; byProject: Record<string, ProjectDay> }
+export type WeekPoint = { week: string; spend: number; leads: number } // business only, week starts Monday
+export type MetaAlert = { id: string; level: 'bad' | 'warn'; text: string; since: string }
 export type MonthPoint = { month: string; spend: number; hiringSpend: number; leads: number; hiring: number }
 export type CampaignSummary = {
   id: string
@@ -65,7 +68,11 @@ export type MetaSummary =
       thisMonth: Totals & { from: string; to: string }
       lastMonth: Totals & { from: string; to: string }
       last30: Totals
-      daily: DayPoint[]
+      daily: DayPoint[] // last 90 days, oldest first
+      weekly: WeekPoint[]
+      chartProjects: string[] // up to 3 named series; the rest fold into "Other"
+      funnel: { seen: number; clicks: number; leads: number }
+      alerts: MetaAlert[]
       monthly: MonthPoint[]
       running: { campaigns: number; adSets: number; dailyBudget: number }
       totalCampaigns: number
@@ -141,6 +148,9 @@ function monthStart(iso: string, back = 0) {
   return d.toISOString().slice(0, 10)
 }
 
+const shortDay = (iso: string) =>
+  new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+
 function emptyTotals(): Totals {
   return { spend: 0, hiringSpend: 0, impressions: 0, reach: 0, clicks: 0, leads: 0, hiring: 0 }
 }
@@ -210,6 +220,7 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
 
     const today = istDate()
     const from30 = addDays(today, -29)
+    const from90 = addDays(today, -89)
     const thisMonthFrom = monthStart(today)
     const lastMonthFrom = monthStart(today, 1)
     const lastMonthTo = addDays(thisMonthFrom, -1)
@@ -217,7 +228,7 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
     const range = (since: string, until: string) => JSON.stringify({ since, until })
     const totalsFields = 'spend,impressions,reach,clicks,actions'
 
-    const [account, campaigns, adSets, dailyRows, monthlyRows, life, thisM, lastM, last30] = await Promise.all([
+    const [account, campaigns, adSets, dailyRows, monthlyRows, life, thisM, lastM, last30, last7] = await Promise.all([
       g.get<{ id: string; name: string; currency: string; timezone_name: string }>(accountId, {
         fields: 'id,name,currency,timezone_name',
       }),
@@ -230,7 +241,7 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
       g.all<InsightRow>(`${accountId}/insights`, {
         level: 'campaign',
         time_increment: '1',
-        time_range: range(from30, today),
+        time_range: range(from90, today),
         fields: 'campaign_id,campaign_name,spend,actions',
       }),
       g.all<InsightRow>(`${accountId}/insights`, {
@@ -243,6 +254,11 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
       g.all<InsightRow>(`${accountId}/insights`, { level: 'campaign', time_range: range(thisMonthFrom, today), fields: `campaign_name,${totalsFields}` }),
       g.all<InsightRow>(`${accountId}/insights`, { level: 'campaign', time_range: range(lastMonthFrom, lastMonthTo), fields: `campaign_name,${totalsFields}` }),
       g.all<InsightRow>(`${accountId}/insights`, { level: 'campaign', time_range: range(from30, today), fields: `campaign_name,${totalsFields}` }),
+      g.all<InsightRow & { frequency?: string }>(`${accountId}/insights`, {
+        level: 'campaign',
+        time_range: range(addDays(today, -6), today),
+        fields: 'campaign_id,campaign_name,spend,frequency,actions',
+      }),
     ])
 
     // Note: reach is not additive across campaigns, so period reach is an upper bound; the UI shows it only for lifetime.
@@ -264,22 +280,48 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
       return t
     }
 
-    // Daily series, zero-filled for the last 30 days.
+    // Daily series, zero-filled for the last 90 days, split by project.
     const days = new Map<string, DayPoint>()
-    for (let i = 0; i < 30; i++) {
-      const d = addDays(from30, i)
-      days.set(d, { date: d, spend: 0, leads: 0, hiring: 0 })
+    for (let i = 0; i < 90; i++) {
+      const d = addDays(from90, i)
+      days.set(d, { date: d, spend: 0, leads: 0, hiring: 0, byProject: {} })
     }
     let lastSpendDate: string | null = null
+    const projectSpend90 = new Map<string, number>()
     for (const r of dailyRows) {
       const p = days.get(r.date_start)
       if (!p) continue
+      const name = r.campaign_name ?? ''
       const s = num(r.spend)
-      p.spend += s
-      if (isHiring(r.campaign_name ?? '')) p.hiring += leadsOf(r.actions)
-      else p.leads += leadsOf(r.actions)
+      const l = leadsOf(r.actions)
+      const proj = projectOf(name)
+      p.spend = Math.round((p.spend + s) * 100) / 100
+      if (isHiring(name)) p.hiring += l
+      else p.leads += l
+      const pd = (p.byProject[proj] ??= { spend: 0, leads: 0 })
+      pd.spend = Math.round((pd.spend + s) * 100) / 100
+      if (!isHiring(name)) pd.leads += l
+      projectSpend90.set(proj, (projectSpend90.get(proj) ?? 0) + s)
       if (s > 0 && (!lastSpendDate || r.date_start > lastSpendDate)) lastSpendDate = r.date_start
     }
+    const chartProjects = [...projectSpend90.entries()]
+      .filter(([name, s]) => s > 0 && name !== 'Other')
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name]) => name)
+
+    // Weekly cost per business lead (weeks start Monday).
+    const weeks = new Map<string, WeekPoint>()
+    for (const p of days.values()) {
+      const dow = (new Date(`${p.date}T00:00:00Z`).getUTCDay() + 6) % 7
+      const wk = addDays(p.date, -dow)
+      const w = weeks.get(wk) ?? { week: wk, spend: 0, leads: 0 }
+      const hiringSpend = Object.entries(p.byProject).find(([k]) => k === 'Hiring')?.[1].spend ?? 0
+      w.spend = Math.round((w.spend + p.spend - hiringSpend) * 100) / 100
+      w.leads += p.leads
+      weeks.set(wk, w)
+    }
+    const weekly = [...weeks.values()].filter((w) => w.week >= from90)
 
     // Monthly series, zero-filled for 6 months.
     const months = new Map<string, MonthPoint>()
@@ -348,6 +390,57 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
       .slice(0, 6)
       .map((x) => ({ name: x.name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim(), when: x.updated_time as string }))
 
+    /* Alerts: worked out from the live data on every check, so they appear and clear by themselves. */
+    const rupee = (n: number) => `₹${new Intl.NumberFormat('en-IN').format(Math.round(n))}`
+    const alerts: MetaAlert[] = []
+    const yesterday = addDays(today, -1)
+    if (runningCampaigns.length === 0) {
+      alerts.push({
+        id: 'none-running',
+        level: 'warn',
+        text: lastSpendDate ? `No Meta ads running since ${shortDay(lastSpendDate)}` : 'No Meta ads running',
+        since: lastSpendDate ? `${lastSpendDate}T23:59:00+05:30` : new Date().toISOString(),
+      })
+    } else if ((days.get(yesterday)?.spend ?? 0) === 0) {
+      alerts.push({ id: 'no-spend', level: 'warn', text: 'Ads are switched on but nothing was spent yesterday', since: `${yesterday}T23:59:00+05:30` })
+    }
+    const tm = sumRows(thisM)
+    const lm = sumRows(lastM)
+    const cplNow = tm.leads >= 10 ? (tm.spend - tm.hiringSpend) / tm.leads : null
+    const cplBefore = lm.leads > 0 ? (lm.spend - lm.hiringSpend) / lm.leads : null
+    if (cplNow && cplBefore && cplNow > cplBefore * 1.25) {
+      alerts.push({
+        id: 'cpl-rising',
+        level: cplNow > cplBefore * 1.5 ? 'bad' : 'warn',
+        text: `Cost per lead ${rupee(cplNow)}, up from ${rupee(cplBefore)} last month`,
+        since: `${thisMonthFrom}T00:00:00+05:30`,
+      })
+    }
+    const objectiveOf = new Map(campaigns.map((c) => [c.id, c.objective ?? '']))
+    for (const r of last7) {
+      const name = r.campaign_name ?? ''
+      const spend = num(r.spend)
+      const pretty = name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
+      const leadGoal = /LEAD/.test(objectiveOf.get(r.campaign_id ?? '') ?? '')
+      if (leadGoal && !isHiring(name) && spend >= 1000 && leadsOf(r.actions) === 0) {
+        alerts.push({
+          id: `no-leads-${r.campaign_id}`,
+          level: spend >= 5000 ? 'bad' : 'warn',
+          text: `${pretty} spent ${rupee(spend)} in 7 days with no leads`,
+          since: `${addDays(today, -6)}T00:00:00+05:30`,
+        })
+      }
+      const freq = num(r.frequency)
+      if (freq > 3 && spend > 0) {
+        alerts.push({
+          id: `fatigue-${r.campaign_id}`,
+          level: 'warn',
+          text: `People see “${pretty}” ${freq.toFixed(1)} times a week; ads may be tiring`,
+          since: `${addDays(today, -6)}T00:00:00+05:30`,
+        })
+      }
+    }
+
     const lifeRow = life[0]
     const data: MetaSummary = {
       ok: true,
@@ -363,10 +456,17 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
         leads: leadsOf(lifeRow?.actions),
         since: lifeRow?.date_start ?? '',
       },
-      thisMonth: { ...sumRows(thisM), from: thisMonthFrom, to: today },
-      lastMonth: { ...sumRows(lastM), from: lastMonthFrom, to: lastMonthTo },
+      thisMonth: { ...tm, from: thisMonthFrom, to: today },
+      lastMonth: { ...lm, from: lastMonthFrom, to: lastMonthTo },
       last30: sumRows(last30),
       daily: [...days.values()],
+      weekly,
+      chartProjects,
+      // business campaigns only, so every step counts the same ads
+      funnel: thisM
+        .filter((r) => !isHiring(r.campaign_name ?? ''))
+        .reduce((f, r) => ({ seen: f.seen + num(r.impressions), clicks: f.clicks + num(r.clicks), leads: f.leads + leadsOf(r.actions) }), { seen: 0, clicks: 0, leads: 0 }),
+      alerts,
       monthly: [...months.values()],
       running: { campaigns: runningCampaigns.length, adSets: runningAdSets.length, dailyBudget: liveBudget },
       totalCampaigns: campaigns.length,

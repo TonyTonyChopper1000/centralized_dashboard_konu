@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Funnel, ProjectDays, WeeklyCpl } from './charts'
 import { ArrowLeft, Megaphone, RefreshCw } from 'lucide-react'
 import { DECISIONS } from './data'
 import { STATUS_WORD, href, useLiveTeams } from './shared'
@@ -16,63 +17,6 @@ import {
   useMeta,
   type MetaOk,
 } from './meta'
-
-/* ---------- charts ---------- */
-
-type Bar = { key: string; value: number }
-
-function DayBars({
-  title,
-  bars,
-  format,
-  tip,
-  id,
-  axis,
-}: {
-  title: string
-  bars: Bar[]
-  format: (n: number) => string
-  tip: (i: number) => string
-  id: string
-  axis?: [string, string, string]
-}) {
-  const [hover, setHover] = useState<number | null>(null)
-  const peak = Math.max(1, ...bars.map((b) => b.value))
-  const total = bars.reduce((s, b) => s + b.value, 0)
-  return (
-    <figure className="chart" aria-labelledby={`${id}-t`}>
-      <figcaption className="chart-head">
-        <span id={`${id}-t`} className="chart-title">
-          {title}
-        </span>
-        <span className="chart-total">{format(total)}</span>
-      </figcaption>
-      <div className="day-bars" onMouseLeave={() => setHover(null)} role="img" aria-label={`${title}, last 30 days, total ${format(total)}`}>
-        {bars.map((b, i) => (
-          <div
-            key={b.key}
-            className={`day-col ${hover === i ? 'is-on' : ''}`}
-            onMouseEnter={() => setHover(i)}
-          >
-            <span className={`day-bar ${b.value === 0 ? 'is-zero' : ''}`} style={{ height: `${(b.value / peak) * 100}%` }} />
-          </div>
-        ))}
-        {hover !== null && (
-          <div className="tip" style={{ left: `${((hover + 0.5) / bars.length) * 100}%` }} role="status">
-            {tip(hover)}
-          </div>
-        )}
-      </div>
-      {axis && (
-        <div className="day-axis muted" aria-hidden>
-          <span>{axis[0]}</span>
-          <span>{axis[1]}</span>
-          <span>{axis[2]}</span>
-        </div>
-      )}
-    </figure>
-  )
-}
 
 /* ---------- page ---------- */
 
@@ -398,26 +342,10 @@ export default function MarketingPage() {
           <div className="mk-grid">
             <section className="panel" aria-labelledby="daily-h">
               <h2 id="daily-h" className="panel-title">
-                Last 30 days
+                Day by day, by project
               </h2>
-              <p className="muted panel-sub">
-                {shortDate(d.daily[0].date)} to {shortDate(d.daily[d.daily.length - 1].date)} · point at a day for details
-              </p>
-              <DayBars
-                id="spend"
-                title="Spend per day"
-                bars={d.daily.map((x) => ({ key: x.date, value: x.spend }))}
-                format={rupees}
-                tip={(i) => `${shortDate(d.daily[i].date)} · ${rupees(d.daily[i].spend)} · ${d.daily[i].leads} lead${d.daily[i].leads === 1 ? '' : 's'}`}
-              />
-              <DayBars
-                id="leads"
-                title="Business leads per day"
-                bars={d.daily.map((x) => ({ key: x.date, value: x.leads }))}
-                format={count}
-                tip={(i) => `${shortDate(d.daily[i].date)} · ${d.daily[i].leads} lead${d.daily[i].leads === 1 ? '' : 's'} · ${rupees(d.daily[i].spend)}`}
-                axis={[shortDate(d.daily[0].date), shortDate(d.daily[15].date), shortDate(d.daily[d.daily.length - 1].date)]}
-              />
+              <p className="muted panel-sub">Point at a day for details. Press a project to show or hide it.</p>
+              <ProjectDays daily={d.daily} projects={d.chartProjects} />
             </section>
 
             <aside className="panel" aria-labelledby="mk-alerts-h">
@@ -455,6 +383,23 @@ export default function MarketingPage() {
                 </>
               )}
             </aside>
+          </div>
+
+          <div className="mk-grid two">
+            <section className="panel" aria-labelledby="cpl-h">
+              <h2 id="cpl-h" className="panel-title">
+                Cost per lead, week by week
+              </h2>
+              <p className="muted panel-sub">All ad spend except hiring, divided by business leads. Gaps are weeks with no leads.</p>
+              <WeeklyCpl weekly={d.weekly} />
+            </section>
+            <section className="panel" aria-labelledby="fun-h">
+              <h2 id="fun-h" className="panel-title">
+                From seen to lead
+              </h2>
+              <p className="muted panel-sub">This month</p>
+              <Funnel seen={d.funnel.seen} clicks={d.funnel.clicks} leads={d.funnel.leads} spend={d.thisMonth.spend - d.thisMonth.hiringSpend} />
+            </section>
           </div>
 
           <div className="mk-grid two">

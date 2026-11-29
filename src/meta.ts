@@ -187,13 +187,13 @@ export function useMeta(): State {
 /* ---------- Marketing, derived from live data ---------- */
 
 export function marketingStatus(d: MetaOk): { status: Status; headline: string } {
-  if (d.running.campaigns === 0) {
-    return { status: 'warn', headline: d.lastSpendDate ? `No ads running since ${shortDate(d.lastSpendDate)}` : 'No ads running' }
+  // Status follows the server's alerts, so it changes by itself as the data changes.
+  const worst = d.alerts.find((a) => a.level === 'bad') ?? d.alerts[0]
+  if (worst) {
+    const short = worst.id === 'none-running' ? worst.text.replace('No Meta ads', 'No ads') : worst.text
+    return { status: worst.level, headline: short }
   }
-  const now = leadCost(d.thisMonth)
-  const before = leadCost(d.lastMonth)
-  if (now && before && now > before * 1.25) return { status: 'warn', headline: 'Cost per lead rising' }
-  return { status: 'ok', headline: `${d.running.campaigns} campaign${d.running.campaigns > 1 ? 's' : ''} live` }
+  return { status: 'ok', headline: `${d.running.campaigns} campaign${d.running.campaigns === 1 ? '' : 's'} live` }
 }
 
 export function liveMarketingTeam(base: Team, d: MetaOk): Team {
@@ -220,20 +220,5 @@ export function liveMarketingTeam(base: Team, d: MetaOk): Team {
 }
 
 export function liveMarketingAlerts(d: MetaOk): Alert[] {
-  const out: Alert[] = []
-  if (d.running.campaigns === 0) {
-    out.push({
-      id: 'meta-none-running',
-      team: 'marketing',
-      level: 'warn',
-      text: d.lastSpendDate ? `No Meta ads running since ${shortDate(d.lastSpendDate)}` : 'No Meta ads running',
-      ago: d.lastSpendDate ? ago(`${d.lastSpendDate}T23:59:00+05:30`) : '',
-    })
-  }
-  const now = leadCost(d.thisMonth)
-  const before = leadCost(d.lastMonth)
-  if (now && before && now > before * 1.25) {
-    out.push({ id: 'meta-cpl', team: 'marketing', level: 'warn', text: `Cost per lead ${rupees(now)}, was ${rupees(before)}`, ago: 'this month' })
-  }
-  return out
+  return d.alerts.map((a) => ({ id: `meta-${a.id}`, team: 'marketing', level: a.level, text: a.text, ago: ago(a.since) }))
 }
