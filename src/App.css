@@ -646,7 +646,7 @@ a {
   }
 }
 
-/* ---------- alerts & decisions ---------- */
+/* ---------- alerts ---------- */
 
 .alerts {
   display: grid;
@@ -687,29 +687,6 @@ a {
 }
 
 .alert-text .muted {
-  font-size: 0.8125rem;
-  font-weight: 400;
-}
-
-.decisions-head {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-
-.decisions {
-  display: grid;
-  gap: 12px;
-}
-
-.decision {
-  display: grid;
-  gap: 1px;
-  font-size: 0.9375rem;
-  font-weight: 550;
-}
-
-.decision .muted {
   font-size: 0.8125rem;
   font-weight: 400;
 }
@@ -4096,10 +4073,6 @@ a {
 
 .preview-soon > p {
   font-weight: 600;
-}
-
-.decisions-soon {
-  font-size: 0.875rem;
 }
 
 /* Overview */

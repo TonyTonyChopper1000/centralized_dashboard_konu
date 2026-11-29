@@ -1,6 +1,5 @@
 import { ArrowLeft, RefreshCw, TrendingUp } from "lucide-react";
 import { ChartSource } from './shared'
-import { DECISIONS } from "./data";
 import { STATUS_WORD, href, useLiveTeams } from "./shared";
 import { TeamSwitcher } from "./TeamPage";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
@@ -319,7 +318,6 @@ export default function SalesPage() {
   const team = teams.find((t) => t.id === "sales")!;
   const d = b.data;
   const mine = alerts.filter((a) => a.team === "sales");
-  const decisions = DECISIONS.filter((x) => x.team === "sales");
   const today = new Date(Date.now() + 5.5 * 3600_000)
     .toISOString()
     .slice(0, 10);
@@ -461,19 +459,6 @@ export default function SalesPage() {
                       </li>
                     ))}
                   </ul>
-                )}
-                {decisions.length > 0 && (
-                  <>
-                    <h3 className="sub-h">Your decisions</h3>
-                    <ul className="decisions">
-                      {decisions.map((x) => (
-                        <li key={x.id} className="decision">
-                          <span>{x.text}</span>
-                          <span className="muted">due {x.due}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
                 )}
               </aside>
             </div>
