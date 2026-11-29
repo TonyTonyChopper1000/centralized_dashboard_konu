@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { DECISIONS, KPIS, PERIODS, SOURCES, type Kpi, type Period, type TeamId } from './data'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { DECISIONS, KPIS, SOURCES, type TeamId } from './data'
 import { leadCost, rupees, useMeta } from './meta'
 import {
   HourlyBars,
@@ -21,6 +21,10 @@ import {
 import TeamPage from './TeamPage'
 import OverviewPage from './OverviewPage'
 import MarketingPage from './MarketingPage'
+import SalesPage from './SalesPage'
+import FinancePage from './FinancePage'
+import GisPage from './GisPage'
+import { useBusiness } from './business'
 import './App.css'
 
 /* ---------- header ---------- */
@@ -52,8 +56,8 @@ function Header({ page }: { page: string }) {
         </a>
       </nav>
 
-      <span className="chip" title="Marketing shows live Meta Ads data. Other teams show placeholders until their data is connected.">
-        Sample data · Marketing live
+      <span className="chip" title="Sales, Marketing and Finance are live (team sheets and Meta Ads). Tech, Data and GIS show placeholders until their data is connected.">
+        Live: Sales, Marketing, Finance
       </span>
     </header>
   )
@@ -61,66 +65,82 @@ function Header({ page }: { page: string }) {
 
 /* ---------- home ---------- */
 
-function formatKpi(k: Kpi, scale: number) {
-  const v = k.flow ? k.value * scale : k.value
-  switch (k.format) {
-    case 'inr':
-      return formatInr(v)
-    case 'inrUnit':
-      return `₹${inr.format(Math.round(v))}`
-    case 'count':
-      return inr.format(Math.round(v))
-    case 'pct':
-      return `${Math.round(v * 100)}%`
-    case 'months':
-      return `${v} mo`
-  }
-}
+type Tile = { key: string; team: TeamId; label: string; value: string; note: string; tone: 'is-ok' | 'is-bad' | 'muted'; tag: string }
 
-function MetaCplKpi() {
-  const { data, error } = useMeta()
-  const now = data ? leadCost(data.thisMonth) : null
-  const before = data ? leadCost(data.lastMonth) : null
-  const change = now && before ? now / before - 1 : null
-  const Arrow = change !== null && change >= 0 ? ArrowUpRight : ArrowDownRight
-  return (
-    <a className="kpi" href={href.team('marketing')}>
-      <span className="kpi-label">
-        Cost per lead <span className="live-tag">Meta · live</span>
-      </span>
-      <span className="kpi-value">{now ? rupees(now) : '—'}</span>
-      {change !== null ? (
-        <span className={`kpi-delta ${change <= 0 ? 'is-ok' : 'is-bad'}`}>
-          <Arrow size={14} aria-hidden />
-          <span>{Math.abs(Math.round(change * 100))}%</span>
-          <span className="muted">vs last month</span>
-        </span>
-      ) : (
-        <span className="kpi-delta muted">{error ? 'Could not load' : data ? 'No leads yet this month' : 'Loading'}</span>
-      )}
-    </a>
-  )
-}
-
-function KpiStrip({ scale }: { scale: number }) {
+function LiveKpis() {
+  const biz = useBusiness()
+  const meta = useMeta()
+  const b = biz.data
+  const m = meta.data
+  const wait = (err: string | null) => (err ? 'Could not load' : 'Loading')
+  const cplNow = m ? leadCost(m.thisMonth) : null
+  const cplBefore = m ? leadCost(m.lastMonth) : null
+  const sample = KPIS.find((k) => k.id === 'D-04')!
+  const tiles: Tile[] = [
+    {
+      key: 'active',
+      team: 'sales',
+      label: 'Active leads',
+      value: b ? inr.format(b.sales.pipeline.total) : '—',
+      note: b ? `${b.sales.leads.followUps.overdue} follow-ups overdue` : wait(biz.error),
+      tone: b && b.sales.leads.followUps.overdue ? 'is-bad' : 'muted',
+      tag: 'Sheets',
+    },
+    {
+      key: 'deal',
+      team: 'finance',
+      label: 'Closed deal value',
+      value: b ? formatInr(b.finance.closures.dealValue) : '—',
+      note: b ? `${b.finance.closures.deals} deals` : wait(biz.error),
+      tone: 'muted',
+      tag: 'Sheets',
+    },
+    {
+      key: 'comm',
+      team: 'finance',
+      label: 'Konu commission',
+      value: b ? formatInr(b.finance.closures.commission) : '—',
+      note: b ? `${formatInr(b.finance.closures.received)} received` : wait(biz.error),
+      tone: 'muted',
+      tag: 'Sheets',
+    },
+    {
+      key: 'adleads',
+      team: 'marketing',
+      label: 'Leads from ads',
+      value: m ? inr.format(m.thisMonth.leads) : '—',
+      note: m ? `This month · last month ${inr.format(m.lastMonth.leads)}` : wait(meta.error),
+      tone: 'muted',
+      tag: 'Meta',
+    },
+    {
+      key: 'cpl',
+      team: 'marketing',
+      label: 'Cost per lead',
+      value: cplNow ? rupees(cplNow) : '—',
+      note: cplNow && cplBefore ? `Last month ${rupees(cplBefore)}` : m ? 'No leads yet this month' : wait(meta.error),
+      tone: cplNow && cplBefore ? (cplNow <= cplBefore ? 'is-ok' : 'is-bad') : 'muted',
+      tag: 'Meta',
+    },
+  ]
   return (
     <section className="kpis" aria-label="Key numbers">
-      {KPIS.map((k) => {
-        if (k.id === 'M-05') return <MetaCplKpi key={k.id} />
-        const good = k.higherIsBetter ? k.vsTarget >= 0 : k.vsTarget <= 0
-        const Arrow = k.vsTarget >= 0 ? ArrowUpRight : ArrowDownRight
-        return (
-          <a className="kpi" key={k.id} href={href.team(k.team)}>
-            <span className="kpi-label">{k.label}</span>
-            <span className="kpi-value">{formatKpi(k, scale)}</span>
-            <span className={`kpi-delta ${good ? 'is-ok' : 'is-bad'}`}>
-              <Arrow size={14} aria-hidden />
-              <span>{Math.abs(Math.round(k.vsTarget * 100))}%</span>
-              <span className="muted">vs target</span>
-            </span>
-          </a>
-        )
-      })}
+      {tiles.map((t) => (
+        <a className="kpi" key={t.key} href={href.team(t.team)}>
+          <span className="kpi-label">
+            {t.label} <span className="live-tag">{t.tag}</span>
+          </span>
+          <span className="kpi-value">{t.value}</span>
+          <span className={`kpi-delta ${t.tone}`}>{t.note}</span>
+        </a>
+      ))}
+      <a className="kpi" href={href.team(sample.team)}>
+        <span className="kpi-label">
+          {sample.label} <span className="sample-tag">Sample</span>
+        </span>
+        <span className="kpi-value">{Math.round(sample.value * 100)}%</span>
+        <span className="kpi-delta muted">Connects with the listings data</span>
+      </a>
     </section>
   )
 }
@@ -224,7 +244,7 @@ function TeamPreview({ id }: { id: TeamId }) {
         <h2 id="side-h" className="preview-title">
           <Icon size={20} strokeWidth={1.75} aria-hidden /> {teamLabel(team)}
         </h2>
-        {team.live && <span className="live-tag">Meta · live</span>}
+        {team.live && <span className="live-tag">{team.id === 'marketing' ? 'Meta' : 'Sheets'} · live</span>}
       </div>
       <p className={`team-status is-${team.status}`}>
         <span className={`dot is-${team.status}`} aria-hidden /> {STATUS_WORD[team.status]} · {team.headline}
@@ -305,7 +325,6 @@ function AttentionList() {
 }
 
 function HomePage() {
-  const [period, setPeriod] = useState<Period>('mtd')
   const [preview, setPreview] = useState<TeamId | null>(null)
   const leaveTimer = useRef<number | undefined>(undefined)
 
@@ -320,27 +339,16 @@ function HomePage() {
     setPreview(id)
   }
   useEffect(() => hold, [])
-  const scale = useMemo(() => PERIODS.find((p) => p.id === period)!.scale, [period])
 
   return (
     <>
       <div className="page-bar">
         <h1 className="page-title">Today at Konu</h1>
-        <div className="seg" role="radiogroup" aria-label="Period">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              role="radio"
-              aria-checked={period === p.id}
-              className="seg-btn"
-              onClick={() => setPeriod(p.id)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <span className="muted home-live">
+          <span className="live-dot" aria-hidden /> Live from Meta Ads and the team’s sheets
+        </span>
       </div>
-      <KpiStrip scale={scale} />
+      <LiveKpis />
       <div className="stage">
         <DataFeed />
         <div className="orbit-zone" onMouseEnter={hold} onMouseLeave={release} onBlur={release}>
@@ -364,7 +372,8 @@ export default function App() {
   // Esc on any inner page goes home
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && route.page !== 'home') go(href.home)
+      const typing = /input|textarea|select/i.test((e.target as HTMLElement).tagName)
+      if (e.key === 'Escape' && !typing && route.page !== 'home') go(href.home)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -378,7 +387,8 @@ export default function App() {
       <main className="view" key={key}>
         {route.page === 'home' && <HomePage />}
         {route.page === 'overview' && <OverviewPage />}
-        {route.page === 'team' && (route.id === 'marketing' ? <MarketingPage /> : <TeamPage id={route.id} />)}
+        {route.page === 'team' &&
+          (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : <TeamPage id={route.id} />)}
       </main>
     </div>
   )

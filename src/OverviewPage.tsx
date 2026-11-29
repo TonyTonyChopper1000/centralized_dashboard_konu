@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { DECISIONS, type Status } from './data'
 import { ICONS, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
+import TeamFiles from './TeamFiles'
 
 const ORDER: Record<Status, number> = { bad: 0, warn: 1, ok: 2 }
 
@@ -84,6 +85,8 @@ export default function OverviewPage() {
           })}
         </ul>
       </section>
+
+      <TeamFiles />
     </>
   )
 }

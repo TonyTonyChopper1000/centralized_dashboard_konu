@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { ALERTS, HOURLY, SOURCES, TEAMS, type Alert, type Status, type Team, type TeamId } from './data'
 import { liveMarketingAlerts, liveMarketingTeam, useMeta } from './meta'
+import { liveBizAlerts, liveFinanceTeam, liveSalesTeam, useBusiness } from './business'
 
 export const LOGO_SRC = '/konu-logo.png'
 
@@ -30,22 +31,27 @@ export const teamById = (id: TeamId) => TEAMS.find((t) => t.id === id) as Team
    while it loads or fails it says so, and never falls back to sample numbers. */
 export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   const meta = useMeta()
-  const teams = TEAMS.map((t) => {
-    if (t.id !== 'marketing') return t
-    if (meta.data) return liveMarketingTeam(t, meta.data)
-    const failed = !!meta.error
-    return {
-      ...t,
-      live: true,
-      status: 'warn' as Status,
-      headline: failed ? 'Meta data unavailable' : 'Loading Meta data',
-      metrics: t.metrics.map((m) => ({ label: m.label, value: '—' })),
-    }
+  const biz = useBusiness()
+  const pending = (t: Team, failed: boolean, what: string): Team => ({
+    ...t,
+    live: true,
+    status: 'warn' as Status,
+    headline: failed ? `${what} unavailable` : `Loading ${what}`,
+    metrics: t.metrics.slice(0, 4).map((m) => ({ label: m.label, value: '—' })),
   })
+  const teams = TEAMS.map((t) => {
+    if (t.id === 'marketing') return meta.data ? liveMarketingTeam(t, meta.data) : pending(t, !!meta.error, 'Meta data')
+    if (t.id === 'sales') return biz.data ? liveSalesTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
+    if (t.id === 'finance') return biz.data ? liveFinanceTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
+    return t
+  })
+  const LIVE: TeamId[] = ['marketing', 'sales', 'finance']
   const alerts = [
     ...(meta.data ? liveMarketingAlerts(meta.data) : []),
     ...(meta.error ? [{ id: 'meta-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Meta Ads data could not load', ago: 'just now' }] : []),
-    ...ALERTS.filter((a) => a.team !== 'marketing'),
+    ...(biz.data ? liveBizAlerts(biz.data) : []),
+    ...(biz.error ? [{ id: 'biz-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Sales sheets could not load', ago: 'just now' }] : []),
+    ...ALERTS.filter((a) => !LIVE.includes(a.team)),
   ]
   return { teams, alerts }
 }

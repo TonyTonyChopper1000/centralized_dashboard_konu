@@ -1,0 +1,342 @@
+import { useState } from 'react'
+import { Check, ExternalLink, FileSpreadsheet } from 'lucide-react'
+import type { Count, SourceRef, Stage } from '../api/excel'
+import { ago, compactRupees, count, rupees, shortDate } from './meta'
+
+/* Pipeline stages are ordered, so they use one blue ramp light → dark (dataviz ordinal ramp, step 250 → 650).
+   Lost is a warm grey; "Not updated" is a pale outline so gaps in the sheet stay visible. */
+export const STAGE_COLOR: Record<Stage, string> = {
+  New: '#84b9f3',
+  'In discussion': '#519ced',
+  'Site visit': '#257de0',
+  Negotiation: '#1b64be',
+  Closed: '#0f4a96',
+  Lost: '#b9b4aa',
+  'Not updated': '#ece8e0',
+  Other: '#d6d1c7',
+}
+export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'Closed', 'Lost', 'Not updated', 'Other']
+
+/* ---------- pipeline by stage: bars with share, hover shows the sheet's own labels ---------- */
+
+export function StageBars({ stages, raw, total }: { stages: { stage: Stage; count: number }[]; raw: Count[]; total: number }) {
+  const [open, setOpen] = useState<Stage | null>(null)
+  const peak = Math.max(1, ...stages.map((s) => s.count))
+  const ordered = STAGE_ORDER.map((st) => stages.find((s) => s.stage === st)).filter((x): x is { stage: Stage; count: number } => !!x)
+  return (
+    <ul className="sbars">
+      {ordered.map((s) => {
+        const labels = raw.filter((r) => r.stage === s.stage)
+        return (
+          <li
+            key={s.stage}
+            className={`sbar-row ${open === s.stage ? 'is-open' : ''}`}
+            onMouseEnter={() => setOpen(s.stage)}
+            onMouseLeave={() => setOpen(null)}
+          >
+            <button className="sbar-btn" onClick={() => setOpen(open === s.stage ? null : s.stage)} aria-expanded={open === s.stage}>
+              <span className="sbar-label">{s.stage}</span>
+              <span className="sbar-track" aria-hidden>
+                <span
+                  className={`sbar-fill ${s.stage === 'Not updated' ? 'is-empty' : ''}`}
+                  style={{ width: `${(s.count / peak) * 100}%`, background: STAGE_COLOR[s.stage] }}
+                />
+              </span>
+              <span className="sbar-val">
+                {s.count}
+                <span className="muted"> · {total ? Math.round((s.count / total) * 100) : 0}%</span>
+              </span>
+            </button>
+            {open === s.stage && labels.length > 0 && (
+              <p className="sbar-detail muted">
+                In the sheet: {labels.map((l) => `“${l.label}” ${l.count}`).join(' · ')}
+              </p>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/* ---------- owner scoreboard: one stacked bar per person, by stage ---------- */
+
+export function OwnerStack({ owners }: { owners: { owner: string; total: number; stages: Partial<Record<Stage, number>> }[] }) {
+  const [hover, setHover] = useState<string | null>(null)
+  const peak = Math.max(1, ...owners.map((o) => o.total))
+  const used = STAGE_ORDER.filter((st) => owners.some((o) => o.stages[st]))
+  return (
+    <div className="ostack">
+      <ul>
+        {owners.map((o) => (
+          <li key={o.owner} className={`orow ${hover === o.owner ? 'is-on' : ''}`} onMouseEnter={() => setHover(o.owner)} onMouseLeave={() => setHover(null)}>
+            <span className="oname">{o.owner}</span>
+            <span className="obar" style={{ width: `${(o.total / peak) * 100}%` }} aria-label={`${o.owner}: ${used.filter((st) => o.stages[st]).map((st) => `${o.stages[st]} ${st}`).join(', ')}`}>
+              {used.map((st) =>
+                o.stages[st] ? <span key={st} className="oseg" style={{ flexGrow: o.stages[st], background: STAGE_COLOR[st] }} title={`${st}: ${o.stages[st]}`} /> : null,
+              )}
+            </span>
+            <span className="ototal">{o.total}</span>
+            {hover === o.owner && (
+              <span className="otip" role="status">
+                {used.filter((st) => o.stages[st]).map((st) => (
+                  <span key={st}>
+                    <i style={{ background: STAGE_COLOR[st] }} /> {st} {o.stages[st]}
+                  </span>
+                ))}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="slegend">
+        {used.map((st) => (
+          <span key={st}>
+            <i style={{ background: STAGE_COLOR[st] }} className={st === 'Not updated' ? 'is-empty' : ''} /> {st}
+          </span>
+        ))}
+      </p>
+    </div>
+  )
+}
+
+/* ---------- follow-ups: status tiles + the next 14 days ---------- */
+
+export function FollowUps({
+  f,
+  calendar,
+}: {
+  f: { overdue: number; today: number; next7: number; later: number; none: number }
+  calendar: { date: string; count: number }[]
+}) {
+  const peak = Math.max(1, ...calendar.map((c) => c.count))
+  const tiles = [
+    { k: 'overdue', label: 'Overdue', n: f.overdue, tone: f.overdue ? 'bad' : 'ok' },
+    { k: 'today', label: 'Due today', n: f.today, tone: 'info' },
+    { k: 'next7', label: 'Next 7 days', n: f.next7, tone: 'plain' },
+    { k: 'later', label: 'Later', n: f.later, tone: 'plain' },
+    { k: 'none', label: 'No date set', n: f.none, tone: f.none ? 'warn' : 'plain' },
+  ]
+  return (
+    <div className="fups">
+      <div className="fup-tiles">
+        {tiles.map((t) => (
+          <div key={t.k} className={`fup-tile is-${t.tone}`}>
+            <span className="fup-n">{t.n}</span>
+            <span className="fup-l">{t.label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="fcal" role="img" aria-label={`Follow-ups in the next 14 days: ${calendar.filter((c) => c.count).map((c) => `${shortDate(c.date)} ${c.count}`).join(', ') || 'none'}`}>
+        {calendar.map((c, i) => {
+          const d = new Date(`${c.date}T12:00:00+05:30`)
+          const dow = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'Asia/Kolkata' }).format(d)
+          return (
+            <div key={c.date} className={`fday ${i === 0 ? 'is-today' : ''}`} title={`${shortDate(c.date)}: ${c.count} follow-up${c.count === 1 ? '' : 's'}`}>
+              <span className="fday-bar">
+                <span style={{ height: c.count ? `${20 + (c.count / peak) * 80}%` : '0%' }} />
+              </span>
+              <span className="fday-n">{c.count || ''}</span>
+              <span className="fday-d">{dow}</span>
+              <span className="fday-date">{d.getDate()}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- ad leads followed up, per project ---------- */
+
+export function AdFollowUp({ projects }: { projects: { project: string; leads: number; followedUp: number }[] }) {
+  return (
+    <ul className="adfu">
+      {projects.map((p) => {
+        const pct = p.leads ? p.followedUp / p.leads : 0
+        return (
+          <li key={p.project} className="adfu-row">
+            <span className="adfu-name">{p.project}</span>
+            <span className="adfu-track" role="img" aria-label={`${p.project}: ${p.followedUp} of ${p.leads} followed up`}>
+              <span className="adfu-fill" style={{ width: `${pct * 100}%` }} />
+            </span>
+            <span className="adfu-val">
+              <strong>{Math.round(pct * 100)}%</strong>
+              <span className="muted">
+                {' '}
+                {p.followedUp}/{p.leads}
+              </span>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/* ---------- simple single-hue bars (months, requirements) ---------- */
+
+export function MiniBars({ items, format = count }: { items: { label: string; value: number }[]; format?: (n: number) => string }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const peak = Math.max(1, ...items.map((i) => i.value))
+  return (
+    <div className="mbars" onMouseLeave={() => setHover(null)}>
+      {items.map((it, i) => (
+        <div key={it.label} className={`mbar ${hover === i ? 'is-on' : ''}`} onMouseEnter={() => setHover(i)}>
+          <span className="mbar-v">{format(it.value)}</span>
+          <span className="mbar-col">
+            <span style={{ height: `${Math.max(4, (it.value / peak) * 100)}%` }} />
+          </span>
+          <span className="mbar-l">{it.label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function RankBars({ items }: { items: { label: string; count: number }[] }) {
+  const peak = Math.max(1, ...items.map((i) => i.count))
+  return (
+    <ul className="rbars">
+      {items.map((it) => (
+        <li key={it.label}>
+          <span className="rb-l">{it.label}</span>
+          <span className="rb-t" aria-hidden>
+            <span style={{ width: `${(it.count / peak) * 100}%` }} />
+          </span>
+          <span className="rb-v">{it.count}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ---------- site visits: one split bar ---------- */
+
+export function SiteVisitSplit({ done, pending, rejected }: { done: number; pending: number; rejected: number }) {
+  const total = done + pending + rejected || 1
+  const parts = [
+    { k: 'Done', n: done, c: STAGE_COLOR['Site visit'] },
+    { k: 'Yet to complete', n: pending, c: STAGE_COLOR['In discussion'] },
+    { k: 'Rejected', n: rejected, c: STAGE_COLOR.Lost },
+  ]
+  return (
+    <div className="svsplit">
+      <div className="svbar" role="img" aria-label={parts.map((p) => `${p.k} ${p.n}`).join(', ')}>
+        {parts.map((p) => (p.n ? <span key={p.k} style={{ flexGrow: p.n, background: p.c }} /> : null))}
+      </div>
+      <div className="svkeys">
+        {parts.map((p) => (
+          <div key={p.k}>
+            <i style={{ background: p.c }} />
+            <strong>{p.n}</strong> <span className="muted">{p.k}</span>
+            <span className="muted"> · {Math.round((p.n / total) * 100)}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Finance: each closed deal's path to cash ---------- */
+
+type Deal = {
+  label: string
+  dealValue: number | null
+  commission: number | null
+  token: number | null
+  invoiced: boolean
+  paid: boolean
+  expectedBy: string | null
+  payment: string
+}
+
+export function DealLadder({ items, today }: { items: Deal[]; today: string }) {
+  return (
+    <ul className="ladder">
+      {items.map((d) => {
+        const steps = [
+          { k: 'Token', done: (d.token ?? 0) > 0 },
+          { k: 'Invoice', done: d.invoiced },
+          { k: 'Paid', done: d.paid },
+        ]
+        const late = !d.paid && d.expectedBy && d.expectedBy < today
+        return (
+          <li key={d.label} className="lrow">
+            <div className="lhead">
+              <span className="lname">{d.label}</span>
+              <span className="lvalue">{d.dealValue !== null ? compactRupees(d.dealValue) : '—'}</span>
+              <span className="muted lcomm">commission {d.commission !== null ? compactRupees(d.commission) : '—'}</span>
+            </div>
+            <ol className="lsteps">
+              {steps.map((s, i) => (
+                <li key={s.k} className={`lstep ${s.done ? 'is-done' : ''}`}>
+                  <span className="ldot">{s.done ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}</span>
+                  <span>{s.k}</span>
+                  <span className="sr-only">{s.done ? 'done' : 'not yet'}</span>
+                </li>
+              ))}
+            </ol>
+            <p className={`lexp ${late ? 'is-bad' : 'muted'}`}>
+              {d.paid ? 'Payment received' : d.expectedBy ? `${late ? 'Overdue · expected' : 'Expected by'} ${shortDate(d.expectedBy)}` : d.payment || 'No date set'}
+              {d.token ? ` · token ${rupees(d.token)}` : ''}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/* ---------- Finance: planned ad budget vs actual Meta spend (bullet chart) ---------- */
+
+export function BudgetBullets({ rows }: { rows: { project: string; plan: number; actual: number | null }[] }) {
+  const peak = Math.max(1, ...rows.map((r) => Math.max(r.plan, r.actual ?? 0)))
+  return (
+    <ul className="bullets">
+      {rows.map((r) => {
+        const used = r.actual !== null && r.plan ? r.actual / r.plan : null
+        return (
+          <li key={r.project} className="bullet">
+            <span className="bl-name">{r.project}</span>
+            <span className="bl-track" role="img" aria-label={`${r.project}: planned ${rupees(r.plan)}, spent ${r.actual !== null ? rupees(r.actual) : 'unknown'}`}>
+              <span className="bl-plan" style={{ width: `${(r.plan / peak) * 100}%` }} />
+              {r.actual !== null && <span className={`bl-actual ${used !== null && used > 1 ? 'is-over' : ''}`} style={{ width: `${(r.actual / peak) * 100}%` }} />}
+            </span>
+            <span className="bl-val">
+              <strong>{r.actual !== null ? compactRupees(r.actual) : '—'}</strong>
+              <span className="muted"> of {compactRupees(r.plan)}</span>
+              {used !== null && <span className={`bl-pct ${used > 1 ? 'is-bad' : ''}`}>{Math.round(used * 100)}%</span>}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/* ---------- where the numbers come from ---------- */
+
+export function Sources({ sources, keys }: { sources: SourceRef[]; keys: string[] }) {
+  const list = sources.filter((s) => keys.includes(s.key))
+  return (
+    <ul className="srcs">
+      {list.map((s) => (
+        <li key={s.key} className="src">
+          <FileSpreadsheet size={18} strokeWidth={1.75} className="ficon" aria-hidden />
+          <span className="ftext">
+            <span className="fname">
+              <span className="fname-text">{s.name}</span>
+            </span>
+            <span className="muted fmeta">
+              {s.owner} · {s.lastModified ? `updated ${ago(s.lastModified)}` : 'date unknown'} · tabs: {s.tabs.filter(Boolean).join(', ')}
+            </span>
+          </span>
+          <a className="fopen" href={s.url} target="_blank" rel="noreferrer noopener" aria-label={`Open ${s.name} in SharePoint (new tab)`}>
+            Open <ExternalLink size={14} aria-hidden />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

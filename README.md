@@ -30,3 +30,20 @@ without it the first ad account the token can see is used.
 - The page re-checks every 5 minutes and highlights what changed since the last check.
 
 Local dev: put `META_ACCESS_TOKEN=...` and `META_API_VERSION=v21.0` in `.env.local` (git-ignored) and run `npm run dev`.
+
+## Live data: Excel in SharePoint (Azure app)
+
+`api/excel.ts` reads Excel workbooks from SharePoint/OneDrive through Microsoft Graph.
+`GET /api/excel?check=1` lists each workbook's sheets, column headings and row counts (no row data).
+
+Set in Vercel (and in the Claude environment for testing):
+
+| Variable | Where to find it |
+|---|---|
+| `AZURE_TENANT_ID` | Azure portal → Microsoft Entra ID → Overview → Tenant ID |
+| `AZURE_CLIENT_ID` | Entra ID → App registrations → your app → Application (client) ID |
+| `AZURE_CLIENT_SECRET` | that app → Certificates & secrets → New client secret (copy the **Value**) |
+| `SHAREPOINT_WORKBOOK_URLS` | share links, one per workbook: `targets=https://…, site_visits=https://…` |
+
+The app needs Microsoft Graph **application** permission `Files.Read.All` (or `Sites.Read.All`) with admin consent.
+Workbook types: `targets`, `active_leads`, `site_visits`, `campaign_leads`, `marketing_spend`.
