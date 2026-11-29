@@ -240,18 +240,33 @@ function Orbit({ preview, onPreview }: { preview: TeamId | null; onPreview: (id:
     <section className="orbit-wrap" aria-label="Teams">
       <div className="orbit">
         <svg className="orbit-lines" viewBox="0 0 100 100" aria-hidden>
+          <defs>
+            {nodes.map(({ team, x, y }) => (
+              <linearGradient key={team.id} id={`spoke-${team.id}`} gradientUnits="userSpaceOnUse" x1={x} y1={y} x2="50" y2="50">
+                <stop offset="0" className={`spoke-stop is-${team.status}`} stopOpacity="0.9" />
+                <stop offset="1" className={`spoke-stop is-${team.status}`} stopOpacity="0" />
+              </linearGradient>
+            ))}
+          </defs>
+          <circle cx="50" cy="50" r={R} className="track" />
           <circle cx="50" cy="50" r={R} className="ring" />
+          <circle cx="50" cy="50" r="25" className="ring-inner" />
           {nodes.map(({ team, x, y }, i) => (
             <g key={team.id} style={{ ['--i' as string]: i }}>
-              <line x1={x} y1={y} x2="50" y2="50" className={`spoke is-${team.status} ${preview === team.id ? 'is-on' : ''}`} />
-              <line x1={x} y1={y} x2="50" y2="50" className={`pulse is-${team.status}`} pathLength={100} />
+              <line x1={x} y1={y} x2="50" y2="50" className={`spoke is-${team.status} ${preview === team.id ? 'is-on' : ''}`} style={{ ['--spoke' as string]: `url(#spoke-${team.id})` }} />
+              {team.live && <line x1={x} y1={y} x2="50" y2="50" className={`pulse is-${team.status}`} pathLength={100} />}
             </g>
           ))}
         </svg>
 
         <a className="core" href={href.overview} aria-label="Konu, open the overview">
           <img src={LOGO_SRC} alt="" width={124} height={30} />
-          <span className="core-hint">Overview</span>
+          <span className="core-hint">
+            Overview <ArrowRight size={13} aria-hidden />
+          </span>
+          <span className="core-count">
+            {teams.length} teams · {alerts.length} alerts
+          </span>
         </a>
 
         {nodes.map(({ team, x, y }, i) => {
