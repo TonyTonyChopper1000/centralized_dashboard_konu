@@ -113,11 +113,17 @@ export const TEAMS: Team[] = [
   },
 
   {
+    // Telangana data inventory, measured 29 Nov 2026 14:09 (see src/datainv.ts): a snapshot, not a live feed
     id: 'data',
     name: 'Data',
-    status: 'soon',
-    headline: 'Coming soon · scraping feed',
-    metrics: [],
+    status: 'warn',
+    headline: '11 of 20 sources collected · 4 blocked by CAPTCHA',
+    metrics: [
+      { label: 'Rows saved', value: '~30.8 M', note: '14 sources, as CSV' },
+      { label: 'Sources collected', value: '11 of 20', note: '4 blocked by CAPTCHA', status: 'warn' },
+      { label: 'Parcel outlines', value: '97.9%', note: '3.74 M of 3.82 M saved', status: 'ok' },
+      { label: 'Documents', value: '6,781', note: '14.7 GB of PDFs and images' },
+    ],
     trend: { label: '', months: [], values: [], unit: '' },
     detail: { title: '', rows: [] },
   },
@@ -153,6 +159,10 @@ export const TEAMS: Team[] = [
 export type Alert = { id: string; team: TeamId; level: 'bad' | 'warn'; text: string; ago: string }
 
 export const ALERTS: Alert[] = [
+  { id: 'd1', team: 'data', level: 'bad', text: '4 source links blocked by CAPTCHA (Bhu Bharati, eCourts, High Court, RERA search)', ago: 'Data inventory, 29 Nov' },
+  { id: 'd2', team: 'data', level: 'warn', text: 'Khata numbers stopped at 49 of 10,889 villages', ago: 'Data inventory, 29 Nov' },
+  { id: 'd3', team: 'data', level: 'warn', text: 'TGRAC map data: only 9 of 49 folders downloaded', ago: 'Data inventory, 29 Nov' },
+  { id: 'd4', team: 'data', level: 'warn', text: '84 HMDA permission files missing on HMDA’s server', ago: 'Data inventory, 29 Nov' },
   { id: 't1', team: 'tech', level: 'bad', text: 'Same listings scraped many times: 73,698 rows are only 27,848 listings', ago: 'Scrape profile, 29 Nov' },
   { id: 't2', team: 'tech', level: 'warn', text: '7,069 exact duplicate rows in the scrape', ago: 'Scrape profile, 29 Nov' },
   { id: 't3', team: 'tech', level: 'warn', text: '11,093 scraped rows fall outside Hyderabad', ago: 'Scrape profile, 29 Nov' },

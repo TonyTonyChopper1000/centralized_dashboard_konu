@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Database, Plug, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import type { TeamId } from './data'
 import { leadCost, rupees, useMeta } from './meta'
 import { ICONS, LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, teamById, teamLabel, useLiveTeams, useRoute } from './shared'
@@ -10,6 +10,8 @@ import SalesPage from './SalesPage'
 import FinancePage from './FinancePage'
 import GisPage from './GisPage'
 import TechPage from './TechPage'
+import DataPage, { Coverage, millions } from './DataPage'
+import { INV } from './datainv'
 import { useBusiness } from './business'
 import './App.css'
 
@@ -42,7 +44,7 @@ function Header({ page }: { page: string }) {
         </a>
       </nav>
 
-      <span className="chip" title="Sales, Marketing and Finance are live (team sheets and Meta Ads). GIS shows the 29 Nov parcel check. Tech and Data are coming soon.">
+      <span className="chip" title="Sales, Marketing and Finance are live (Zoho CRM, team sheets and Meta Ads). Tech, Data and GIS show the 29 Nov snapshots.">
         Live: Sales, Marketing, Finance
       </span>
     </header>
@@ -132,28 +134,16 @@ function LiveKpis() {
 
 function DataFeed() {
   return (
-    <section className="panel feed feed-soon" aria-labelledby="feed-h">
+    <section className="panel feed dfeed" aria-labelledby="feed-h">
       <div className="panel-head">
         <h2 id="feed-h">Data collected</h2>
-        <span className="soon-tag">
-          <Sparkles size={12} aria-hidden /> Coming soon
-        </span>
+        <span className="sample-tag">Snapshot · 29 Nov</span>
       </div>
-      <div className="feed-ghost" aria-hidden>
-        <Database size={22} strokeWidth={1.75} />
-        <div className="feed-ghost-bars">
-          {[30, 52, 41, 66, 58, 74, 63, 88, 70, 92, 80, 100].map((h, i) => (
-            <span key={i} style={{ height: `${h}%` }} />
-          ))}
-        </div>
-      </div>
-      <p className="feed-soon-title">Live rows from government and property sites</p>
-      <p className="muted feed-sub">Rows collected per source, columns captured, and sources running late, as each scraping run lands.</p>
-      <p className="soon-connect">
-        <Plug size={15} aria-hidden /> <span>Switches on when the scraping run log is connected.</span>
-      </p>
-      <a className="open-link soon-link" href={href.team('data')}>
-        See what’s coming <ArrowRight size={16} aria-hidden />
+      <p className="dfeed-n">~{millions(INV.csvRows)}</p>
+      <p className="muted feed-sub">rows saved from Telangana property sources, plus {millions(INV.parcelsSaved)} parcel outlines</p>
+      <Coverage compact />
+      <a className="open-link" href={href.team('data')}>
+        Open Data <ArrowRight size={16} aria-hidden />
       </a>
     </section>
   )
@@ -368,7 +358,7 @@ export default function App() {
         {route.page === 'home' && <HomePage />}
         {route.page === 'overview' && <OverviewPage />}
         {route.page === 'team' &&
-          (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : <TeamPage id={route.id} />)}
+          (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : route.id === 'data' ? <DataPage /> : <TeamPage id={route.id} />)}
       </main>
     </div>
   )

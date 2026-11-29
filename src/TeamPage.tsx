@@ -23,11 +23,6 @@ export function TeamSwitcher({ current }: { current: TeamId }) {
 
 // What each not-yet-connected team will show, and what it needs.
 export const SOON: Partial<Record<TeamId, { promise: string; shows: string[]; connect: string }>> = {
-  data: {
-    promise: 'The scraping pipeline, live: every row collected from government and property sites.',
-    shows: ['Rows collected today, by source', 'Columns captured per source', 'Duplicates merged and fresh records', 'Sources running late', 'TG-RERA match rate'],
-    connect: 'the scraping run log (the table or folder each run writes to)',
-  },
 }
 
 export default function ComingSoonPage({ id }: { id: TeamId }) {
