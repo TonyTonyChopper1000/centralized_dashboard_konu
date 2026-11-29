@@ -5544,3 +5544,173 @@ a {
 .dwide .rb-v {
   text-align: right;
 }
+
+/* ---------- Home: status line, left column, sources card ---------- */
+
+.today-head {
+  display: grid;
+  gap: 6px;
+}
+
+.today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.today-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.today-part.muted {
+  font-weight: 500;
+}
+
+.stage-left {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.hsrc ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.hsrc li + li {
+  border-top: 1px solid var(--line);
+}
+
+.hsrc a {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 6px;
+  margin: 0 -6px;
+  border-radius: 8px;
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hsrc a:hover {
+    background: rgb(23 25 28 / 0.03);
+  }
+}
+
+.hsrc-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.hsrc-dot.is-ok {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+.hsrc-dot.is-bad {
+  background: var(--bad);
+  box-shadow: 0 0 0 3px var(--bad-soft);
+}
+
+.hsrc-dot.is-snap {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+
+.hsrc-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hsrc-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hsrc-name .muted {
+  font-weight: 400;
+}
+
+.hsrc-state {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.hsrc-state.is-ok {
+  color: var(--ok);
+}
+
+.hsrc-state.is-bad {
+  color: var(--bad);
+}
+
+.orbit-hint {
+  margin-top: 36px;
+}
+
+/* the attention box matches the row height and scrolls inside it */
+@media (min-width: 721px) {
+  .stage {
+    align-items: stretch;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side > .swap {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .side .alerts {
+    flex: 1 1 0;
+    min-height: 240px;
+    max-height: none;
+  }
+}
+
+.hsrc a {
+  padding-block: 8px;
+}
+
+@media (max-width: 720px) {
+  .today {
+    font-size: 0.875rem;
+    gap: 4px 14px;
+  }
+  .home-live {
+    display: none;
+  }
+}
+
+.alerts {
+  align-content: start;
+}
+
+/* phones: the ring, then what needs attention, then the data cards */
+@media (max-width: 720px) {
+  .stage > .orbit-zone {
+    order: 0;
+  }
+  .stage > .side {
+    order: 1;
+  }
+  .stage > .stage-left {
+    order: 2;
+  }
+}
