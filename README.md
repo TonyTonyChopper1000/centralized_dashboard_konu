@@ -1,6 +1,7 @@
 # centralized_dashboard_konu
 
-React + TypeScript app scaffolded with Vite.
+Konu Pulse: centralized dashboard for leadership (sales, marketing, finance, tech by PeopleTech, data collection, GIS). Pages: Home, Overview, and one page per team.
+All numbers are **sample data** in `src/data.ts` until the live feeds are connected. Product brief: `PRODUCT.md`.
 
 ```bash
 npm install
