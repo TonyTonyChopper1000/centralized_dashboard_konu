@@ -175,7 +175,7 @@ function Orbit({ preview, onPreview }: { preview: TeamId | null; onPreview: (id:
           <circle cx="50" cy="50" r={R} className="ring" />
           {nodes.map(({ team, x, y }, i) => (
             <g key={team.id} style={{ ['--i' as string]: i }}>
-              <line x1={x} y1={y} x2="50" y2="50" className={`spoke ${preview === team.id ? 'is-on' : ''}`} />
+              <line x1={x} y1={y} x2="50" y2="50" className={`spoke is-${team.status} ${preview === team.id ? 'is-on' : ''}`} />
               <line x1={x} y1={y} x2="50" y2="50" className={`pulse is-${team.status}`} pathLength={100} />
             </g>
           ))}
