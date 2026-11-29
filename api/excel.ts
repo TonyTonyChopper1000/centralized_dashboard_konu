@@ -1,0 +1,164 @@
+// Excel workbooks in SharePoint / OneDrive, read through Microsoft Graph with an Azure (Entra ID) app.
+// GET /api/excel?check=1 lists each workbook's sheets, column headings and row counts (no row data),
+// so the real structure can be confirmed before anything is built on it.
+//
+// Env: AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET (app needs Graph application permission
+//      Files.Read.All or Sites.Read.All, with admin consent), SHAREPOINT_WORKBOOK_URLS (see parseWorkbooks).
+
+type Env = Record<string, string | undefined>
+
+export type WorkbookRef = { url: string; category: string }
+export type SheetInfo = { name: string; rows: number; columns: number; headers: string[] }
+export type WorkbookInfo = {
+  category: string
+  ok: boolean
+  error?: string
+  name?: string
+  lastModified?: string
+  sheets?: SheetInfo[]
+}
+export type ExcelCheck =
+  | { ok: true; checkedAt: string; permissions: string[]; workbooks: WorkbookInfo[] }
+  | { ok: false; error: string; missing?: string[] }
+
+const REQUIRED = ['AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET'] as const
+
+// SHAREPOINT_WORKBOOK_URLS accepts either
+//   a JSON list: [{"url":"https://...","category":"targets"}, ...]
+//   or plain links separated by commas / new lines, each optionally prefixed "category=": targets=https://...
+export function parseWorkbooks(raw: string | undefined): WorkbookRef[] {
+  const text = raw?.trim()
+  if (!text) return []
+  if (text.startsWith('[')) {
+    try {
+      const list = JSON.parse(text) as Array<string | { url?: string; category?: string }>
+      return list
+        .map((x) => (typeof x === 'string' ? { url: x, category: 'unknown' } : { url: x.url ?? '', category: x.category ?? 'unknown' }))
+        .filter((x) => x.url)
+    } catch {
+      /* fall through to plain parsing */
+    }
+  }
+  return text
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const m = s.match(/^([a-z_]+)=(https:\/\/.+)$/i)
+      return m ? { url: m[2], category: m[1].toLowerCase() } : { url: s, category: 'unknown' }
+    })
+}
+
+const ALLOWED_HOST = /(^|\.)sharepoint\.com$|(^|\.)onedrive\.live\.com$|^1drv\.ms$/
+
+// Graph "shares" id: "u!" + base64url of the sharing link.
+function shareId(url: string) {
+  const bytes = new TextEncoder().encode(url)
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return `u!${btoa(bin).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-')}`
+}
+
+function rolesOf(token: string): string[] {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const json = JSON.parse(atob(part)) as { roles?: string[]; scp?: string }
+    return json.roles ?? json.scp?.split(' ') ?? []
+  } catch {
+    return []
+  }
+}
+
+let tokenCache: { token: string; expires: number } | null = null
+
+async function graphToken(env: Env) {
+  if (tokenCache && Date.now() < tokenCache.expires - 60_000) return tokenCache.token
+  const tenant = env.AZURE_TENANT_ID!.trim()
+  if (!/^[\w.-]+$/.test(tenant)) throw new Error('AZURE_TENANT_ID is not a valid tenant id')
+  const res = await fetch(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: env.AZURE_CLIENT_ID!.trim(),
+      client_secret: env.AZURE_CLIENT_SECRET!.trim(),
+      scope: 'https://graph.microsoft.com/.default',
+      grant_type: 'client_credentials',
+    }).toString(),
+    signal: AbortSignal.timeout(10_000),
+  })
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error_description?: string; error?: string }
+  if (!res.ok || !body.access_token) {
+    // first line only: Microsoft's messages carry trace ids, never the secret
+    throw new Error(`Microsoft sign-in failed: ${(body.error_description ?? body.error ?? `HTTP ${res.status}`).split('\n')[0]}`)
+  }
+  tokenCache = { token: body.access_token, expires: Date.now() + (body.expires_in ?? 3599) * 1000 }
+  return body.access_token
+}
+
+async function graph<T>(token: string, path: string): Promise<T> {
+  const res = await fetch(`https://graph.microsoft.com/v1.0${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(20_000),
+  })
+  const body = (await res.json().catch(() => ({}))) as T & { error?: { message?: string; code?: string } }
+  if (!res.ok) throw new Error(`Microsoft Graph ${res.status}: ${body.error?.message ?? body.error?.code ?? 'request failed'}`)
+  return body
+}
+
+const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim())
+
+async function inspectWorkbook(token: string, ref: WorkbookRef): Promise<WorkbookInfo> {
+  try {
+    const host = new URL(ref.url).hostname
+    if (!ALLOWED_HOST.test(host)) throw new Error(`Not a SharePoint or OneDrive link (${host})`)
+    const item = await graph<{ id: string; name: string; lastModifiedDateTime?: string; parentReference?: { driveId?: string } }>(
+      token,
+      `/shares/${shareId(ref.url)}/driveItem?$select=id,name,lastModifiedDateTime,parentReference`,
+    )
+    const drive = item.parentReference?.driveId
+    if (!drive) throw new Error('Could not find the file’s drive')
+    const base = `/drives/${encodeURIComponent(drive)}/items/${encodeURIComponent(item.id)}/workbook`
+    const list = await graph<{ value: { id: string; name: string; visibility?: string }[] }>(token, `${base}/worksheets?$select=id,name,visibility`)
+    const sheets: SheetInfo[] = []
+    for (const ws of list.value.filter((w) => w.visibility !== 'Hidden' && w.visibility !== 'VeryHidden')) {
+      const used = await graph<{ values?: unknown[][] }>(token, `${base}/worksheets('${encodeURIComponent(ws.id)}')/usedRange(valuesOnly=true)?$select=values`)
+      const values = used.values ?? []
+      // header row: first of the top 5 rows with at least two filled cells
+      const hi = Math.max(0, values.slice(0, 5).findIndex((r) => r.filter((c) => cell(c)).length >= 2))
+      const headers = (values[hi] ?? []).map(cell).filter(Boolean)
+      const rows = values.slice(hi + 1).filter((r) => r.some((c) => cell(c))).length
+      sheets.push({ name: ws.name, rows, columns: headers.length, headers })
+    }
+    return { category: ref.category, ok: true, name: item.name, lastModified: item.lastModifiedDateTime, sheets }
+  } catch (e) {
+    return { category: ref.category, ok: false, error: e instanceof Error ? e.message : 'Could not read workbook' }
+  }
+}
+
+export async function checkExcel(env: Env): Promise<ExcelCheck> {
+  const missing = REQUIRED.filter((k) => !env[k]?.trim())
+  if (missing.length) return { ok: false, error: 'Azure app details are not set', missing }
+  try {
+    const token = await graphToken(env)
+    const refs = parseWorkbooks(env.SHAREPOINT_WORKBOOK_URLS)
+    const workbooks = await Promise.all(refs.map((r) => inspectWorkbook(token, r)))
+    return { ok: true, checkedAt: new Date().toISOString(), permissions: rolesOf(token), workbooks }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Microsoft request failed' }
+  }
+}
+
+/* ---------- Vercel handler: GET /api/excel?check=1 ---------- */
+
+type Req = { query?: Record<string, string | string[]> }
+type Res = {
+  setHeader: (k: string, v: string) => void
+  status: (code: number) => { json: (body: unknown) => void }
+}
+
+export default async function handler(_req: Req, res: Res) {
+  const env = (globalThis as unknown as { process: { env: Env } }).process.env
+  const data = await checkExcel(env)
+  res.setHeader('Cache-Control', 'no-store')
+  res.status(data.ok ? 200 : 502).json(data)
+}
