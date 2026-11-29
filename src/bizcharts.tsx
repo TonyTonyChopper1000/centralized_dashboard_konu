@@ -205,7 +205,7 @@ export function RankBars({ items }: { items: { label: string; count: number }[] 
           <span className="rb-t" aria-hidden>
             <span style={{ width: `${(it.count / peak) * 100}%` }} />
           </span>
-          <span className="rb-v">{it.count}</span>
+          <span className="rb-v">{count(it.count)}</span>
         </li>
       ))}
     </ul>

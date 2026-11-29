@@ -23,11 +23,6 @@ export function TeamSwitcher({ current }: { current: TeamId }) {
 
 // What each not-yet-connected team will show, and what it needs.
 export const SOON: Partial<Record<TeamId, { promise: string; shows: string[]; connect: string }>> = {
-  tech: {
-    promise: 'The PeopleTech build, live: what shipped, what is blocked, and what lands next.',
-    shows: ['BRD features done, module by module', 'Urgent bugs blocking a release', 'Sprint delivered vs committed', 'Tests passing and uptime', 'Next release and its date'],
-    connect: 'the PeopleTech task tracker (Jira, GitHub or a shared sheet)',
-  },
   data: {
     promise: 'The scraping pipeline, live: every row collected from government and property sites.',
     shows: ['Rows collected today, by source', 'Columns captured per source', 'Duplicates merged and fresh records', 'Sources running late', 'TG-RERA match rate'],
