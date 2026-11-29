@@ -1,5 +1,5 @@
-// Zoho CRM, read-only. GET /api/zoho?check=1 returns the CRM's structure only (modules, fields,
-// lead statuses, deal stages, record counts): no names, phone numbers or e-mails.
+// Zoho CRM, read-only. GET /api/zoho returns sales totals for the dashboard; ?check=1 returns the
+// CRM's structure (modules, fields, picklists, counts). Neither sends names, phone numbers or e-mails.
 //
 // Env: ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN,
 //      ZOHO_ACCOUNTS_URL (default https://accounts.zoho.in), ZOHO_API_DOMAIN (default https://www.zohoapis.in)
@@ -123,14 +123,322 @@ export async function checkZoho(env: Env): Promise<ZohoCheck> {
   }
 }
 
+/* ---------- Sales summary: totals only, for the dashboard ---------- */
+
+export type ZCount = { label: string; count: number }
+export type ZStage = { stage: string; count: number; value: number; kind: 'open' | 'won' | 'lost' }
+export type ZohoAlert = { id: string; level: 'warn' | 'bad'; text: string }
+export type ZohoSummary =
+  | {
+      ok: true
+      checkedAt: string
+      lastChange: string | null
+      enquiries: {
+        total: number
+        converted: number
+        new7: number
+        new30: number
+        prev30: number
+        worked: number
+        untouched: number
+        quiet14: number
+        weekly: { week: string; count: number }[]
+        byStatus: ZCount[]
+        bySource: ZCount[]
+        byCampaign: ZCount[]
+        byInterest: ZCount[]
+        byPlatform: ZCount[]
+      }
+      deals: {
+        total: number
+        open: number
+        openValue: number
+        weighted: number
+        won: number
+        wonValue: number
+        lost: number
+        lostValue: number
+        stages: ZStage[]
+        lossReasons: ZCount[]
+        closingSoon: number
+        pastClose: number
+        stuck14: number
+      }
+      activity: {
+        calls: { total: number; last30: number; prev30: number; avgMinutes: number | null; byResult: ZCount[]; byType: ZCount[]; weekly: { week: string; count: number }[] }
+        meetings: { last30: number; next7: number }
+        tasks: { open: number; overdue: number }
+        siteVisits: number | null
+        offers: number | null
+        followUpLogs: number | null
+      }
+      alerts: ZohoAlert[]
+    }
+  | { ok: false; error: string; step?: string; missing?: string[] }
+
+type Row = Record<string, unknown>
+type PickField = { api_name: string; data_type: string; pick_list_values?: { display_value: string; actual_value?: string; forecast_type?: string; probability?: number }[] }
+
+const DAY = 86_400_000
+const LEAD_FIELDS = ['Created_Time', 'Modified_Time', 'Lead_Source', 'Client_Status', 'Lead_Type', 'Converted__s', 'campaign_name', 'platform', 'is_organic', 'KONU_Property_Type', 'I_m_interested_in', 'Property_Category', 'Last_Activity_Time']
+const DEAL_FIELDS = ['Created_Time', 'Modified_Time', 'Stage', 'Amount', 'Probability', 'Closing_Date', 'Reason_For_Loss__s', 'Stage_Modified_Time', 'Last_Activity_Time']
+const CALL_FIELDS = ['Call_Start_Time', 'Call_Duration_in_seconds', 'Call_Result', 'Call_Type']
+
+async function allRows(api: string, token: string, module: string, want: string[], known: Set<string> | null): Promise<Row[]> {
+  const fields = (known ? want.filter((f) => known.has(f)) : want).join(',')
+  const rows: Row[] = []
+  let pageToken: string | undefined
+  for (let page = 1; page <= 50; page++) {
+    const q = new URLSearchParams({ fields, per_page: '200', ...(pageToken ? { page_token: pageToken } : { page: String(page) }) })
+    const body = await zget<{ data?: Row[]; info?: { more_records?: boolean; next_page_token?: string } }>(api, token, `/${module}?${q}`)
+    rows.push(...(body.data ?? []))
+    if (!body.info?.more_records) break
+    pageToken = body.info.next_page_token ?? undefined
+  }
+  return rows
+}
+
+async function fieldMeta(api: string, token: string, module: string) {
+  const body = await zget<{ fields?: PickField[] }>(api, token, `/settings/fields?module=${module}`).catch(() => ({ fields: [] as PickField[] }))
+  const list = body.fields ?? []
+  return { names: list.length ? new Set(list.map((f) => f.api_name)) : null, pick: (name: string) => list.find((f) => f.api_name === name)?.pick_list_values ?? [] }
+}
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
+const isNone = (s: string) => !s || s === '-None-' || s.toLowerCase() === 'none'
+const time = (v: unknown) => {
+  const t = Date.parse(text(v))
+  return Number.isFinite(t) ? t : null
+}
+const num = (v: unknown) => (typeof v === 'number' ? v : Number.parseFloat(text(v))) || 0
+
+function tally(values: string[], order: string[] = [], empty = 'Not set', top = 0): ZCount[] {
+  const m = new Map<string, number>()
+  for (const raw of values) {
+    const k = isNone(raw) ? empty : raw
+    m.set(k, (m.get(k) ?? 0) + 1)
+  }
+  const rank = (l: string) => (order.indexOf(l) === -1 ? 999 : order.indexOf(l))
+  const list = [...m].map(([label, count]) => ({ label, count }))
+  list.sort((a, b) => (order.length ? rank(a.label) - rank(b.label) || b.count - a.count : b.count - a.count))
+  if (!top || list.length <= top) return list
+  const rest = list.slice(top).reduce((n, c) => n + c.count, 0)
+  return [...list.slice(0, top), { label: 'Other', count: rest }]
+}
+
+const mondayOf = (t: number) => {
+  const d = new Date(t + 5.5 * 3600_000) // India time
+  const day = (d.getUTCDay() + 6) % 7
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10)
+}
+function weekly(times: (number | null)[], weeks = 12) {
+  const now = Date.now()
+  const out: { week: string; count: number }[] = []
+  for (let i = weeks - 1; i >= 0; i--) out.push({ week: mondayOf(now - i * 7 * DAY), count: 0 })
+  for (const t of times) {
+    if (t === null) continue
+    const w = out.find((x) => x.week === mondayOf(t))
+    if (w) w.count++
+  }
+  return out
+}
+
+function stageKind(name: string, forecast?: string): ZStage['kind'] {
+  const f = (forecast ?? '').toLowerCase()
+  if (f.includes('won')) return 'won'
+  if (f.includes('lost')) return 'lost'
+  if (f && f !== 'open') return 'open'
+  if (/closed\s*won|\bwon\b/i.test(name)) return 'won'
+  if (/lost/i.test(name)) return 'lost'
+  return 'open'
+}
+
+let summaryCache: { at: number; data: ZohoSummary } | null = null
+
+export async function zohoSummary(env: Env, force = false): Promise<ZohoSummary> {
+  if (!force && summaryCache && Date.now() - summaryCache.at < 90_000) return summaryCache.data
+  const missing = REQUIRED.filter((k) => !env[k]?.trim())
+  if (missing.length) return { ok: false, step: 'settings', error: 'Zoho details are not set', missing }
+  let api: string
+  try {
+    api = origin(env.ZOHO_API_DOMAIN, 'https://www.zohoapis.in', APIS, 'ZOHO_API_DOMAIN')
+  } catch (e) {
+    return { ok: false, step: 'settings', error: (e as Error).message }
+  }
+  let token: string
+  try {
+    token = (await zohoToken(env)).token
+  } catch (e) {
+    return { ok: false, step: 'sign-in', error: (e as Error).message }
+  }
+  try {
+    const now = Date.now()
+    const [leadMeta, dealMeta, callMeta] = await Promise.all([fieldMeta(api, token, 'Leads'), fieldMeta(api, token, 'Deals'), fieldMeta(api, token, 'Calls')])
+    const count = (m: string) => zget<{ count?: number }>(api, token, `/${m}/actions/count`).then((c) => c.count ?? 0).catch(() => null)
+    const [leads, deals, calls, events, tasks, siteVisits, offers, followUpLogs] = await Promise.all([
+      allRows(api, token, 'Leads', LEAD_FIELDS, leadMeta.names),
+      allRows(api, token, 'Deals', DEAL_FIELDS, dealMeta.names),
+      allRows(api, token, 'Calls', CALL_FIELDS, callMeta.names).catch(() => [] as Row[]),
+      allRows(api, token, 'Events', ['Start_DateTime'], null).catch(() => [] as Row[]),
+      allRows(api, token, 'Tasks', ['Status', 'Due_Date'], null).catch(() => [] as Row[]),
+      count('Showings'),
+      count('Offers'),
+      count('Follow_Up_Entries'),
+    ])
+
+    /* enquiries */
+    const created = leads.map((l) => time(l.Created_Time))
+    const inWindow = (t: number | null, from: number, to: number) => t !== null && t >= now - from * DAY && t < now - to * DAY
+    const statusOrder = leadMeta.pick('Client_Status').map((p) => p.display_value)
+    const statuses = leads.map((l) => text(l.Client_Status))
+    const firstStatus = statusOrder.find((s) => !isNone(s))?.toLowerCase()
+    const worked = leads.filter((l) => {
+      const s = text(l.Client_Status)
+      return l.Converted__s === true || (!isNone(s) && s.toLowerCase() !== firstStatus && !/^new|not contacted|yet to/i.test(s))
+    }).length
+    const untouched = leads.filter((l) => {
+      const c = time(l.Created_Time)
+      const m = time(l.Modified_Time)
+      return l.Converted__s !== true && isNone(text(l.Client_Status)) && c !== null && (m === null || m - c < 60_000)
+    }).length
+    const quiet14 = leads.filter((l) => {
+      const last = time(l.Last_Activity_Time) ?? time(l.Modified_Time)
+      return l.Converted__s !== true && last !== null && now - last > 14 * DAY
+    }).length
+    const interests = leads.flatMap((l) => {
+      const v = l.I_m_interested_in ?? l.KONU_Property_Type ?? l.Property_Category
+      return Array.isArray(v) ? v.map(text) : [text(v)]
+    })
+    const enquiries = {
+      total: leads.length,
+      converted: leads.filter((l) => l.Converted__s === true).length,
+      new7: created.filter((t) => inWindow(t, 7, 0)).length,
+      new30: created.filter((t) => inWindow(t, 30, 0)).length,
+      prev30: created.filter((t) => inWindow(t, 60, 30)).length,
+      worked,
+      untouched,
+      quiet14,
+      weekly: weekly(created),
+      byStatus: tally(statuses, statusOrder),
+      bySource: tally(leads.map((l) => text(l.Lead_Source)), [], 'Not set', 7),
+      byCampaign: tally(leads.map((l) => text(l.campaign_name)).filter((s) => !isNone(s)), [], 'Not set', 6),
+      byInterest: tally(interests.filter((s) => !isNone(s)), [], 'Not set', 6),
+      byPlatform: tally(leads.map((l) => (l.is_organic === true ? 'Organic' : text(l.platform)))),
+    }
+
+    /* deals */
+    const stagePicks = dealMeta.pick('Stage')
+    const kindOf = (st: string) => stageKind(st, stagePicks.find((p) => p.display_value === st || p.actual_value === st)?.forecast_type)
+    const probOf = (d: Row) => {
+      const p = num(d.Probability) || stagePicks.find((x) => x.display_value === text(d.Stage))?.probability || 0
+      return Math.max(0, Math.min(100, p)) / 100
+    }
+    const byStage = new Map<string, ZStage>()
+    for (const d of deals) {
+      const st = text(d.Stage) || 'No stage'
+      const cur = byStage.get(st) ?? { stage: st, count: 0, value: 0, kind: kindOf(st) }
+      cur.count++
+      cur.value += num(d.Amount)
+      byStage.set(st, cur)
+    }
+    const order = stagePicks.map((p) => p.display_value)
+    const kindRank = { open: 0, won: 1, lost: 2 }
+    const stages = [...byStage.values()].sort((a, b) => kindRank[a.kind] - kindRank[b.kind] || (order.indexOf(a.stage) + 1 || 999) - (order.indexOf(b.stage) + 1 || 999))
+    const openDeals = deals.filter((d) => kindOf(text(d.Stage)) === 'open')
+    const sum = (list: Row[]) => list.reduce((n, d) => n + num(d.Amount), 0)
+    const wonDeals = deals.filter((d) => kindOf(text(d.Stage)) === 'won')
+    const lostDeals = deals.filter((d) => kindOf(text(d.Stage)) === 'lost')
+    const closeT = (d: Row) => time(`${text(d.Closing_Date)}T23:59:59+05:30`)
+    const dealsOut = {
+      total: deals.length,
+      open: openDeals.length,
+      openValue: sum(openDeals),
+      weighted: Math.round(openDeals.reduce((n, d) => n + num(d.Amount) * probOf(d), 0)),
+      won: wonDeals.length,
+      wonValue: sum(wonDeals),
+      lost: lostDeals.length,
+      lostValue: sum(lostDeals),
+      stages,
+      lossReasons: tally(lostDeals.map((d) => text(d.Reason_For_Loss__s)), [], 'No reason given'),
+      closingSoon: openDeals.filter((d) => {
+        const t = closeT(d)
+        return t !== null && t >= now && t < now + 30 * DAY
+      }).length,
+      pastClose: openDeals.filter((d) => {
+        const t = closeT(d)
+        return t !== null && t < now
+      }).length,
+      stuck14: openDeals.filter((d) => {
+        const t = time(d.Stage_Modified_Time) ?? time(d.Modified_Time)
+        return t !== null && now - t > 14 * DAY
+      }).length,
+    }
+
+    /* activity */
+    const callTimes = calls.map((c) => time(c.Call_Start_Time))
+    const secs = calls.map((c) => num(c.Call_Duration_in_seconds)).filter((n) => n > 0)
+    const eventTimes = events.map((e) => time(e.Start_DateTime))
+    const openTasks = tasks.filter((t) => !/completed|done|closed/i.test(text(t.Status)))
+    const activity = {
+      calls: {
+        total: calls.length,
+        last30: callTimes.filter((t) => inWindow(t, 30, 0)).length,
+        prev30: callTimes.filter((t) => inWindow(t, 60, 30)).length,
+        avgMinutes: secs.length ? Math.round((secs.reduce((a, b) => a + b, 0) / secs.length / 60) * 10) / 10 : null,
+        byResult: tally(calls.map((c) => text(c.Call_Result)), [], 'No result noted', 6),
+        byType: tally(calls.map((c) => text(c.Call_Type))),
+        weekly: weekly(callTimes),
+      },
+      meetings: {
+        last30: eventTimes.filter((t) => inWindow(t, 30, 0)).length,
+        next7: eventTimes.filter((t) => t !== null && t >= now && t < now + 7 * DAY).length,
+      },
+      tasks: {
+        open: openTasks.length,
+        overdue: openTasks.filter((t) => {
+          const d = time(`${text(t.Due_Date)}T23:59:59+05:30`)
+          return d !== null && d < now
+        }).length,
+      },
+      siteVisits,
+      offers,
+      followUpLogs,
+    }
+
+    /* alerts */
+    const alerts: ZohoAlert[] = []
+    if (enquiries.untouched > 0) alerts.push({ id: 'z-untouched', level: enquiries.untouched >= 10 ? 'bad' : 'warn', text: `${enquiries.untouched} enquir${enquiries.untouched === 1 ? 'y' : 'ies'} in Zoho never touched` })
+    if (enquiries.new7 === 0 && enquiries.total > 0) alerts.push({ id: 'z-nonew', level: 'warn', text: 'No new enquiries in Zoho this week' })
+    if (dealsOut.pastClose > 0) alerts.push({ id: 'z-pastclose', level: 'warn', text: `${dealsOut.pastClose} open deal${dealsOut.pastClose === 1 ? '' : 's'} past the closing date` })
+    if (dealsOut.stuck14 > 0) alerts.push({ id: 'z-stuck', level: 'warn', text: `${dealsOut.stuck14} deal${dealsOut.stuck14 === 1 ? '' : 's'} stuck in one stage for 2+ weeks` })
+    if (activity.tasks.overdue > 0) alerts.push({ id: 'z-tasks', level: 'warn', text: `${activity.tasks.overdue} CRM task${activity.tasks.overdue === 1 ? '' : 's'} overdue` })
+
+    const touched = [...leads, ...deals].map((r) => time(r.Modified_Time)).filter((t): t is number => t !== null)
+    const data: ZohoSummary = {
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      lastChange: touched.length ? new Date(Math.max(...touched)).toISOString() : null,
+      enquiries,
+      deals: dealsOut,
+      activity,
+      alerts,
+    }
+    summaryCache = { at: Date.now(), data }
+    return data
+  } catch (e) {
+    return { ok: false, step: 'read', error: `Signed in, but reading the CRM failed: ${(e as Error).message}` }
+  }
+}
+
 /* ---------- Vercel handler ---------- */
 
 type Req = { query?: Record<string, string | string[]> }
 type Res = { setHeader: (k: string, v: string) => void; status: (code: number) => { json: (body: unknown) => void } }
 
-export default async function handler(_req: Req, res: Res) {
+export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
-  const data = await checkZoho(env)
+  const q = (k: string) => [req.query?.[k]].flat()[0]
+  const data = q('check') === '1' ? await checkZoho(env) : await zohoSummary(env, q('fresh') === '1')
   res.setHeader('Cache-Control', 'no-store')
   res.status(data.ok ? 200 : 502).json(data)
 }
