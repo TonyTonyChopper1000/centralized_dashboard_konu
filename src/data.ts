@@ -121,7 +121,7 @@ export const TEAMS: Team[] = [
     metrics: [
       { label: 'Rows saved', value: '~30.8 M', note: '14 sources, as CSV' },
       { label: 'Sources collected', value: '11 of 20', note: '4 blocked by CAPTCHA', status: 'warn' },
-      { label: 'Parcel outlines', value: '97.9%', note: '3.74 M of 3.82 M saved', status: 'ok' },
+      { label: 'Parcel outlines', value: '99.99%', note: '3.82 M saved, plus GHMC and ORR', status: 'ok' },
       { label: 'Documents', value: '6,781', note: '14.7 GB of PDFs and images' },
     ],
     trend: { label: '', months: [], values: [], unit: '' },
@@ -129,28 +129,28 @@ export const TEAMS: Team[] = [
   },
 
   {
-    // GIS check of Nawabpet Mandal, 29 Nov 2026 (see src/gis.ts): a snapshot, not a live feed
+    // GIS parcel map of Telangana, 29 Nov 2026 (see src/gis.ts): a snapshot, not a live feed
     id: 'gis',
     name: 'GIS',
-    status: 'warn',
-    headline: 'Only 14% of parcels fully usable',
+    status: 'ok',
+    headline: '4.03 M parcels mapped across Telangana and GHMC',
     metrics: [
-      { label: 'Fully usable parcels', value: '14.1%', note: '671 of 4,750', status: 'bad' },
-      { label: 'Complete boundary', value: '18.8%', note: '81% cut off in export', status: 'bad' },
-      { label: 'Survey number present', value: '89.3%', note: '507 blank', status: 'ok' },
-      { label: 'Villages covered', value: '18', note: 'All of Nawabpet Mandal', status: 'ok' },
-      { label: 'Parcels digitised', value: '4,750' },
-      { label: 'Numbering issues', value: '111', note: '12 duplicates · ~99 gaps', status: 'warn' },
+      { label: 'Parcels mapped', value: '4.03 M', note: '99.99% of the source', status: 'ok' },
+      { label: 'Survey number present', value: '96.5%', note: '139,781 blank', status: 'ok' },
+      { label: 'Villages mapped', value: '10,852', note: 'Bhu Bharati lists 10,889', status: 'warn' },
+      { label: 'Districts covered', value: '33', note: 'Plus GHMC and ORR layers', status: 'ok' },
+      { label: 'GHMC town survey', value: '147,217', note: '15 mandals' },
+      { label: 'ORR cadastral', value: '63,683', note: '279 villages' },
     ],
-    trend: { label: 'Fully usable, %', months: MONTHS, values: [0, 0, 0, 0, 0, 14.1], unit: '%' },
+    trend: { label: 'Parcels mapped, M', months: MONTHS, values: [0, 0, 0, 0, 0, 4.03], unit: 'M' },
     detail: {
-      title: 'Most parcels by village',
+      title: 'Most parcels by district',
       rows: [
-        { label: 'Pulumamidi', value: '683', share: 1 },
-        { label: 'Chittiguda', value: '613', share: 0.9 },
-        { label: 'Yellakonda', value: '500', share: 0.73 },
-        { label: 'Aknapur', value: '337', share: 0.49 },
-        { label: 'Poolapalle', value: '306', share: 0.45 },
+        { label: 'Nizamabad', value: '239,006', share: 1 },
+        { label: 'Nalgonda', value: '220,368', share: 0.92 },
+        { label: 'Siddipet', value: '211,020', share: 0.88 },
+        { label: 'Sangareddy', value: '172,502', share: 0.72 },
+        { label: 'Medak', value: '170,705', share: 0.71 },
       ],
     },
   },
@@ -166,8 +166,8 @@ export const ALERTS: Alert[] = [
   { id: 't1', team: 'tech', level: 'bad', text: 'Same listings scraped many times: 73,698 rows are only 27,848 listings', ago: 'Scrape profile, 29 Nov' },
   { id: 't2', team: 'tech', level: 'warn', text: '7,069 exact duplicate rows in the scrape', ago: 'Scrape profile, 29 Nov' },
   { id: 't3', team: 'tech', level: 'warn', text: '11,093 scraped rows fall outside Hyderabad', ago: 'Scrape profile, 29 Nov' },
-  { id: 'g1', team: 'gis', level: 'warn', text: '81% of parcel boundaries cut off in the export', ago: 'GIS check, 29 Nov' },
-  { id: 'g2', team: 'gis', level: 'warn', text: '507 parcels have no survey number', ago: 'GIS check, 29 Nov' },
-  { id: 'g3', team: 'gis', level: 'warn', text: '12 duplicate survey numbers (11 in Pulumamidi)', ago: 'GIS check, 29 Nov' },
+  { id: 'g1', team: 'gis', level: 'warn', text: '37 fewer villages on the map than in the Bhu Bharati lists', ago: 'GIS map data, 29 Nov' },
+  { id: 'g2', team: 'gis', level: 'warn', text: '139,781 parcels have no survey or TS number (3.5%)', ago: 'GIS map data, 29 Nov' },
+  { id: 'g3', team: 'gis', level: 'warn', text: 'Tirumalagiri missing from the GHMC town survey layer', ago: 'GIS map data, 29 Nov' },
 ]
 

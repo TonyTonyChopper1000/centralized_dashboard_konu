@@ -184,7 +184,7 @@ function SourcesCard() {
     { name: 'Meta Ads', feeds: 'Marketing', team: 'marketing', ...live(meta) },
     { name: 'Property scrape', feeds: 'Tech', team: 'tech', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
     { name: 'Data inventory', feeds: 'Data', team: 'data', tone: 'is-snap', word: 'Snapshot · 29 Nov, 14:09' },
-    { name: 'GIS parcel check', feeds: 'GIS', team: 'gis', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
+    { name: 'GIS parcel map', feeds: 'GIS', team: 'gis', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
   ]
   return (
     <section className="panel hsrc" aria-labelledby="hsrc-h">
