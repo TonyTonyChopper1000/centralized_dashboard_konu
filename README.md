@@ -60,3 +60,10 @@ and highlights what changed.
 Set in Vercel: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` (made from a Self Client grant
 code), and optionally `ZOHO_ACCOUNTS_URL` (default `https://accounts.zoho.in`) and `ZOHO_API_DOMAIN`
 (default `https://www.zohoapis.in`).
+
+## GIS page (snapshot)
+
+`src/gis.ts` holds the counts of the Konu GIS parcel map data (`konu_gis` repo, `public/data`, counted 29 Nov 2026):
+the statewide TGRAC parcels (3,823,192 in 10,852 villages, by district), the GHMC town survey (147,217, by mandal) and
+the ORR cadastral layer (63,683, by district), each split into mapped with a number, mapped without one, and left out.
+To refresh, recount from `konu_gis/public/data/index.json`, `ghmc/index.json` and the Parquet files and update `src/gis.ts`.
