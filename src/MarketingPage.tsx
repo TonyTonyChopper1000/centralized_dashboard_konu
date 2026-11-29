@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChartSource } from './shared'
 import { Funnel, ProjectDays, WeeklyCpl } from './charts'
 import { ArrowLeft, Megaphone, RefreshCw } from 'lucide-react'
 import { DECISIONS } from './data'
@@ -115,6 +116,7 @@ function Monthly({ d }: { d: MetaOk }) {
           })}
         </tbody>
       </table>
+      <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
     </section>
   )
 }
@@ -176,6 +178,7 @@ function Projects({ d }: { d: MetaOk }) {
       <p className="legend muted">
         <span className="dot is-ok" aria-hidden /> Running <span className="dot is-idle" aria-hidden /> Paused
       </p>
+      <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
     </section>
   )
 }
@@ -245,6 +248,7 @@ function Campaigns({ d }: { d: MetaOk }) {
           </tbody>
         </table>
       </div>
+      <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
     </section>
   )
 }
@@ -265,6 +269,7 @@ function Edits({ d, changed }: { d: MetaOk; changed: boolean }) {
           </li>
         ))}
       </ul>
+      <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
     </section>
   )
 }
@@ -346,6 +351,7 @@ export default function MarketingPage() {
               </h2>
               <p className="muted panel-sub">Point at a day for details. Press a project to show or hide it.</p>
               <ProjectDays daily={d.daily} projects={d.chartProjects} />
+              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
 
             <aside className="panel" aria-labelledby="mk-alerts-h">
@@ -392,6 +398,7 @@ export default function MarketingPage() {
               </h2>
               <p className="muted panel-sub">All ad spend except hiring, divided by business leads. Gaps are weeks with no leads.</p>
               <WeeklyCpl weekly={d.weekly} />
+              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
             <section className="panel" aria-labelledby="fun-h">
               <h2 id="fun-h" className="panel-title">
@@ -399,6 +406,7 @@ export default function MarketingPage() {
               </h2>
               <p className="muted panel-sub">This month</p>
               <Funnel seen={d.funnel.seen} clicks={d.funnel.clicks} leads={d.funnel.leads} spend={d.thisMonth.spend - d.thisMonth.hiringSpend} />
+              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
           </div>
 
@@ -428,6 +436,7 @@ export default function MarketingPage() {
                     <dd>{count(d.lifetime.clicks)}</dd>
                   </div>
                 </dl>
+                <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
               </section>
             </div>
           </div>

@@ -4182,3 +4182,463 @@ a {
     animation: none;
   }
 }
+
+/* ---------- Sales: two source groups (Zoho CRM, team sheets) ---------- */
+
+.group {
+  margin-top: 28px;
+}
+
+.group + .group {
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.group-title {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.group-head .source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 0.8125rem;
+}
+
+.group > .panel + .mk-grid,
+.group > .mk-grid + .mk-grid {
+  margin-top: 24px;
+}
+
+/* ---------- Zoho pipeline: six steps on one ramp ---------- */
+
+.zpipe {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.zstep {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 4px 18px 0;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.zstep:first-child {
+  padding-left: 0;
+}
+
+.zstep + .zstep {
+  border-left: 1px solid var(--line);
+}
+
+.zstep-rate {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 7px 2px 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.zstep:not(:first-child) .zstep-l {
+  padding-left: 30px;
+}
+
+.zstep-l {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zstep-n {
+  font-size: clamp(1.625rem, 1.2rem + 1vw, 2.25rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-top: 6px;
+}
+
+.zstep-note {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.zstep-track {
+  display: block;
+  height: 8px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.zstep-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+  transform-origin: left;
+  animation: bar-in 620ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+/* ---------- enquiries in vs calls out, by week ---------- */
+
+.zweeks-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 14px;
+  font-size: 0.8125rem;
+  min-height: 1.4em;
+}
+
+.zweeks-read span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zk {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.zk.is-enq,
+.zweek-bars .is-enq {
+  background: #257de0;
+}
+
+.zk.is-call,
+.zweek-bars .is-call {
+  background: #f47230;
+}
+
+.zweeks {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.zweek {
+  display: grid;
+  gap: 6px;
+  padding: 6px 2px 4px;
+  border-radius: 6px;
+  transition: background-color 140ms ease;
+}
+
+.zweek.is-on {
+  background: var(--bg);
+}
+
+.zweek-bars {
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.zweek-bars span {
+  width: min(12px, 40%);
+  border-radius: 3px 3px 0 0;
+  transform-origin: bottom;
+  animation: col-in 620ms var(--ease-out) backwards;
+}
+
+@keyframes col-in {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+
+.zweek-l {
+  font-size: 0.6875rem;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  min-height: 1.2em;
+}
+
+.zweek.is-now .zweek-l {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* ---------- lead temperature ---------- */
+
+.ztemp {
+  margin-top: 14px;
+}
+
+.ztemp-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ztemp-bar span {
+  min-width: 4px;
+}
+
+.ztemp-bar .is-empty,
+.ztemp-keys i.is-empty {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.ztemp-keys {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px 16px;
+}
+
+.ztemp-keys li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+
+.ztemp-keys i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.ztemp-keys .muted {
+  font-size: 0.75rem;
+}
+
+.zsrc {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 24px;
+}
+
+/* ---------- deals by stage ---------- */
+
+.zdeals {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.zdeal-group {
+  min-width: 0;
+}
+
+.zdeal-h {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.zdeal-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.zdeal-group li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.zdeal-stage {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.zdeal-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.zdeal-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #257de0;
+}
+
+.zdeal-group.is-won .zdeal-dots i {
+  background: var(--ok);
+}
+
+.zdeal-group.is-lost .zdeal-dots i {
+  background: #b9b4aa;
+}
+
+.zdeal-none {
+  font-size: 0.8125rem;
+  padding: 10px 0;
+}
+
+.zhint {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* ---------- team activity tiles ---------- */
+
+.ztiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ztile-note {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+@media (max-width: 1100px) {
+  .zpipe {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 22px;
+  }
+  .zstep:nth-child(4) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .zstep:nth-child(4) .zstep-rate {
+    display: none;
+  }
+  .zstep:nth-child(4) .zstep-l {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .zpipe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zstep:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .zstep:nth-child(4) {
+    border-left: 1px solid var(--line);
+    padding-left: 18px;
+  }
+  .zstep:nth-child(4) .zstep-rate {
+    display: inline-flex;
+  }
+  .zstep:nth-child(4) .zstep-l {
+    padding-left: 30px;
+  }
+  .zstep:nth-child(odd) .zstep-rate {
+    display: none;
+  }
+  .zstep:nth-child(odd) .zstep-l {
+    padding-left: 0;
+  }
+  .zdeals {
+    grid-template-columns: 1fr;
+  }
+  .ztiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zweek-bars {
+    height: 120px;
+  }
+  .zweek-l {
+    font-size: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zstep-track span,
+  .zweek-bars span {
+    animation: none;
+  }
+}
+
+/* ---------- where each chart's numbers come from ---------- */
+
+.chart-src {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.chart-src-k {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+
+/* keep the source line at the foot of a stretched panel */
+.panel:has(> .chart-src) {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel > .chart-src {
+  margin-top: auto;
+}
+
+.panel > :has(+ .chart-src) {
+  margin-bottom: 16px;
+}

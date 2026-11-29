@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChartSource } from './shared'
 import { ArrowLeft, Check, ExternalLink, Map as MapIcon, TriangleAlert } from 'lucide-react'
 import { STATUS_WORD, href, useLiveTeams } from './shared'
 import { TeamSwitcher } from './TeamPage'
@@ -218,6 +219,7 @@ export default function GisPage() {
               from 14% to about 89%.
             </p>
           </div>
+          <ChartSource from="GIS analysis doc" detail="Nawabpet parcel check, 29 Nov" />
         </section>
         <aside className="panel" aria-labelledby="g-alerts-h">
           <h2 id="g-alerts-h" className="panel-title">
@@ -243,6 +245,7 @@ export default function GisPage() {
         </h2>
         <p className="muted panel-sub">Every parcel in each village, split by what is ready · point at a village for its numbers</p>
         <VillageBars />
+        <ChartSource from="GIS analysis doc" detail="Nawabpet parcel check, 29 Nov" />
       </section>
 
       <div className="mk-grid two">
@@ -252,6 +255,7 @@ export default function GisPage() {
           </h2>
           <p className="muted panel-sub">Share of each village’s parcels fully usable, best to worst</p>
           <RankedUsable />
+          <ChartSource from="GIS analysis doc" detail="Nawabpet parcel check, 29 Nov" />
         </section>
         <div className="stack">
           <section className="panel" aria-labelledby="iss-h">
@@ -289,6 +293,7 @@ export default function GisPage() {
                 </ul>
               </div>
             </div>
+            <ChartSource from="GIS analysis doc" detail="Nawabpet parcel check, 29 Nov" />
           </section>
           <section className="panel" aria-labelledby="dm-h">
             <h2 id="dm-h" className="panel-title">
@@ -310,6 +315,7 @@ export default function GisPage() {
                 ))}
               </ul>
             </div>
+            <ChartSource from="GIS analysis doc" detail="Nawabpet parcel check, 29 Nov" />
           </section>
         </div>
       </div>

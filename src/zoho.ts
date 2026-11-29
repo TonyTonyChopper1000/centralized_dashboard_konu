@@ -1,0 +1,274 @@
+import { useEffect, useSyncExternalStore } from "react";
+import type { ZohoSummary } from "../api/zoho";
+import type { Alert, Metric, Team } from "./data";
+import { ago, count, type Change } from "./meta";
+
+export type ZohoOk = Extract<ZohoSummary, { ok: true }>;
+
+type State = {
+  data: ZohoOk | null;
+  error: string | null;
+  loading: boolean;
+  checkedAt: number | null;
+  changes: Change[];
+  changedKeys: string[];
+};
+
+const POLL_MS = 2 * 60_000;
+const STORE_KEY = "konu.zoho.snapshot.v1";
+
+let state: State = {
+  data: null,
+  error: null,
+  loading: false,
+  checkedAt: null,
+  changes: [],
+  changedKeys: [],
+};
+const listeners = new Set<() => void>();
+const emit = (next: Partial<State>) => {
+  state = { ...state, ...next };
+  listeners.forEach((l) => l());
+};
+
+/* ---------- the pipeline, in order: every step is a count from Zoho ---------- */
+
+export const statusCount = (d: ZohoOk, ...names: string[]) =>
+  d.enquiries.byStatus
+    .filter((s) => names.includes(s.label))
+    .reduce((n, s) => n + s.count, 0);
+
+export function pipelineSteps(d: ZohoOk) {
+  return [
+    {
+      k: "enq",
+      label: "Enquiries",
+      n: d.enquiries.total,
+      note: `${d.enquiries.new7} this week`,
+    },
+    {
+      k: "worked",
+      label: "Given a status",
+      n: d.enquiries.worked,
+      note: "Called and rated",
+    },
+    {
+      k: "warm",
+      label: "Warm or hot",
+      n: statusCount(d, "Warm", "Hot"),
+      note: "Worth chasing",
+    },
+    {
+      k: "visits",
+      label: "Site visits",
+      n: d.activity.siteVisits ?? 0,
+      note: "Booked in Zoho",
+    },
+    {
+      k: "offers",
+      label: "Offers",
+      n: d.activity.offers ?? 0,
+      note: "Made on a listing",
+    },
+    {
+      k: "won",
+      label: "Deals won",
+      n: d.deals.won,
+      note: `${d.deals.open} still open`,
+    },
+  ];
+}
+
+/* ---------- what moved since the last check ---------- */
+
+type Snapshot = {
+  steps: Record<string, number>;
+  stages: Record<string, number>;
+  calls: number;
+  logs: number;
+};
+
+function snapshot(d: ZohoOk): Snapshot {
+  return {
+    steps: Object.fromEntries(pipelineSteps(d).map((s) => [s.k, s.n])),
+    stages: Object.fromEntries(d.deals.stages.map((s) => [s.stage, s.count])),
+    calls: d.activity.calls.total,
+    logs: d.activity.followUpLogs ?? 0,
+  };
+}
+
+function diff(
+  prev: Snapshot,
+  d: ZohoOk,
+): { changes: Change[]; keys: string[] } {
+  const now = snapshot(d);
+  const changes: Change[] = [];
+  const keys: string[] = [];
+  const words: Record<string, string> = {
+    enq: "new enquiries",
+    worked: "more enquiries given a status",
+    warm: "more warm or hot leads",
+    visits: "site visits booked",
+    offers: "offers made",
+    won: "deals won",
+  };
+  for (const [k, n] of Object.entries(now.steps)) {
+    const delta = n - (prev.steps[k] ?? 0);
+    if (delta > 0) {
+      changes.push({
+        key: `z-${k}`,
+        text: `${count(delta)} ${words[k]}`,
+        tone: "up",
+      });
+      keys.push(k);
+    } else if (delta < 0 && k === "warm") {
+      changes.push({
+        key: "z-warm-down",
+        text: `${count(-delta)} fewer warm or hot leads`,
+        tone: "down",
+      });
+      keys.push(k);
+    }
+  }
+  for (const [st, n] of Object.entries(now.stages)) {
+    const delta = n - (prev.stages[st] ?? 0);
+    if (delta > 0 && !/won/i.test(st)) {
+      changes.push({
+        key: `z-stage-${st}`,
+        text: `${delta} deal${delta > 1 ? "s" : ""} moved to ${st}`,
+        tone: /lost/i.test(st) ? "down" : "up",
+      });
+      keys.push("deals");
+    }
+  }
+  if (now.calls > prev.calls) {
+    changes.push({
+      key: "z-calls",
+      text: `${count(now.calls - prev.calls)} calls logged`,
+      tone: "info",
+    });
+    keys.push("calls");
+  }
+  if (now.logs > prev.logs) {
+    changes.push({
+      key: "z-logs",
+      text: `${count(now.logs - prev.logs)} follow-ups logged`,
+      tone: "info",
+    });
+    keys.push("logs");
+  }
+  return { changes, keys };
+}
+
+function readSnapshot(): Snapshot | null {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? (JSON.parse(raw) as Snapshot) : null;
+  } catch {
+    return null;
+  }
+}
+function saveSnapshot(s: Snapshot) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(s));
+  } catch {
+    /* private mode */
+  }
+}
+
+/* ---------- fetching ---------- */
+
+let inflight: Promise<void> | null = null;
+
+export function refreshZoho(force = false) {
+  if (inflight) return inflight;
+  emit({ loading: true });
+  inflight = fetch(`/api/zoho${force ? "?fresh=1" : ""}`)
+    .then(async (r) => {
+      const body = (await r.json().catch(() => null)) as ZohoSummary | null;
+      if (!body) throw new Error(`Server returned ${r.status}`);
+      if (!body.ok) throw new Error(body.error);
+      const prev = state.data ? snapshot(state.data) : readSnapshot();
+      const { changes, keys } = prev
+        ? diff(prev, body)
+        : { changes: [], keys: [] };
+      saveSnapshot(snapshot(body));
+      emit({
+        data: body,
+        error: null,
+        checkedAt: Date.now(),
+        changes: changes.length ? changes : state.changes,
+        changedKeys: keys,
+      });
+    })
+    .catch((e: unknown) =>
+      emit({
+        error: e instanceof Error ? e.message : "Could not reach Zoho",
+        checkedAt: Date.now(),
+      }),
+    )
+    .finally(() => {
+      inflight = null;
+      emit({ loading: false });
+    });
+  return inflight;
+}
+
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
+  refreshZoho();
+  window.setInterval(
+    () => document.visibilityState === "visible" && refreshZoho(),
+    POLL_MS,
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (
+      document.visibilityState === "visible" &&
+      (!state.checkedAt || Date.now() - state.checkedAt > 60_000)
+    )
+      refreshZoho();
+  });
+}
+
+export function useZoho(): State {
+  useEffect(start, []);
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+  );
+}
+
+export function liveZohoAlerts(d: ZohoOk): Alert[] {
+  return d.alerts.map((a) => ({
+    id: a.id,
+    team: "sales",
+    level: a.level,
+    text: a.text,
+    ago: ago(d.checkedAt),
+  }));
+}
+
+/* Zoho's numbers on the Sales card: CRM enquiries replace the ad-sheet follow-up figure */
+export function withZoho(t: Team, d: ZohoOk, alerts: Alert[]): Team {
+  const metric: Metric = {
+    label: "CRM enquiries",
+    value: count(d.enquiries.total),
+    note: `${d.enquiries.new7} this week · ${statusCount(d, "Warm", "Hot")} warm`,
+  };
+  const metrics = [...t.metrics];
+  const i = metrics.findIndex((m) => m.label === "Ad leads followed up");
+  if (i >= 0) metrics[i] = metric;
+  else metrics.unshift(metric);
+  const mine = alerts.filter((a) => a.team === "sales");
+  const worst = mine.find((a) => a.level === "bad") ?? mine[0];
+  const rank = { ok: 0, soon: 0, warn: 1, bad: 2 } as const;
+  const fromAlerts = worst ? worst.level : "ok";
+  return rank[fromAlerts] > rank[t.status] && worst
+    ? { ...t, status: fromAlerts, headline: worst.text, metrics }
+    : { ...t, metrics };
+}

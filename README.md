@@ -47,3 +47,16 @@ Set in Vercel (and in the Claude environment for testing):
 
 The app needs Microsoft Graph **application** permission `Files.Read.All` (or `Sites.Read.All`) with admin consent.
 Workbook types: `targets`, `active_leads`, `site_visits`, `campaign_leads`, `marketing_spend`.
+
+## Live data: Zoho CRM (Sales)
+
+`api/zoho.ts` reads Zoho CRM with read-only scopes (`ZohoCRM.modules.READ,ZohoCRM.settings.READ,ZohoCRM.users.READ`).
+`GET /api/zoho` returns sales totals only: enquiries by week, status, source and platform; the pipeline
+(enquiries → status given → warm or hot → site visits → offers → deals won); deals by stage; calls,
+meetings, tasks and follow-up logs; and alerts. No names, phone numbers or e-mails leave the server.
+`GET /api/zoho?check=1` lists modules, fields and picklists. The Sales page re-checks every 2 minutes
+and highlights what changed.
+
+Set in Vercel: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` (made from a Self Client grant
+code), and optionally `ZOHO_ACCOUNTS_URL` (default `https://accounts.zoho.in`) and `ZOHO_API_DOMAIN`
+(default `https://www.zohoapis.in`).

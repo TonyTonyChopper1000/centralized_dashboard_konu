@@ -227,7 +227,7 @@ function TeamPreview({ id }: { id: TeamId }) {
         <h2 id="side-h" className="preview-title">
           <Icon size={20} strokeWidth={1.75} aria-hidden /> {teamLabel(team)}
         </h2>
-        {team.live && <span className="live-tag">{team.id === 'marketing' ? 'Meta' : 'Sheets'} · live</span>}
+        {team.live && <span className="live-tag">{team.id === 'marketing' ? 'Meta' : team.id === 'sales' ? 'Zoho + sheets' : 'Sheets'} · live</span>}
       </div>
       <p className={`team-status is-${team.status}`}>
         <span className={`dot is-${team.status}`} aria-hidden /> {team.status === 'soon' ? 'Coming soon' : `${STATUS_WORD[team.status]} · ${team.headline}`}
@@ -329,7 +329,7 @@ function HomePage() {
       <div className="page-bar">
         <h1 className="page-title">Today at Konu</h1>
         <span className="muted home-live">
-          <span className="live-dot" aria-hidden /> Live from Meta Ads and the team’s sheets
+          <span className="live-dot" aria-hidden /> Live from Meta Ads, Zoho CRM and the team’s sheets
         </span>
       </div>
       <LiveKpis />

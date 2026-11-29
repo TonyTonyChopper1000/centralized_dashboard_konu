@@ -11,6 +11,7 @@ import {
 import { ALERTS, TEAMS, type Alert, type Status, type Team, type TeamId } from './data'
 import { liveMarketingAlerts, liveMarketingTeam, useMeta } from './meta'
 import { liveBizAlerts, liveFinanceTeam, liveSalesTeam, useBusiness } from './business'
+import { liveZohoAlerts, useZoho, withZoho } from './zoho'
 
 export const LOGO_SRC = '/konu-logo.png'
 
@@ -32,6 +33,7 @@ export const teamById = (id: TeamId) => TEAMS.find((t) => t.id === id) as Team
 export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   const meta = useMeta()
   const biz = useBusiness()
+  const zoho = useZoho()
   const pending = (t: Team, failed: boolean, what: string): Team => ({
     ...t,
     live: true,
@@ -39,7 +41,12 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
     headline: failed ? `${what} unavailable` : `Loading ${what}`,
     metrics: t.metrics.slice(0, 4).map((m) => ({ label: m.label, value: '—' })),
   })
+  const zohoAlerts = [
+    ...(zoho.data ? liveZohoAlerts(zoho.data) : []),
+    ...(zoho.error ? [{ id: 'zoho-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Zoho CRM could not load', ago: 'just now' }] : []),
+  ]
   const teams = TEAMS.map((t) => {
+    if (t.id === 'sales' && biz.data && zoho.data) return withZoho(liveSalesTeam(t, biz.data), zoho.data, zohoAlerts)
     if (t.id === 'marketing') return meta.data ? liveMarketingTeam(t, meta.data) : pending(t, !!meta.error, 'Meta data')
     if (t.id === 'sales') return biz.data ? liveSalesTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
     if (t.id === 'finance') return biz.data ? liveFinanceTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
@@ -51,10 +58,24 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
     ...(meta.error ? [{ id: 'meta-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Meta Ads data could not load', ago: 'just now' }] : []),
     ...(biz.data ? liveBizAlerts(biz.data) : []),
     ...(biz.error ? [{ id: 'biz-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Sales sheets could not load', ago: 'just now' }] : []),
+    ...zohoAlerts,
     ...ALERTS.filter((a) => !LIVE.includes(a.team)),
   ]
   return { teams, alerts }
 }
+/* Every chart names the input it is read from */
+export function ChartSource({ from, detail }: { from: string; detail?: string }) {
+  return (
+    <p className="chart-src">
+      <span className="chart-src-k">Source</span>
+      <span>
+        {from}
+        {detail && <span className="muted"> · {detail}</span>}
+      </span>
+    </p>
+  )
+}
+
 export const teamLabel = (t: Team) => (t.group ? `${t.name} (${t.group})` : t.name)
 
 /* ---------- formatting ---------- */

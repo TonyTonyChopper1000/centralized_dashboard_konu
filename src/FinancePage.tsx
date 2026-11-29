@@ -1,4 +1,5 @@
 import { ArrowLeft, RefreshCw, Wallet } from 'lucide-react'
+import { ChartSource } from './shared'
 import { DECISIONS } from './data'
 import { STATUS_WORD, href, useLiveTeams } from './shared'
 import { TeamSwitcher } from './TeamPage'
@@ -129,6 +130,7 @@ export default function FinancePage() {
               </h2>
               <p className="muted panel-sub">Token, invoice and payment for each closure. Client names stay in the sheet.</p>
               {d.finance.closures.items.length ? <DealLadder items={d.finance.closures.items} today={today} /> : <p className="muted">No closures in the sheet yet.</p>}
+              <ChartSource from="Active Leads Sheet" detail="“Closure Leads” tab: token, invoice and payment" />
             </section>
             <aside className="panel" aria-labelledby="f-alerts-h">
               <h2 id="f-alerts-h" className="panel-title">
@@ -185,6 +187,7 @@ export default function FinancePage() {
               <p className="muted fine">
                 Planned {compactRupees(d.finance.adPlan.monthly)} + GST = {compactRupees(d.finance.adPlan.total)} payable.
               </p>
+              <ChartSource from="Konu_Meta_Ads_Budget sheet and Meta Ads" detail="plan from the Summary tab, spend from Ads Manager" />
             </section>
             <section className="panel" aria-labelledby="pipe-rev-h">
               <h2 id="pipe-rev-h" className="panel-title">
@@ -216,6 +219,7 @@ export default function FinancePage() {
                   <MiniBars items={d.finance.revenuePlan.byMonth.map((m) => ({ label: monthLabel(m.month), value: m.amount }))} format={compactRupees} />
                 </>
               )}
+              <ChartSource from="Active Leads Sheet and KONU BUDGET" detail="“Leads” tab: Closing revenue; month plan from “Master Data”" />
             </section>
           </div>
 

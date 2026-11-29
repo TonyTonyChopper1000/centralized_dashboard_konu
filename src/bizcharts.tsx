@@ -4,7 +4,7 @@ import type { Count, SourceRef, Stage } from '../api/excel'
 import { ago, compactRupees, count, rupees, shortDate } from './meta'
 
 /* Pipeline stages are ordered, so they use one blue ramp light → dark (dataviz ordinal ramp, step 250 → 650).
-   Lost is a warm grey; "Not updated" is a pale outline so gaps in the sheet stay visible. */
+   Lost is a warm grey; "Not mentioned" is a pale outline so gaps in the sheet stay visible. */
 export const STAGE_COLOR: Record<Stage, string> = {
   New: '#84b9f3',
   'In discussion': '#519ced',
@@ -13,10 +13,10 @@ export const STAGE_COLOR: Record<Stage, string> = {
   'On hold': '#cbb27a',
   Closed: '#0f4a96',
   Lost: '#b9b4aa',
-  'Not updated': '#ece8e0',
+  'Not mentioned': '#ece8e0',
   Other: '#d6d1c7',
 }
-export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not updated', 'Other']
+export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not mentioned', 'Other']
 
 /* ---------- pipeline by stage: bars with share, hover shows the sheet's own labels ---------- */
 
@@ -39,7 +39,7 @@ export function StageBars({ stages, raw, total }: { stages: { stage: Stage; coun
               <span className="sbar-label">{s.stage}</span>
               <span className="sbar-track" aria-hidden>
                 <span
-                  className={`sbar-fill ${s.stage === 'Not updated' ? 'is-empty' : ''}`}
+                  className={`sbar-fill ${s.stage === 'Not mentioned' ? 'is-empty' : ''}`}
                   style={{ width: `${(s.count / peak) * 100}%`, background: STAGE_COLOR[s.stage] }}
                 />
               </span>
@@ -93,7 +93,7 @@ export function OwnerStack({ owners }: { owners: { owner: string; total: number;
       <p className="slegend">
         {used.map((st) => (
           <span key={st}>
-            <i style={{ background: STAGE_COLOR[st] }} className={st === 'Not updated' ? 'is-empty' : ''} /> {st}
+            <i style={{ background: STAGE_COLOR[st] }} className={st === 'Not mentioned' ? 'is-empty' : ''} /> {st}
           </span>
         ))}
       </p>
@@ -116,7 +116,7 @@ export function FollowUps({
     { k: 'today', label: 'Due today', n: f.today, tone: 'info' },
     { k: 'next7', label: 'Next 7 days', n: f.next7, tone: 'plain' },
     { k: 'later', label: 'Later', n: f.later, tone: 'plain' },
-    { k: 'none', label: 'No date set', n: f.none, tone: f.none ? 'warn' : 'plain' },
+    { k: 'none', label: 'Date not mentioned', n: f.none, tone: f.none ? 'warn' : 'plain' },
   ]
   return (
     <div className="fups">
@@ -279,7 +279,7 @@ export function DealLadder({ items, today }: { items: Deal[]; today: string }) {
               ))}
             </ol>
             <p className={`lexp ${late ? 'is-bad' : 'muted'}`}>
-              {d.paid ? 'Payment received' : d.expectedBy ? `${late ? 'Overdue · expected' : 'Expected by'} ${shortDate(d.expectedBy)}` : d.payment || 'No date set'}
+              {d.paid ? 'Payment received' : d.expectedBy ? `${late ? 'Overdue · expected' : 'Expected by'} ${shortDate(d.expectedBy)}` : d.payment || 'Date not mentioned'}
               {d.token ? ` · token ${rupees(d.token)}` : ''}
             </p>
           </li>
