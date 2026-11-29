@@ -299,11 +299,6 @@ function AttentionList() {
         ))}
       </ul>
 
-      <div className="panel-head decisions-head">
-        <h2>Your decisions</h2>
-        <span className="soon-tag">Coming soon</span>
-      </div>
-      <p className="muted decisions-soon">Decisions waiting on you, with owners and due dates, appear here once the decision log is connected.</p>
     </>
   )
 }

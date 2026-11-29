@@ -1,6 +1,5 @@
 import { ArrowLeft, RefreshCw, Wallet } from 'lucide-react'
 import { ChartSource } from './shared'
-import { DECISIONS } from './data'
 import { STATUS_WORD, href, useLiveTeams } from './shared'
 import { TeamSwitcher } from './TeamPage'
 import { refreshBusiness, useBusiness, type BizOk } from './business'
@@ -59,7 +58,6 @@ export default function FinancePage() {
   const team = teams.find((t) => t.id === 'finance')!
   const d = b.data
   const mine = alerts.filter((a) => a.team === 'finance')
-  const decisions = DECISIONS.filter((x) => x.team === 'finance')
   const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
   const spentBy = metaSpendByProject(meta.data)
   const metaSpent = spentBy ? Object.values(spentBy).reduce((a, v) => a + v, 0) : null
@@ -152,19 +150,6 @@ export default function FinancePage() {
                     </li>
                   ))}
                 </ul>
-              )}
-              {decisions.length > 0 && (
-                <>
-                  <h3 className="sub-h">Your decisions</h3>
-                  <ul className="decisions">
-                    {decisions.map((x) => (
-                      <li key={x.id} className="decision">
-                        <span>{x.text}</span>
-                        <span className="muted">due {x.due}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
               )}
             </aside>
           </div>

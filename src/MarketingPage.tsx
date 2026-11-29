@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { ChartSource } from './shared'
 import { Funnel, ProjectDays, WeeklyCpl } from './charts'
 import { ArrowLeft, Megaphone, RefreshCw } from 'lucide-react'
-import { DECISIONS } from './data'
 import { STATUS_WORD, href, useLiveTeams } from './shared'
 import { TeamSwitcher } from './TeamPage'
 import {
@@ -280,7 +279,6 @@ export default function MarketingPage() {
   const d = meta.data
   const status = d ? marketingStatus(d) : null
   const mAlerts = alerts.filter((a) => a.team === 'marketing')
-  const decisions = DECISIONS.filter((x) => x.team === 'marketing')
 
   return (
     <>
@@ -374,19 +372,6 @@ export default function MarketingPage() {
                     </li>
                   ))}
                 </ul>
-              )}
-              {decisions.length > 0 && (
-                <>
-                  <h3 className="sub-h">Your decisions</h3>
-                  <ul className="decisions">
-                    {decisions.map((x) => (
-                      <li key={x.id} className="decision">
-                        <span>{x.text}</span>
-                        <span className="muted">due {x.due}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
               )}
             </aside>
           </div>

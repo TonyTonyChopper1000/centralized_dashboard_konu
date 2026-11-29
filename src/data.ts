@@ -79,12 +79,10 @@ export const TEAMS: Team[] = [
     status: 'warn',
     headline: 'Collections behind pace',
     metrics: [
-      { label: 'Cash collected', value: '₹3.04 Cr', note: '−8% vs pace', status: 'warn' },
-      { label: 'Revenue this month', value: '₹2.94 Cr', note: '+4% vs target', status: 'ok' },
-      { label: 'Cash in bank', value: '₹18.7 Cr' },
-      { label: 'Runway', value: '14 months', note: 'Floor 12 months', status: 'ok' },
-      { label: 'Monthly burn', value: '₹1.34 Cr', note: '−3% vs last month', status: 'ok' },
-      { label: 'Overdue invoices', value: '₹62 L', note: '23 invoices', status: 'warn' },
+      { label: 'Closed deal value', value: '—' },
+      { label: 'Konu commission', value: '—' },
+      { label: 'Pending to collect', value: '—' },
+      { label: 'Ad budget this month', value: '—' },
     ],
     trend: { label: 'Cash collected, ₹ Cr', months: MONTHS, values: [2.2, 2.5, 2.4, 2.9, 3.1, 3.04], unit: 'Cr' },
     detail: {
@@ -154,7 +152,3 @@ export const ALERTS: Alert[] = [
   { id: 'g3', team: 'gis', level: 'warn', text: '12 duplicate survey numbers (11 in Pulumamidi)', ago: 'GIS check, 29 Nov' },
 ]
 
-export type Decision = { id: string; team: TeamId; text: string; due: string }
-
-// Filled from a real decision log once one is connected.
-export const DECISIONS: Decision[] = []
