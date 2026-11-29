@@ -169,8 +169,58 @@ async function findExcelFiles(token: string): Promise<{ sites: number; files: Fo
     files.sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
     return { sites: sites.value.length, files: files.slice(0, 60) }
   } catch (e) {
-    return { sites: 0, files: [], note: e instanceof Error ? e.message : 'Could not list sites' }
+    // Listing sites needs Sites.Read.All. With only Files.Read.All, Microsoft Search still finds files.
+    const viaSearch = await searchExcelFiles(token)
+    if (viaSearch.files.length || !viaSearch.note) return viaSearch
+    return { sites: 0, files: [], note: `${e instanceof Error ? e.message : 'Could not list sites'}; search: ${viaSearch.note}` }
   }
+}
+
+// Microsoft Search for Excel files (works with Files.Read.All). App-only search needs the tenant's
+// data region; try the common ones until Microsoft accepts one.
+async function searchExcelFiles(token: string): Promise<{ sites: number; files: FoundFile[]; note?: string }> {
+  let lastError = ''
+  for (const region of ['IND', 'APC', 'NAM', 'EUR', 'GBR']) {
+    const res = await fetch('https://graph.microsoft.com/v1.0/search/query', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requests: [{ entityTypes: ['driveItem'], query: { queryString: 'filetype:xlsx' }, region, from: 0, size: 60 }],
+      }),
+      signal: AbortSignal.timeout(20_000),
+    })
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: { message?: string }
+      value?: {
+        hitsContainers?: {
+          hits?: {
+            resource?: {
+              name?: string
+              webUrl?: string
+              lastModifiedDateTime?: string
+              parentReference?: { siteId?: string; path?: string }
+            }
+          }[]
+        }[]
+      }[]
+    }
+    if (!res.ok) {
+      lastError = body.error?.message ?? `HTTP ${res.status}`
+      if (/region/i.test(lastError)) continue // wrong region: try the next
+      return { sites: 0, files: [], note: `Microsoft Search ${res.status}: ${lastError}` }
+    }
+    const hits = body.value?.[0]?.hitsContainers?.[0]?.hits ?? []
+    const files: FoundFile[] = hits
+      .map((h) => h.resource)
+      .filter((r): r is NonNullable<typeof r> => !!r?.name && !!r.webUrl)
+      .map((r) => {
+        const site = r.webUrl!.match(/\/sites\/([^/]+)/)?.[1] ?? r.webUrl!.match(/https:\/\/([^/]+)/)?.[1] ?? ''
+        return { site: decodeURIComponent(site), name: r.name!, path: '', lastModified: r.lastModifiedDateTime, url: r.webUrl! }
+      })
+      .sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
+    return { sites: new Set(files.map((f) => f.site)).size, files, note: `found with Microsoft Search (region ${region})` }
+  }
+  return { sites: 0, files: [], note: lastError || 'Microsoft Search found nothing' }
 }
 
 export async function checkExcel(env: Env): Promise<ExcelCheck> {
