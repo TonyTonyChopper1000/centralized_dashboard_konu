@@ -17,7 +17,7 @@ export type WorkbookInfo = {
   lastModified?: string
   sheets?: SheetInfo[]
 }
-export type FoundFile = { site: string; name: string; path: string; lastModified?: string; url: string }
+export type FoundFile = { site: string; name: string; path: string; lastModified?: string; url: string; driveId?: string; itemId?: string }
 export type ExcelCheck =
   | {
       ok: true
@@ -115,15 +115,21 @@ async function graph<T>(token: string, path: string): Promise<T> {
 
 const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim())
 
-async function inspectWorkbook(token: string, ref: WorkbookRef): Promise<WorkbookInfo> {
+async function inspectWorkbook(token: string, ref: WorkbookRef & { driveId?: string; itemId?: string }): Promise<WorkbookInfo> {
   try {
     const host = new URL(ref.url).hostname
     if (!ALLOWED_HOST.test(host)) throw new Error(`Not a SharePoint or OneDrive link (${host})`)
-    const item = await graph<{ id: string; name: string; lastModifiedDateTime?: string; parentReference?: { driveId?: string } }>(
-      token,
-      `/shares/${shareId(ref.url)}/driveItem?$select=id,name,lastModifiedDateTime,parentReference`,
-    )
-    const drive = item.parentReference?.driveId
+    const item =
+      ref.driveId && ref.itemId
+        ? await graph<{ id: string; name: string; lastModifiedDateTime?: string; parentReference?: { driveId?: string } }>(
+            token,
+            `/drives/${encodeURIComponent(ref.driveId)}/items/${encodeURIComponent(ref.itemId)}?$select=id,name,lastModifiedDateTime,parentReference`,
+          )
+        : await graph<{ id: string; name: string; lastModifiedDateTime?: string; parentReference?: { driveId?: string } }>(
+            token,
+            `/shares/${shareId(ref.url)}/driveItem?$select=id,name,lastModifiedDateTime,parentReference`,
+          )
+    const drive = item.parentReference?.driveId ?? ref.driveId
     if (!drive) throw new Error('Could not find the file’s drive')
     const base = `/drives/${encodeURIComponent(drive)}/items/${encodeURIComponent(item.id)}/workbook`
     const list = await graph<{ value: { id: string; name: string; visibility?: string }[] }>(token, `${base}/worksheets?$select=id,name,visibility`)
@@ -181,11 +187,36 @@ async function findExcelFiles(token: string): Promise<{ sites: number; files: Fo
 async function searchExcelFiles(token: string): Promise<{ sites: number; files: FoundFile[]; note?: string }> {
   let lastError = ''
   for (const region of ['IND', 'APC', 'NAM', 'EUR', 'GBR']) {
+    const first = await searchPage(token, region, 0)
+    if (!first.ok) {
+      lastError = first.error
+      if (/region/i.test(lastError)) continue // wrong region: try the next
+      return { sites: 0, files: [], note: `Microsoft Search: ${lastError}` }
+    }
+    const all = [...first.files]
+    for (let from = 100; from < 400 && first.more; from += 100) {
+      const next = await searchPage(token, region, from)
+      if (!next.ok) break
+      all.push(...next.files)
+      if (!next.more) break
+    }
+    const files = all.sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
+    return { sites: new Set(files.map((f) => f.site)).size, files, note: `found with Microsoft Search (region ${region})` }
+  }
+  return { sites: 0, files: [], note: lastError || 'Microsoft Search found nothing' }
+}
+
+async function searchPage(
+  token: string,
+  region: string,
+  from: number,
+): Promise<{ ok: true; files: FoundFile[]; more: boolean } | { ok: false; error: string }> {
+  {
     const res = await fetch('https://graph.microsoft.com/v1.0/search/query', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        requests: [{ entityTypes: ['driveItem'], query: { queryString: 'filetype:xlsx' }, region, from: 0, size: 60 }],
+        requests: [{ entityTypes: ['driveItem'], query: { queryString: 'filetype:xlsx' }, region, from, size: 100 }],
       }),
       signal: AbortSignal.timeout(20_000),
     })
@@ -193,34 +224,73 @@ async function searchExcelFiles(token: string): Promise<{ sites: number; files: 
       error?: { message?: string }
       value?: {
         hitsContainers?: {
+          moreResultsAvailable?: boolean
           hits?: {
             resource?: {
+              id?: string
               name?: string
               webUrl?: string
               lastModifiedDateTime?: string
-              parentReference?: { siteId?: string; path?: string }
+              parentReference?: { siteId?: string; driveId?: string; path?: string }
             }
           }[]
         }[]
       }[]
     }
-    if (!res.ok) {
-      lastError = body.error?.message ?? `HTTP ${res.status}`
-      if (/region/i.test(lastError)) continue // wrong region: try the next
-      return { sites: 0, files: [], note: `Microsoft Search ${res.status}: ${lastError}` }
-    }
-    const hits = body.value?.[0]?.hitsContainers?.[0]?.hits ?? []
+    if (!res.ok) return { ok: false, error: body.error?.message ?? `HTTP ${res.status}` }
+    const container = body.value?.[0]?.hitsContainers?.[0]
+    const hits = container?.hits ?? []
     const files: FoundFile[] = hits
       .map((h) => h.resource)
       .filter((r): r is NonNullable<typeof r> => !!r?.name && !!r.webUrl)
       .map((r) => {
         const site = r.webUrl!.match(/\/sites\/([^/]+)/)?.[1] ?? r.webUrl!.match(/https:\/\/([^/]+)/)?.[1] ?? ''
-        return { site: decodeURIComponent(site), name: r.name!, path: '', lastModified: r.lastModifiedDateTime, url: r.webUrl! }
+        return {
+          site: decodeURIComponent(site),
+          name: r.name!,
+          path: '',
+          lastModified: r.lastModifiedDateTime,
+          url: r.webUrl!,
+          driveId: r.parentReference?.driveId,
+          itemId: r.id,
+        }
       })
-      .sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
-    return { sites: new Set(files.map((f) => f.site)).size, files, note: `found with Microsoft Search (region ${region})` }
+    return { ok: true, files, more: !!container?.moreResultsAvailable }
   }
-  return { sites: 0, files: [], note: lastError || 'Microsoft Search found nothing' }
+}
+
+/* Workbooks the dashboard can use, picked by file name from the search results (newest copy wins).
+   Payroll, candidate and other personal-data sheets are never picked, per the BRD's privacy rules. */
+const CANDIDATES: { category: string; match: RegExp }[] = [
+  { category: 'active_leads', match: /^active leads sheet\.xlsx$/i },
+  { category: 'active_leads', match: /^active leads\.xlsx$/i },
+  { category: 'campaign_leads', match: /^leads of both campaign\.xlsx$/i },
+  { category: 'campaign_leads', match: /^campaign leadsspreadsheet\.xlsx$/i },
+  { category: 'campaign_leads', match: /^campaign leads\.xlsx$/i },
+  { category: 'marketing_budget', match: /^ads_budget_trevita_godrej_konu/i },
+  { category: 'marketing_budget', match: /^konu_meta_ads_budget_nov2026/i },
+  { category: 'marketing_budget', match: /^meta_ads_monthly_budget/i },
+  { category: 'company_budget', match: /^konu budget\.xlsx$/i },
+  { category: 'scraped_data', match: /^scraped data for real estate agents/i },
+]
+const NEVER = /salary|payroll|candidate|hiring|reimburse|timesheet|students|schedule|contacts_|customer\.xlsx/i
+
+export async function inspectCandidates(env: Env): Promise<ExcelCheck> {
+  const missing = REQUIRED.filter((k) => !env[k]?.trim())
+  if (missing.length) return { ok: false, error: 'Azure app details are not set', missing }
+  try {
+    const token = await graphToken(env)
+    const found = await searchExcelFiles(token)
+    const picks: (WorkbookRef & { driveId?: string; itemId?: string })[] = []
+    for (const c of CANDIDATES) {
+      const hit = found.files.find((f) => c.match.test(f.name) && !NEVER.test(f.name)) // newest first
+      if (hit) picks.push({ url: hit.url, category: c.category, driveId: hit.driveId, itemId: hit.itemId })
+    }
+    const workbooks = await Promise.all(picks.map((p) => inspectWorkbook(token, p)))
+    return { ok: true, checkedAt: new Date().toISOString(), permissions: rolesOf(token), workbooks }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Microsoft request failed' }
+  }
 }
 
 export async function checkExcel(env: Env): Promise<ExcelCheck> {
@@ -245,9 +315,9 @@ type Res = {
   status: (code: number) => { json: (body: unknown) => void }
 }
 
-export default async function handler(_req: Req, res: Res) {
+export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
-  const data = await checkExcel(env)
+  const data = req.query?.inspect === '1' ? await inspectCandidates(env) : await checkExcel(env)
   res.setHeader('Cache-Control', 'no-store')
   res.status(data.ok ? 200 : 502).json(data)
 }

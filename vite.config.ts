@@ -14,9 +14,11 @@ function localApi(env: Record<string, string>): Plugin {
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
       })
-      server.middlewares.use('/api/excel', async (_req, res) => {
+      server.middlewares.use('/api/excel', async (req, res) => {
         const mod = await server.ssrLoadModule('/api/excel.ts')
-        const data = await mod.checkExcel({ ...process.env, ...env })
+        const inspect = new URL(req.url ?? '', 'http://x').searchParams.get('inspect') === '1'
+        const all = { ...process.env, ...env }
+        const data = inspect ? await mod.inspectCandidates(all) : await mod.checkExcel(all)
         res.statusCode = data.ok ? 200 : 502
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
