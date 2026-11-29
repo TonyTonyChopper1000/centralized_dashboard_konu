@@ -22,7 +22,7 @@ export default function OverviewPage() {
         <h1 className="page-title">Overview</h1>
       </div>
 
-      <section className="tally" aria-label="Teams by status">
+      <section className="tally" aria-label="Teams by status" style={{ "--n": count("soon") > 0 ? 5 : 4 } as React.CSSProperties}>
         {(['bad', 'warn', 'ok'] as Status[]).map((s) => (
           <div key={s} className={`tally-item is-${s}`}>
             <span className="tally-num">{count(s)}</span>
@@ -33,10 +33,12 @@ export default function OverviewPage() {
           <span className="tally-num">{alerts.length}</span>
           <span className="tally-word muted">Alerts open</span>
         </div>
-        <div className="tally-item is-soon">
-          <span className="tally-num">{count('soon')}</span>
-          <span className="tally-word">Coming soon</span>
-        </div>
+        {count('soon') > 0 && (
+          <div className="tally-item is-soon">
+            <span className="tally-num">{count('soon')}</span>
+            <span className="tally-word">Coming soon</span>
+          </div>
+        )}
       </section>
 
       <section className="board" aria-label="All teams">
