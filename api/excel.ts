@@ -391,6 +391,577 @@ export async function checkExcel(env: Env): Promise<ExcelCheck> {
   }
 }
 
+/* =====================================================================================
+   Business data: Sales and Finance, read live from the team's sheets.
+   Only totals leave the server: no client names, phone numbers or e-mails.
+   ===================================================================================== */
+
+type Grid = { name: string; headers: string[]; rows: { v: unknown[]; t: string[] }[]; asOf: string | null }
+export type SourceRef = { key: string; name: string; url: string; lastModified: string | null; owner: string; tabs: string[] }
+export type Count = { label: string; count: number; stage?: Stage }
+export type Stage = 'New' | 'In discussion' | 'Site visit' | 'Negotiation' | 'Closed' | 'Lost' | 'Not updated' | 'Other'
+export const STAGES: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'Closed', 'Lost', 'Not updated', 'Other']
+
+export type SalesSummary = {
+  pipeline: {
+    total: number
+    stages: { stage: Stage; count: number }[]
+    raw: Count[]
+    byOwner: { owner: string; total: number; stages: Partial<Record<Stage, number>> }[]
+    byRequirement: Count[]
+    mandates: number
+    kReport: Count[]
+    asOf: string | null
+  }
+  leads: {
+    total: number
+    stages: { stage: Stage; count: number }[]
+    raw: Count[]
+    bySalesPerson: { name: string; total: number; overdue: number; revenue: number }[]
+    expectedRevenue: number
+    followUps: { overdue: number; today: number; next7: number; later: number; none: number }
+    calendar: { date: string; count: number }[] // next 14 days
+  }
+  siteVisits: { leads: number; done: number; pending: number; rejected: number; sourced: number; upcoming: { date: string; count: number }[] }
+  calling: { total: number; raw: Count[]; stages: { stage: Stage; count: number }[] }
+  campaigns: {
+    total: number
+    followedUp: number
+    projects: { project: string; leads: number; followedUp: number; stages: { stage: Stage; count: number }[] }[]
+    byMonth: { month: string; count: number }[]
+    inventoryRequests: number
+  }
+}
+
+export type FinanceSummary = {
+  closures: {
+    deals: number
+    dealValue: number
+    commission: number
+    tokens: number
+    received: number
+    invoiced: number
+    paid: number
+    items: {
+      label: string
+      dealValue: number | null
+      commission: number | null
+      token: number | null
+      invoiced: boolean
+      paid: boolean
+      expectedBy: string | null
+      payment: string
+    }[]
+  }
+  pipelineRevenue: { total: number; byStage: { stage: Stage; amount: number; count: number }[] }
+  revenuePlan: { total: number; byMonth: { month: string; amount: number; count: number }[]; lastModified: string | null }
+  adPlan: { title: string; projects: { project: string; daily: number; monthly: number; gst: number; total: number }[]; monthly: number; total: number; lastModified: string | null }
+}
+
+export type BizAlert = { id: string; team: 'sales' | 'finance'; level: 'bad' | 'warn'; text: string; since: string }
+export type Business =
+  | { ok: true; checkedAt: string; sales: SalesSummary; finance: FinanceSummary; alerts: BizAlert[]; sources: SourceRef[]; unmapped: string[] }
+  | { ok: false; error: string; missing?: string[] }
+
+/* ---------- parsing helpers ---------- */
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
+
+// Indian money: "₹ 1,20,000/-", "1.2 L", "50 lakhs", "1 Cr", "12k"; numbers pass through.
+export function money(v: unknown, t = ''): number | null {
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  const s = (t || cell(v)).toLowerCase().replace(/rs\.?|inr|₹|\/-|,|\s/g, '')
+  const m = s.match(/^(-?\d+(?:\.\d+)?)(cr|crore|crores|l|lac|lacs|lakh|lakhs|k)?$/)
+  if (!m) return null
+  const n = Number(m[1])
+  const unit = m[2] ?? ''
+  if (/^c/.test(unit)) return n * 1e7
+  if (/^l/.test(unit)) return n * 1e5
+  if (unit === 'k') return n * 1e3
+  return n
+}
+
+const pct = (t: string) => {
+  const m = t.replace(/\s/g, '').match(/^(\d+(?:\.\d+)?)%$/)
+  return m ? Number(m[1]) / 100 : null
+}
+
+const iso = (y: number, m: number, d: number) => {
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 ? dt.toISOString().slice(0, 10) : null
+}
+
+// Excel serial dates, Indian day-first formats, ISO and "28 Nov 2026".
+export function date(v: unknown, t = ''): string | null {
+  if (typeof v === 'number' && v > 20000 && v < 80000) {
+    return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86_400_000).toISOString().slice(0, 10)
+  }
+  const s = (t || cell(v)).trim()
+  if (!s) return null
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
+  if (m) return iso(+m[1], +m[2], +m[3])
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/)
+  if (m) return iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1])
+  m = s.match(/^([a-z]{3,9})[-\s,']*(\d{2,4})$/i) // "Apr 2026", "April-26": first of the month
+  if (m) {
+    const mon = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].slice(0, 3).toLowerCase())
+    if (mon >= 0) return iso(m[2].length === 2 ? 2000 + +m[2] : +m[2], mon / 3 + 1, 1)
+  }
+  m = s.match(/^(\d{1,2})[-\s]([a-z]{3,9})[-\s,]*(\d{2,4})/i)
+  if (m) {
+    const mon = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].slice(0, 3).toLowerCase())
+    if (mon >= 0) return iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], mon / 3 + 1, +m[1])
+  }
+  return null
+}
+
+// Free-text status → pipeline stage. "Lost" is checked first so "closed lost" never counts as a win.
+export function stageOf(label: string): Stage {
+  const s = norm(label)
+  if (!s || s === '-' || s === 'na' || s === 'n/a') return 'Not updated'
+  if (/not interested|not intrested|lost|reject|dead|drop|dnd|wrong|invalid|junk|fake|not reachable|unreachable|switch(ed)? off|no response|not responding|not answering|rnr|busy|cold|spam|duplicate|already (bought|purchased)/.test(s)) return 'Lost'
+  if (/closed|closure|won|booked|booking|registered|registration|deal done|token|sold|agreement/.test(s)) return 'Closed'
+  if (/negotiat|price discuss|offer|final(ising|izing)|on hold for price/.test(s)) return 'Negotiation'
+  if (/site ?visit|visited|sv done|sv |inspection|property shown/.test(s)) return 'Site visit'
+  if (/interest|hot|warm|follow|call ?back|in progress|active|discussion|meeting|shared|shortlist|requirement|options|considering|thinking|positive|budget|mandate|pending/.test(s)) return 'In discussion'
+  if (/new|fresh|yet to|not (yet )?contacted|to call|to be called|open/.test(s)) return 'New'
+  return 'Other'
+}
+
+const truthy = (t: string) => /^(yes|y|done|completed|complete|true|raised|paid|received|visited|✓|✔)/i.test(t.trim())
+
+function countBy(values: string[], withStage = true): Count[] {
+  const map = new Map<string, Count>()
+  for (const raw of values) {
+    const label = raw.trim() || 'Not updated'
+    const key = norm(label)
+    const c = map.get(key) ?? { label, count: 0, ...(withStage ? { stage: stageOf(raw) } : {}) }
+    c.count++
+    map.set(key, c)
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count)
+}
+
+function stageTotals(counts: Count[]) {
+  return STAGES.map((stage) => ({ stage, count: counts.filter((c) => c.stage === stage).reduce((s, c) => s + c.count, 0) })).filter((x) => x.count > 0)
+}
+
+// Column index by header pattern (headers carry dates that change, e.g. "Latest Follow-up (28-11-2026)").
+const colOf = (g: Grid, re: RegExp) => g.headers.findIndex((h) => re.test(h))
+const textAt = (r: Grid['rows'][number], i: number) => (i < 0 ? '' : (r.t[i] ?? cell(r.v[i])).trim())
+const valAt = (r: Grid['rows'][number], i: number) => (i < 0 ? undefined : r.v[i])
+
+const titleCase = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+
+/* ---------- reading sheets ---------- */
+
+async function readGrids(token: string, f: FoundFile): Promise<Grid[]> {
+  if (!f.driveId || !f.itemId) return []
+  const base = `/drives/${encodeURIComponent(f.driveId)}/items/${encodeURIComponent(f.itemId)}/workbook`
+  const list = await graph<{ value: { id: string; name: string; visibility?: string }[] }>(token, `${base}/worksheets?$select=id,name,visibility`)
+  const grids: Grid[] = []
+  for (const ws of list.value.filter((w) => w.visibility !== 'Hidden' && w.visibility !== 'VeryHidden')) {
+    const used = await graph<{ values?: unknown[][]; text?: string[][] }>(
+      token,
+      `${base}/worksheets('${encodeURIComponent(ws.id)}')/usedRange(valuesOnly=true)?$select=values,text`,
+    )
+    const values = used.values ?? []
+    const text = used.text ?? []
+    const hi = Math.max(0, values.slice(0, 5).findIndex((r) => r.filter((c) => cell(c)).length >= 2))
+    const headers = (values[hi] ?? []).map(cell)
+    const rows = values
+      .slice(hi + 1)
+      .map((v, i) => ({ v, t: (text[hi + 1 + i] ?? []).map((x) => String(x ?? '')) }))
+      .filter((r) => r.v.some((c) => cell(c)))
+    const asOfHeader = headers.map((h) => date(undefined, h.match(/\(([^)]+)\)/)?.[1] ?? '')).find(Boolean) ?? null
+    grids.push({ name: ws.name.trim(), headers, rows, asOf: asOfHeader })
+  }
+  return grids
+}
+
+const tab = (grids: Grid[], re: RegExp) => grids.find((g) => re.test(g.name))
+
+/* ---------- Sales ---------- */
+
+function salesFrom(active: Grid[], campaignBooks: Grid[][], today: string): SalesSummary {
+  const in7 = addDaysIso(today, 7)
+
+  // 1. Active pipeline
+  const pl = tab(active, /^active leads$/i)
+  const plCol = pl ? { lead: colOf(pl, /^lead$/i), req: colOf(pl, /^requirement$/i), mandate: colOf(pl, /mandate/i), poc: colOf(pl, /^poc$/i), status: colOf(pl, /pipeline status/i), k: colOf(pl, /k report/i) } : null
+  const plRows = pl && plCol ? pl.rows.filter((r) => textAt(r, plCol.lead)) : []
+  const plRaw = countBy(plRows.map((r) => textAt(r, plCol!.status)))
+  const owners = new Map<string, { owner: string; total: number; stages: Partial<Record<Stage, number>> }>()
+  for (const r of plRows) {
+    const owner = titleCase(textAt(r, plCol!.poc) || 'Unassigned')
+    const o = owners.get(owner) ?? { owner, total: 0, stages: {} }
+    const st = stageOf(textAt(r, plCol!.status))
+    o.total++
+    o.stages[st] = (o.stages[st] ?? 0) + 1
+    owners.set(owner, o)
+  }
+  const mandateTab = tab(active, /^mandates?$/i)
+
+  // 2. Leads with follow-up dates and expected revenue
+  const ld = tab(active, /^leads$/i)
+  const ldCol = ld ? { name: colOf(ld, /lead name/i), status: colOf(ld, /^status$/i), sp: colOf(ld, /sales ?person/i), rev: colOf(ld, /closing revenue|revenue/i), fu: colOf(ld, /follow ?up date/i) } : null
+  const ldRows = ld && ldCol ? ld.rows.filter((r) => textAt(r, ldCol.name)) : []
+  const ldRaw = countBy(ldRows.map((r) => textAt(r, ldCol!.status)))
+  const fu = { overdue: 0, today: 0, next7: 0, later: 0, none: 0 }
+  const cal = new Map<string, number>()
+  const people = new Map<string, { name: string; total: number; overdue: number; revenue: number }>()
+  let expectedRevenue = 0
+  for (const r of ldRows) {
+    const st = stageOf(textAt(r, ldCol!.status))
+    const open = st !== 'Closed' && st !== 'Lost'
+    const d = date(valAt(r, ldCol!.fu), textAt(r, ldCol!.fu))
+    const rev = money(valAt(r, ldCol!.rev), textAt(r, ldCol!.rev)) ?? 0
+    if (open) expectedRevenue += rev
+    const who = titleCase(textAt(r, ldCol!.sp) || 'Unassigned')
+    const p = people.get(who) ?? { name: who, total: 0, overdue: 0, revenue: 0 }
+    p.total++
+    p.revenue += rev
+    if (open) {
+      if (!d) fu.none++
+      else if (d < today) {
+        fu.overdue++
+        p.overdue++
+      } else if (d === today) fu.today++
+      else if (d <= in7) fu.next7++
+      else fu.later++
+      if (d && d >= today && d <= addDaysIso(today, 13)) cal.set(d, (cal.get(d) ?? 0) + 1)
+    }
+    people.set(who, p)
+  }
+
+  // 3. Site visits
+  const sv = tab(active, /site ?visit/i)
+  const svCol = sv ? { lead: colOf(sv, /^lead$/i), sourced: colOf(sv, /property sourced/i), rejected: colOf(sv, /rejected/i), done: colOf(sv, /^site visit$/i), ytc: colOf(sv, /ytc|yet to/i), exp: colOf(sv, /expected date/i) } : null
+  const svRows = sv && svCol ? sv.rows.filter((r) => textAt(r, svCol.lead)) : []
+  const amount = (r: Grid['rows'][number], i: number) => {
+    const t = textAt(r, i)
+    const n = money(valAt(r, i), t)
+    return n !== null ? n : truthy(t) ? 1 : 0
+  }
+  const svUpcoming = new Map<string, number>()
+  for (const r of svRows) {
+    const d = date(valAt(r, svCol!.exp), textAt(r, svCol!.exp))
+    if (d && d >= today) svUpcoming.set(d, (svUpcoming.get(d) ?? 0) + 1)
+  }
+
+  // 4. Interns' calling
+  const cs = tab(active, /calling/i)
+  const csStatus = cs ? colOf(cs, /status|action/i) : -1
+  const csName = cs ? colOf(cs, /^name$/i) : -1
+  const csRows = cs ? cs.rows.filter((r) => textAt(r, csName)) : []
+  const csRaw = countBy(csRows.map((r) => textAt(r, csStatus)))
+
+  // 5. Ad leads and how well they were followed up
+  const projects = new Map<string, { project: string; leads: number; followedUp: number; counts: string[] }>()
+  const months = new Map<string, number>()
+  let inventoryRequests = 0
+  for (const book of campaignBooks) {
+    for (const g of book) {
+      if (/inventory/i.test(g.name)) {
+        inventoryRequests += g.rows.length
+        continue
+      }
+      const created = colOf(g, /^created_time$/i)
+      if (created < 0) continue
+      const status = (() => {
+        const c = colOf(g, /^client status$/i)
+        return c >= 0 ? c : colOf(g, /^lead_status$/i)
+      })()
+      const notes = g.headers.map((h, i) => (/remark|update|follow ?up|requirement/i.test(h) ? i : -1)).filter((i) => i >= 0)
+      const campCol = colOf(g, /^campaign_name$/i)
+      for (const r of g.rows) {
+        const d = date(valAt(r, created), textAt(r, created))
+        if (d) months.set(d.slice(0, 7), (months.get(d.slice(0, 7)) ?? 0) + 1)
+        const proj = projectOf(`${g.name} ${textAt(r, campCol)}`)
+        const p = projects.get(proj) ?? { project: proj, leads: 0, followedUp: 0, counts: [] }
+        const st = textAt(r, status)
+        p.leads++
+        // Meta fills lead_status itself; only a person-written status or note counts as followed up
+        const human = colOf(g, /^client status$/i) >= 0 ? st : ''
+        if (human || notes.some((i) => textAt(r, i))) p.followedUp++
+        p.counts.push(st)
+        projects.set(proj, p)
+      }
+    }
+  }
+  const projList = [...projects.values()]
+    .map((p) => ({ project: p.project, leads: p.leads, followedUp: p.followedUp, stages: stageTotals(countBy(p.counts)) }))
+    .sort((a, b) => b.leads - a.leads)
+
+  return {
+    pipeline: {
+      total: plRows.length,
+      stages: stageTotals(plRaw),
+      raw: plRaw,
+      byOwner: [...owners.values()].sort((a, b) => b.total - a.total),
+      byRequirement: countBy(plRows.map((r) => titleCase(textAt(r, plCol!.req))), false).slice(0, 8),
+      mandates: mandateTab ? mandateTab.rows.length : plRows.filter((r) => /mandate|yes/i.test(textAt(r, plCol!.mandate))).length,
+      kReport: countBy(plRows.map((r) => textAt(r, plCol!.k)), false),
+      asOf: pl?.asOf ?? null,
+    },
+    leads: {
+      total: ldRows.length,
+      stages: stageTotals(ldRaw),
+      raw: ldRaw,
+      bySalesPerson: [...people.values()].sort((a, b) => b.total - a.total),
+      expectedRevenue,
+      followUps: fu,
+      calendar: Array.from({ length: 14 }, (_, i) => {
+        const d = addDaysIso(today, i)
+        return { date: d, count: cal.get(d) ?? 0 }
+      }),
+    },
+    siteVisits: {
+      leads: svRows.length,
+      done: svRows.reduce((s, r) => s + amount(r, svCol!.done), 0),
+      pending: svRows.reduce((s, r) => s + amount(r, svCol!.ytc), 0),
+      rejected: svRows.reduce((s, r) => s + amount(r, svCol!.rejected), 0),
+      sourced: svRows.reduce((s, r) => s + amount(r, svCol!.sourced), 0),
+      upcoming: [...svUpcoming.entries()].sort().map(([date, count]) => ({ date, count })),
+    },
+    calling: { total: csRows.length, raw: csRaw, stages: stageTotals(csRaw) },
+    campaigns: {
+      total: projList.reduce((s, p) => s + p.leads, 0),
+      followedUp: projList.reduce((s, p) => s + p.followedUp, 0),
+      projects: projList,
+      byMonth: [...months.entries()].sort().map(([month, count]) => ({ month, count })),
+      inventoryRequests,
+    },
+  }
+}
+
+/* ---------- Finance ---------- */
+
+function financeFrom(active: Grid[], leads: SalesSummary['leads'], ldGrid: Grid | undefined, budget: Grid[], budgetModified: string | null, adBook: Grid[], adModified: string | null, adName: string): FinanceSummary {
+  // Closures: deal value → commission → token → 20% → invoice → payment
+  const cl = tab(active, /clos/i)
+  const items: FinanceSummary['closures']['items'] = []
+  if (cl) {
+    const c = {
+      name: colOf(cl, /client/i),
+      deal: colOf(cl, /deal value/i),
+      comm: colOf(cl, /commission/i),
+      token: colOf(cl, /token/i),
+      twenty: colOf(cl, /20 ?%/i),
+      inv: colOf(cl, /invoice/i),
+      exp: colOf(cl, /expected/i),
+      pay: colOf(cl, /^payment$/i),
+    }
+    cl.rows
+      .filter((r) => textAt(r, c.name) || textAt(r, c.deal))
+      .forEach((r, i) => {
+        const deal = money(valAt(r, c.deal), textAt(r, c.deal))
+        const commText = textAt(r, c.comm)
+        const rate = pct(commText)
+        const commission = rate !== null && deal !== null ? deal * rate : money(valAt(r, c.comm), commText)
+        const payText = textAt(r, c.pay)
+        const paidAmount = money(valAt(r, c.pay), payText)
+        items.push({
+          label: `Deal ${i + 1}`,
+          dealValue: deal,
+          commission,
+          token: money(valAt(r, c.token), textAt(r, c.token)),
+          invoiced: truthy(textAt(r, c.inv)) || money(valAt(r, c.inv), textAt(r, c.inv)) !== null,
+          paid: truthy(payText) || (paidAmount !== null && paidAmount > 0),
+          expectedBy: date(valAt(r, c.exp), textAt(r, c.exp)),
+          payment: paidAmount !== null ? '' : payText,
+        })
+      })
+  }
+  const sum = (f: (x: (typeof items)[number]) => number | null) => items.reduce((s, x) => s + (f(x) ?? 0), 0)
+
+  // Revenue still in the pipeline (Leads tab "Closing revenue"), by stage
+  const byStage = new Map<Stage, { stage: Stage; amount: number; count: number }>()
+  if (ldGrid) {
+    const st = colOf(ldGrid, /^status$/i)
+    const rv = colOf(ldGrid, /closing revenue|revenue/i)
+    const nm = colOf(ldGrid, /lead name/i)
+    for (const r of ldGrid.rows.filter((x) => textAt(x, nm))) {
+      const a = money(valAt(r, rv), textAt(r, rv))
+      if (!a) continue
+      const s = stageOf(textAt(r, st))
+      const e = byStage.get(s) ?? { stage: s, amount: 0, count: 0 }
+      e.amount += a
+      e.count++
+      byStage.set(s, e)
+    }
+  }
+
+  // Revenue plan (KONU BUDGET → Master Data): revenue by expected month
+  const md = tab(budget, /master/i)
+  const plan = new Map<string, { month: string; amount: number; count: number }>()
+  if (md) {
+    const rv = colOf(md, /^revenue$/i)
+    const em = colOf(md, /expected month/i)
+    for (const r of md.rows) {
+      const a = money(valAt(r, rv), textAt(r, rv))
+      if (!a) continue
+      const raw = textAt(r, em)
+      const d = date(valAt(r, em), raw)
+      const month = d ? d.slice(0, 7) : raw || 'No month'
+      const e = plan.get(month) ?? { month, amount: 0, count: 0 }
+      e.amount += a
+      e.count++
+      plan.set(month, e)
+    }
+  }
+
+  // Planned ad spend per project (Konu_Meta_Ads_Budget → Summary)
+  const sm = tab(adBook, /summary/i)
+  const adProjects: FinanceSummary['adPlan']['projects'] = []
+  if (sm) {
+    const c = { p: colOf(sm, /^project$/i), d: colOf(sm, /daily/i), m: colOf(sm, /monthly/i), g: colOf(sm, /gst/i), t: colOf(sm, /total/i) }
+    for (const r of sm.rows) {
+      const name = textAt(r, c.p)
+      if (!name || /total|grand/i.test(name)) continue
+      const monthly = money(valAt(r, c.m), textAt(r, c.m))
+      if (monthly === null) continue
+      adProjects.push({
+        project: projectOf(name) === 'Other' ? titleCase(name) : projectOf(name),
+        daily: money(valAt(r, c.d), textAt(r, c.d)) ?? 0,
+        monthly,
+        gst: money(valAt(r, c.g), textAt(r, c.g)) ?? 0,
+        total: money(valAt(r, c.t), textAt(r, c.t)) ?? monthly,
+      })
+    }
+  }
+
+  return {
+    closures: {
+      deals: items.length,
+      dealValue: sum((x) => x.dealValue),
+      commission: sum((x) => x.commission),
+      tokens: sum((x) => x.token),
+      received: items.filter((x) => x.paid).reduce((s, x) => s + (x.commission ?? 0), 0),
+      invoiced: items.filter((x) => x.invoiced).length,
+      paid: items.filter((x) => x.paid).length,
+      items,
+    },
+    // only money that can still come in: closed deals sit in Closures, lost ones are gone
+    pipelineRevenue: (() => {
+      const open = STAGES.filter((s) => s !== 'Lost' && s !== 'Closed')
+        .map((s) => byStage.get(s))
+        .filter((x): x is NonNullable<typeof x> => !!x)
+      return { total: open.reduce((s, x) => s + x.amount, 0) || leads.expectedRevenue, byStage: open }
+    })(),
+    revenuePlan: { total: [...plan.values()].reduce((s, x) => s + x.amount, 0), byMonth: [...plan.values()].sort((a, b) => a.month.localeCompare(b.month)), lastModified: budgetModified },
+    adPlan: {
+      title: adName.replace(/\.xlsx?$/i, '').replace(/_+/g, ' '),
+      projects: adProjects,
+      monthly: adProjects.reduce((s, x) => s + x.monthly, 0),
+      total: adProjects.reduce((s, x) => s + x.total, 0),
+      lastModified: adModified,
+    },
+  }
+}
+
+/* ---------- alerts: computed on every check, so they appear and clear by themselves ---------- */
+
+function bizAlerts(sales: SalesSummary, fin: FinanceSummary, activeModified: string | null, today: string): BizAlert[] {
+  const out: BizAlert[] = []
+  const rupee = (n: number) => `₹${new Intl.NumberFormat('en-IN').format(Math.round(n))}`
+  const f = sales.leads.followUps
+  if (f.overdue > 0) out.push({ id: 'fu-overdue', team: 'sales', level: f.overdue > 5 ? 'bad' : 'warn', text: `${f.overdue} follow-up${f.overdue > 1 ? 's' : ''} overdue`, since: `${today}T00:00:00+05:30` })
+  const c = sales.campaigns
+  const notFollowed = c.total - c.followedUp
+  if (c.total >= 10 && notFollowed / c.total > 0.4) {
+    out.push({ id: 'ad-leads-idle', team: 'sales', level: 'warn', text: `${notFollowed} of ${c.total} ad leads have no follow-up noted`, since: `${today}T00:00:00+05:30` })
+  }
+  if (activeModified && Date.now() - new Date(activeModified).getTime() > 3 * 86_400_000) {
+    out.push({ id: 'sheet-stale', team: 'sales', level: 'warn', text: 'Active Leads Sheet not updated for 3+ days', since: activeModified })
+  }
+  for (const x of fin.closures.items) {
+    if (!x.paid && x.expectedBy && x.expectedBy < today) {
+      out.push({ id: `pay-${x.label}`, team: 'finance', level: 'bad', text: `${x.label}: payment${x.commission ? ` of ${rupee(x.commission)}` : ''} was expected by ${x.expectedBy.split('-').reverse().join('-')}`, since: `${x.expectedBy}T00:00:00+05:30` })
+    }
+    if (!x.invoiced && (x.token ?? 0) > 0) {
+      out.push({ id: `inv-${x.label}`, team: 'finance', level: 'warn', text: `${x.label}: token received but no invoice raised`, since: `${today}T00:00:00+05:30` })
+    }
+  }
+  if (fin.revenuePlan.lastModified && Date.now() - new Date(fin.revenuePlan.lastModified).getTime() > 60 * 86_400_000) {
+    out.push({ id: 'plan-stale', team: 'finance', level: 'warn', text: 'Revenue plan (KONU BUDGET) not updated for 2+ months', since: fin.revenuePlan.lastModified })
+  }
+  return out
+}
+
+function addDaysIso(isoDate: string, n: number) {
+  const d = new Date(`${isoDate}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+// same project names as the Meta connector, so sheets and ads line up
+const BIZ_PROJECTS: [RegExp, string][] = [
+  [/rainbow|navin|naveen|_rm_/i, 'Rainbow Meadows'],
+  [/my_?\s?secure/i, 'MySecure'],
+  [/mango|hitend/i, 'Mango Leaf Villa'],
+  [/patiganapur/i, 'Patiganapur'],
+  [/sai\s?krishna/i, 'Sri Sai Krishna'],
+  [/trevita/i, 'Trevita'],
+  [/godrej/i, 'Godrej'],
+  [/cyber\s?city/i, 'Cyber City Opus'],
+  [/konu/i, 'Konu brand'],
+]
+const projectOf = (s: string) => BIZ_PROJECTS.find(([re]) => re.test(s))?.[1] ?? 'Other'
+
+/* ---------- the endpoint ---------- */
+
+const SOURCES: { key: string; match: RegExp }[] = [
+  { key: 'active', match: /^active leads sheet\.xlsx$/i },
+  { key: 'campaignA', match: /^leads of both campaign\.xlsx$/i },
+  { key: 'campaignB', match: /^campaign leads\.xlsx$/i },
+  { key: 'budget', match: /^konu budget\.xlsx$/i },
+  { key: 'adPlan', match: /^konu_meta_ads_budget/i },
+]
+
+let bizCache: { at: number; data: Business } | null = null
+
+export async function business(env: Env, force = false): Promise<Business> {
+  if (!force && bizCache && Date.now() - bizCache.at < 120_000) return bizCache.data
+  const missing = REQUIRED.filter((k) => !env[k]?.trim())
+  if (missing.length) return { ok: false, error: 'Azure app details are not set', missing }
+  try {
+    const token = await graphToken(env)
+    const found = await searchExcelFiles(token)
+    const pick = (re: RegExp) => found.files.find((f) => re.test(f.name)) // newest copy first
+    const files = Object.fromEntries(SOURCES.map((s) => [s.key, pick(s.match)])) as Record<string, FoundFile | undefined>
+    if (!files.active) return { ok: false, error: 'Could not find “Active Leads Sheet.xlsx” in SharePoint' }
+
+    const read = async (f?: FoundFile) => (f ? readGrids(token, f) : [])
+    const [active, campA, campB, budget, adBook] = await Promise.all([read(files.active), read(files.campaignA), read(files.campaignB), read(files.budget), read(files.adPlan)])
+
+    const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
+    const sales = salesFrom(active, [campA, campB], today)
+    const finance = financeFrom(active, sales.leads, tab(active, /^leads$/i), budget, files.budget?.lastModified ?? null, adBook, files.adPlan?.lastModified ?? null, files.adPlan?.name ?? '')
+    const alerts = bizAlerts(sales, finance, files.active.lastModified ?? null, today)
+
+    const sources: SourceRef[] = SOURCES.flatMap((s) => {
+      const f = files[s.key]
+      if (!f) return []
+      const grids = { active, campaignA: campA, campaignB: campB, budget, adPlan: adBook }[s.key] ?? []
+      return [{ key: s.key, name: f.name.replace(/\.xlsx?$/i, ''), url: f.url, lastModified: f.lastModified ?? null, owner: ownerOf(f.url), tabs: grids.map((g) => g.name) }]
+    })
+    // status labels that matched no stage, so the keyword list can be tuned
+    const unmapped = [...sales.pipeline.raw, ...sales.leads.raw, ...sales.calling.raw].filter((c) => c.stage === 'Other').map((c) => c.label)
+
+    const data: Business = { ok: true, checkedAt: new Date().toISOString(), sales, finance, alerts, sources, unmapped: [...new Set(unmapped)] }
+    bizCache = { at: Date.now(), data }
+    return data
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Microsoft request failed' }
+  }
+}
+
 /* ---------- Vercel handler: GET /api/excel?check=1 ---------- */
 
 type Req = { query?: Record<string, string | string[]> }
@@ -401,6 +972,12 @@ type Res = {
 
 export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
+  if (req.query?.business === '1') {
+    const biz = await business(env, req.query?.fresh === '1')
+    res.setHeader('Cache-Control', biz.ok ? 's-maxage=60, stale-while-revalidate=240' : 'no-store')
+    res.status(biz.ok ? 200 : 502).json(biz)
+    return
+  }
   if (req.query?.files === '1') {
     const files = await teamFiles(env, req.query?.fresh === '1')
     res.setHeader('Cache-Control', files.ok ? 's-maxage=60, stale-while-revalidate=240' : 'no-store')
