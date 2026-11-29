@@ -5714,3 +5714,152 @@ a {
     order: 2;
   }
 }
+
+/* ---------- Home ring, refined ---------- */
+
+/* a soft track the circles sit on, and one quiet inner ring */
+.track {
+  display: none;
+}
+
+.ring {
+  stroke: var(--line-strong);
+  stroke-width: 0.14;
+  stroke-dasharray: none;
+  opacity: 0.8;
+}
+
+.ring-inner {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.12;
+  stroke-dasharray: 0.4 1;
+}
+
+/* spokes fade from the team's status colour into the core */
+.spoke {
+  stroke: var(--spoke, var(--line-strong));
+  stroke-width: 0.32;
+  stroke-linecap: round;
+  opacity: 0.55;
+  transition:
+    opacity 200ms ease,
+    stroke-width 200ms var(--ease-out);
+}
+
+.spoke.is-on {
+  stroke: var(--spoke, var(--line-strong));
+  stroke-width: 0.5;
+  opacity: 1;
+}
+
+.spoke.is-on.is-ok,
+.spoke.is-on.is-warn,
+.spoke.is-on.is-bad {
+  stroke: var(--spoke);
+}
+
+.spoke-stop.is-ok {
+  stop-color: var(--ok);
+}
+.spoke-stop.is-warn {
+  stop-color: var(--warn);
+}
+.spoke-stop.is-bad {
+  stop-color: var(--bad);
+}
+.spoke-stop.is-soon {
+  stop-color: #b9b4aa;
+}
+
+/* live data: a small glowing dot travels from the team into Konu (live teams only) */
+.pulse {
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 99.999;
+  stroke-dashoffset: 100;
+  animation: flow 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: calc(var(--i) * -0.57s);
+  filter: drop-shadow(0 0 0.6px currentColor);
+}
+
+.pulse.is-ok {
+  color: var(--ok);
+}
+.pulse.is-warn {
+  color: var(--warn);
+}
+.pulse.is-bad {
+  color: var(--bad);
+}
+
+/* circles: a faint top-lit tint of their status colour */
+.node-disc {
+  background: radial-gradient(circle at 50% 30%, var(--surface) 55%, color-mix(in srgb, var(--c-soft) 70%, var(--surface)));
+}
+
+/* status as a small tinted pill under the name */
+.node-status {
+  margin-top: 3px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.node.is-soon .node-status {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* the core: a calm disc with a soft inner ring */
+.core {
+  background: radial-gradient(circle at 50% 35%, #fff 0%, #fff 55%, #faf8f3 100%);
+  box-shadow:
+    0 0 0 10px rgb(255 255 255 / 0.55),
+    0 0 0 11px var(--line),
+    0 2px 4px rgb(23 25 28 / 0.05),
+    0 22px 44px -18px rgb(23 25 28 / 0.25);
+  gap: 6px;
+}
+
+.core-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.core-hint svg {
+  transition: transform 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .core:hover .core-hint svg {
+    transform: translateX(2px);
+  }
+}
+
+.core-count {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .core-count {
+    display: none;
+  }
+  .node-status {
+    font-size: 0.6875rem;
+    padding: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    display: none;
+  }
+}
