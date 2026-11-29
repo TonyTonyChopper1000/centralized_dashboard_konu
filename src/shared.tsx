@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import {
   Code2,
   Database,
@@ -8,7 +8,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { ALERTS, HOURLY, SOURCES, TEAMS, type Alert, type Status, type Team, type TeamId } from './data'
+import { ALERTS, TEAMS, type Alert, type Status, type Team, type TeamId } from './data'
 import { liveMarketingAlerts, liveMarketingTeam, useMeta } from './meta'
 import { liveBizAlerts, liveFinanceTeam, liveSalesTeam, useBusiness } from './business'
 
@@ -23,7 +23,7 @@ export const ICONS: Record<TeamId, LucideIcon> = {
   gis: Map,
 }
 
-export const STATUS_WORD: Record<Status, string> = { ok: 'On track', warn: 'Watch', bad: 'Act now' }
+export const STATUS_WORD: Record<Status, string> = { ok: 'On track', warn: 'Watch', bad: 'Act now', soon: 'Coming soon' }
 
 export const teamById = (id: TeamId) => TEAMS.find((t) => t.id === id) as Team
 
@@ -97,68 +97,4 @@ export const href = {
 export function go(to: string) {
   window.location.hash = to.slice(1)
   window.scrollTo({ top: 0 })
-}
-
-/* ---------- live sample feed (one shared ticker, keeps counting across pages) ---------- */
-
-let rows = SOURCES.map((s) => s.rows)
-const listeners = new Set<() => void>()
-let timer: number | undefined
-
-function start() {
-  if (timer) return
-  timer = window.setInterval(() => {
-    rows = rows.map((r, i) => r + Math.round(SOURCES[i].rate * (0.6 + Math.random() * 0.8)))
-    listeners.forEach((l) => l())
-  }, 2500)
-}
-
-export function useLiveRows() {
-  useEffect(start, [])
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb)
-      return () => listeners.delete(cb)
-    },
-    () => rows,
-  )
-}
-
-/* ---------- small shared views ---------- */
-
-export function HourlyBars() {
-  const peak = Math.max(...HOURLY)
-  return (
-    <>
-      <div className="bars" role="img" aria-label="Rows collected per hour, last 24 hours">
-        {HOURLY.map((h, i) => (
-          <span key={i} className="bar" style={{ height: `${(h / peak) * 100}%` }} />
-        ))}
-      </div>
-      <div className="bars-axis muted">
-        <span>24 h ago</span>
-        <span>Now</span>
-      </div>
-    </>
-  )
-}
-
-export function SourceList() {
-  const live = useLiveRows()
-  return (
-    <ul className="sources">
-      {SOURCES.map((s, i) => (
-        <li key={s.id} className="source">
-          <span className={`dot is-${s.status}`} aria-hidden />
-          <div className="source-name">
-            <p>{s.name}</p>
-            <p className="muted">
-              {s.columns} columns · {s.lastRun}
-            </p>
-          </div>
-          <p className="num source-rows">{inr.format(live[i])}</p>
-        </li>
-      ))}
-    </ul>
-  )
 }

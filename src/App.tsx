@@ -1,24 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
-import { DECISIONS, KPIS, SOURCES, type TeamId } from './data'
+import { ArrowRight, Database, Plug, Sparkles } from 'lucide-react'
+import type { TeamId } from './data'
 import { leadCost, rupees, useMeta } from './meta'
-import {
-  HourlyBars,
-  ICONS,
-  LOGO_SRC,
-  STATUS_WORD,
-  SourceList,
-  formatInr,
-  go,
-  href,
-  inr,
-  teamById,
-  teamLabel,
-  useLiveRows,
-  useLiveTeams,
-  useRoute,
-} from './shared'
-import TeamPage from './TeamPage'
+import { ICONS, LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, teamById, teamLabel, useLiveTeams, useRoute } from './shared'
+import TeamPage, { SOON } from './TeamPage'
 import OverviewPage from './OverviewPage'
 import MarketingPage from './MarketingPage'
 import SalesPage from './SalesPage'
@@ -56,7 +41,7 @@ function Header({ page }: { page: string }) {
         </a>
       </nav>
 
-      <span className="chip" title="Sales, Marketing and Finance are live (team sheets and Meta Ads). Tech, Data and GIS show placeholders until their data is connected.">
+      <span className="chip" title="Sales, Marketing and Finance are live (team sheets and Meta Ads). GIS shows the 29 Nov parcel check. Tech and Data are coming soon.">
         Live: Sales, Marketing, Finance
       </span>
     </header>
@@ -75,7 +60,6 @@ function LiveKpis() {
   const wait = (err: string | null) => (err ? 'Could not load' : 'Loading')
   const cplNow = m ? leadCost(m.thisMonth) : null
   const cplBefore = m ? leadCost(m.lastMonth) : null
-  const sample = KPIS.find((k) => k.id === 'D-04')!
   const tiles: Tile[] = [
     {
       key: 'active',
@@ -134,43 +118,42 @@ function LiveKpis() {
           <span className={`kpi-delta ${t.tone}`}>{t.note}</span>
         </a>
       ))}
-      <a className="kpi" href={href.team(sample.team)}>
+      <a className="kpi kpi-soon" href={href.team('data')}>
         <span className="kpi-label">
-          {sample.label} <span className="sample-tag">Sample</span>
+          Verified listings <span className="soon-tag">Coming soon</span>
         </span>
-        <span className="kpi-value">{Math.round(sample.value * 100)}%</span>
-        <span className="kpi-delta muted">Connects with the listings data</span>
+        <span className="kpi-value soon-value">In the works</span>
+        <span className="kpi-delta muted">Arrives with the listings feed</span>
       </a>
     </section>
   )
 }
 
 function DataFeed() {
-  const rows = useLiveRows()
-  const total = rows.reduce((a, b) => a + b, 0)
-  const columns = Math.max(...SOURCES.map((s) => s.columns))
-  const live = SOURCES.filter((s) => s.status === 'ok').length
-
   return (
-    <section className="panel feed" aria-labelledby="feed-h">
+    <section className="panel feed feed-soon" aria-labelledby="feed-h">
       <div className="panel-head">
         <h2 id="feed-h">Data collected</h2>
-        <span className="live">
-          <span className="live-dot" aria-hidden /> Live
+        <span className="soon-tag">
+          <Sparkles size={12} aria-hidden /> Coming soon
         </span>
       </div>
-      <p className="feed-total num">{inr.format(total)}</p>
-      <p className="muted feed-sub">Rows from government and property sites</p>
-      <p className="feed-stats">
-        <span>
-          <span className="num">{columns}</span> columns
-        </span>
-        <span>
-          <span className="num">{live}</span> of {SOURCES.length} sources live
-        </span>
+      <div className="feed-ghost" aria-hidden>
+        <Database size={22} strokeWidth={1.75} />
+        <div className="feed-ghost-bars">
+          {[30, 52, 41, 66, 58, 74, 63, 88, 70, 92, 80, 100].map((h, i) => (
+            <span key={i} style={{ height: `${h}%` }} />
+          ))}
+        </div>
+      </div>
+      <p className="feed-soon-title">Live rows from government and property sites</p>
+      <p className="muted feed-sub">Rows collected per source, columns captured, and sources running late, as each scraping run lands.</p>
+      <p className="soon-connect">
+        <Plug size={15} aria-hidden /> <span>Switches on when the scraping run log is connected.</span>
       </p>
-      <HourlyBars />
-      <SourceList />
+      <a className="open-link soon-link" href={href.team('data')}>
+        See what’s coming <ArrowRight size={16} aria-hidden />
+      </a>
     </section>
   )
 }
@@ -247,9 +230,19 @@ function TeamPreview({ id }: { id: TeamId }) {
         {team.live && <span className="live-tag">{team.id === 'marketing' ? 'Meta' : 'Sheets'} · live</span>}
       </div>
       <p className={`team-status is-${team.status}`}>
-        <span className={`dot is-${team.status}`} aria-hidden /> {STATUS_WORD[team.status]} · {team.headline}
+        <span className={`dot is-${team.status}`} aria-hidden /> {team.status === 'soon' ? 'Coming soon' : `${STATUS_WORD[team.status]} · ${team.headline}`}
       </p>
-      <dl className="metrics">
+      {team.status === 'soon' && SOON[id] && (
+        <div className="preview-soon">
+          <p>{SOON[id]!.promise}</p>
+          <ul className="soon-list">
+            {SOON[id]!.shows.slice(0, 3).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <dl className="metrics" hidden={team.metrics.length === 0}>
         {team.metrics.slice(0, 4).map((m) => (
           <div key={m.label} className="metric">
             <dt className="muted">{m.label}</dt>
@@ -308,18 +301,9 @@ function AttentionList() {
 
       <div className="panel-head decisions-head">
         <h2>Your decisions</h2>
-        <span className="count">{DECISIONS.length}</span>
+        <span className="soon-tag">Coming soon</span>
       </div>
-      <ul className="decisions">
-        {DECISIONS.map((d) => (
-          <li key={d.id} className="decision">
-            <span>{d.text}</span>
-            <span className="muted">
-              {teamById(d.team).name} · due {d.due}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <p className="muted decisions-soon">Decisions waiting on you, with owners and due dates, appear here once the decision log is connected.</p>
     </>
   )
 }
