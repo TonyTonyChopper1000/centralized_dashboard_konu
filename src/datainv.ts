@@ -1,6 +1,7 @@
 // Data inventory of the Telangana property sources, measured on disk on 29 Nov 2026 at 14:09
 // (crawls ran 26–29 Nov). A snapshot, not a live feed: it changes when a new inventory is shared
-// or the scraping run log is connected. Every number is copied from that inventory.
+// or the scraping run log is connected. Every number is copied from that inventory, except the parcel
+// outlines, which were finished later the same day and are counted from the Konu GIS map data (src/gis.ts).
 
 export const DATA_AS_OF = '2026-11-29'
 export const DATA_SOURCE_URL = 'https://docs.google.com/document/d/122gidoYyxhlm0eLvbqj_xkMDlDW8uw_eBwNmptjuK70/edit?usp=sharing'
@@ -14,8 +15,11 @@ export const INV = {
   captcha: 4,
   other: 5,
   csvRows: 30_800_000,
-  parcelsSaved: 3_744_500,
+  parcelsSaved: 3_823_192, // drawn on the GIS map; 283 rows had no usable outline
   parcelsExpected: 3_823_475,
+  parcelsNoOutline: 283,
+  ghmcTownSurvey: 147_250, // GHMC town survey export (TGRAC)
+  ghmcOrr: 63_686, // ORR cadastral export (TGRAC)
   documents: 6_781,
   documentsGb: 14.7,
   pages: 672,
@@ -28,7 +32,8 @@ export type SourceState = 'done' | 'partial' | 'running' | 'stopped'
 export const SOURCES: { name: string; kind: string; metric: string; state: SourceState; note: string }[] = [
   { name: 'Bhu Bharati location lists', kind: 'Districts, mandals, villages, survey numbers', metric: '22,784,794 survey numbers', state: 'done', note: 'Complete' },
   { name: 'TGRAC map service: layer data', kind: 'Attribute records of map layers', metric: '7,966,654 rows in 193 layers', state: 'partial', note: '9 of 49 folders' },
-  { name: 'TGRAC parcel outlines', kind: 'Survey parcels as map shapes', metric: '3,823,475 parcels expected', state: 'running', note: '97.9% saved' },
+  { name: 'TGRAC parcel outlines', kind: 'Survey parcels as map shapes', metric: '3,823,475 parcels', state: 'done', note: 'Complete · 283 without a usable outline' },
+  { name: 'TGRAC GHMC and ORR parcels', kind: 'Town survey and ORR cadastral map shapes', metric: '210,936 parcels', state: 'done', note: 'Complete · 36 without a usable outline' },
   { name: 'TGRAC map service: catalogue', kind: 'List of every map layer', metric: '2,038 layers, ~81.4 M records listed', state: 'done', note: 'Complete' },
   { name: 'HMDA planning reports', kind: 'Building, layout and NOC permissions', metric: '7,833 rows in 10 reports', state: 'done', note: 'Complete' },
   { name: 'Telangana RERA', kind: 'Orders, circulars, cause lists, notices', metric: '2,072 table rows, 2,032 documents', state: 'done', note: 'Complete for open pages' },
@@ -104,7 +109,6 @@ export const NOT_COLLECTED = [
 ]
 
 export const UNFINISHED = [
-  { item: 'Parcel outlines', state: 'Running, 97.9%', next: 'Finishes on its own' },
   { item: 'Khata numbers', state: 'Stopped at 49 villages', next: 'About 53 days for the whole state at 5 requests a second' },
   { item: 'TGRAC land information folder', state: 'Not started', next: '38 million records listed; days of downloading' },
   { item: 'Three Bhunaksha layers', state: 'Partial files', next: 'A rerun retries them' },

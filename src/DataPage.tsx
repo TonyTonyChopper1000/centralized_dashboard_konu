@@ -58,13 +58,16 @@ export function Coverage({ compact = false }: { compact?: boolean }) {
   )
 }
 
+// rounded down, so 99.99% never reads as 100%
+const pctText = (p: number) => (p >= 99 && p < 100 ? `${(Math.floor(p * 100) / 100).toFixed(2)}%` : p >= 10 ? `${p.toFixed(1)}%` : `${p.toFixed(2)}%`)
+
 function Progress({ label, done, total, note, tone }: { label: string; done: number; total: number; note: string; tone: 'ok' | 'warn' | 'bad' }) {
   const p = (done / total) * 100
   return (
     <div className="dprog">
       <div className="dprog-head">
         <span>{label}</span>
-        <strong>{p >= 10 ? `${p.toFixed(1)}%` : `${p.toFixed(2)}%`}</strong>
+        <strong>{pctText(p)}</strong>
       </div>
       <span className="dprog-t" aria-hidden>
         <span className={`is-${tone}`} style={{ width: `${Math.max(p, 0.6)}%` }} />
@@ -83,7 +86,7 @@ export default function DataPage() {
   const items = [
     { k: 'rows', label: 'Rows saved', value: `~${millions(INV.csvRows)}`, note: 'Structured rows as CSV', tone: 'muted' },
     { k: 'links', label: 'Sources collected', value: `${INV.collected} of ${INV.links}`, note: `${INV.captcha} blocked by CAPTCHA`, tone: 'is-warn' },
-    { k: 'parcels', label: 'Parcel outlines', value: `${parcelPct.toFixed(1)}%`, note: `${millions(INV.parcelsSaved)} of ${millions(INV.parcelsExpected)}`, tone: 'is-ok' },
+    { k: 'parcels', label: 'Parcel outlines', value: pctText(parcelPct), note: `${millions(INV.parcelsSaved)} of ${millions(INV.parcelsExpected)}`, tone: 'is-ok' },
     { k: 'docs', label: 'Documents', value: count(INV.documents), note: `${INV.documentsGb} GB of PDFs and images`, tone: 'muted' },
     { k: 'pages', label: 'Web pages read', value: count(INV.pages), note: `${INV.tables} tables pulled out`, tone: 'muted' },
     { k: 'disk', label: 'On disk', value: `${INV.diskGb} GB`, note: 'Crawled 26–29 Nov', tone: 'muted' },
@@ -141,7 +144,7 @@ export default function DataPage() {
           <p className="muted panel-sub">One tile for each of the {INV.links} source links in the brief</p>
           <Coverage />
           <div className="dprogs">
-            <Progress label="Parcel outlines" done={INV.parcelsSaved} total={INV.parcelsExpected} note="Still downloading · finishes on its own" tone="ok" />
+            <Progress label="Parcel outlines" done={INV.parcelsSaved} total={INV.parcelsExpected} note={`Complete · ${INV.parcelsNoOutline} without a usable outline`} tone="ok" />
             <Progress label="TGRAC map folders" done={9} total={49} note="9 of 49 folders downloaded" tone="warn" />
             <Progress label="Khata numbers" done={KHATA.villagesDone} total={KHATA.villages} note={`${KHATA.villagesDone} of ${count(KHATA.villages)} villages · stopped`} tone="bad" />
           </div>
@@ -223,9 +226,9 @@ export default function DataPage() {
           </h2>
           <p className="muted panel-sub">Survey parcels as map shapes, ready for the GIS work</p>
           <div className="dbig">
-            <span className="dbig-n">{parcelPct.toFixed(1)}%</span>
+            <span className="dbig-n">{pctText(parcelPct)}</span>
             <span className="muted">
-              {count(INV.parcelsSaved)} of {count(INV.parcelsExpected)} parcels saved (1.9 GB)
+              {count(INV.parcelsSaved)} of {count(INV.parcelsExpected)} statewide parcels on the map
             </span>
           </div>
           <span className="dprog-t is-big" aria-hidden>
@@ -234,10 +237,10 @@ export default function DataPage() {
           <div className="fup-tiles dtiles">
             <div className="fup-tile is-plain">
               <span className="fup-n">33</span>
-              <span className="fup-l">Districts covered</span>
+              <span className="fup-l">Districts, 10,852 villages</span>
             </div>
             <div className="fup-tile is-plain">
-              <span className="fup-n">~97%</span>
+              <span className="fup-n">96.6%</span>
               <span className="fup-l">Have a survey number</span>
             </div>
             <div className="fup-tile is-plain">
@@ -245,7 +248,10 @@ export default function DataPage() {
               <span className="fup-l">Longitude / latitude</span>
             </div>
           </div>
-          <p className="muted fine">Columns: shape, state, district, mandal, village, survey number.</p>
+          <p className="tnote">
+            Plus GHMC: <strong>{count(INV.ghmcTownSurvey)}</strong> town survey parcels inside the city and <strong>{count(INV.ghmcOrr)}</strong> ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
+          </p>
+          <p className="muted fine">Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.</p>
           <Src />
         </section>
       </div>
@@ -374,7 +380,7 @@ export default function DataPage() {
         </section>
         <section className="panel" aria-labelledby="d-run-h">
           <h2 id="d-run-h" className="panel-title">
-            Still running or stopped
+            Not finished
           </h2>
           <p className="muted panel-sub">What is left and what it takes to finish</p>
           <ul className="dlist">

@@ -121,7 +121,7 @@ export const TEAMS: Team[] = [
     metrics: [
       { label: 'Rows saved', value: '~30.8 M', note: '14 sources, as CSV' },
       { label: 'Sources collected', value: '11 of 20', note: '4 blocked by CAPTCHA', status: 'warn' },
-      { label: 'Parcel outlines', value: '97.9%', note: '3.74 M of 3.82 M saved', status: 'ok' },
+      { label: 'Parcel outlines', value: '99.99%', note: '3.82 M saved, plus GHMC and ORR', status: 'ok' },
       { label: 'Documents', value: '6,781', note: '14.7 GB of PDFs and images' },
     ],
     trend: { label: '', months: [], values: [], unit: '' },
