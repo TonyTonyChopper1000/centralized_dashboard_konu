@@ -1,36 +1,9 @@
 // Sample data only. Every value here is a stand-in until the real feeds are connected.
 // IDs in comments map to the BRD Appendix E parameter dictionary.
 
-export type Status = 'ok' | 'warn' | 'bad'
+export type Status = 'ok' | 'warn' | 'bad' | 'soon' // soon = not connected yet, shows as Coming soon
 export type Period = 'today' | '7d' | '30d' | 'mtd'
 export type TeamId = 'sales' | 'marketing' | 'finance' | 'tech' | 'data' | 'gis'
-
-export const PERIODS: { id: Period; label: string; scale: number }[] = [
-  { id: 'today', label: 'Today', scale: 1 / 30 },
-  { id: '7d', label: '7 days', scale: 7 / 30 },
-  { id: '30d', label: '30 days', scale: 1 },
-  { id: 'mtd', label: 'Month', scale: 29 / 30 },
-]
-
-export type Kpi = {
-  id: string
-  label: string
-  value: number // 30-day base value
-  format: 'inr' | 'count' | 'pct' | 'months' | 'inrUnit'
-  flow: boolean // scales with the period
-  vsTarget: number // fraction, +0.12 = 12% ahead of target
-  higherIsBetter: boolean
-  team: TeamId
-}
-
-export const KPIS: Kpi[] = [
-  { id: 'S-08', label: 'Bookings', value: 48_200_000, format: 'inr', flow: true, vsTarget: 0.12, higherIsBetter: true, team: 'sales' },
-  { id: 'F-03', label: 'Cash collected', value: 31_400_000, format: 'inr', flow: true, vsTarget: -0.08, higherIsBetter: true, team: 'finance' },
-  { id: 'S-01', label: 'New leads', value: 1284, format: 'count', flow: true, vsTarget: 0.06, higherIsBetter: true, team: 'sales' },
-  { id: 'M-05', label: 'Cost per qualified lead', value: 742, format: 'inrUnit', flow: false, vsTarget: 0.14, higherIsBetter: false, team: 'marketing' },
-  { id: 'F-11', label: 'Runway', value: 14, format: 'months', flow: false, vsTarget: 0.17, higherIsBetter: true, team: 'finance' },
-  { id: 'D-04', label: 'Verified listings live', value: 0.68, format: 'pct', flow: false, vsTarget: -0.03, higherIsBetter: true, team: 'data' },
-]
 
 export type Metric = { label: string; value: string; note?: string; status?: Status }
 export type Row = { label: string; value: string; share?: number; status?: Status; note?: string }
@@ -128,44 +101,23 @@ export const TEAMS: Team[] = [
     id: 'tech',
     name: 'Tech',
     group: 'PeopleTech',
-    status: 'bad',
-    headline: 'Release blocked',
-    metrics: [
-      { label: 'Urgent bugs open', value: '2', note: 'Block release v2.4', status: 'bad' },
-      { label: 'BRD features done', value: '72%', note: '+6 pts this sprint', status: 'ok' },
-      { label: 'Sprint delivered', value: '86%', note: 'Target 90%', status: 'warn' },
-      { label: 'Tests passing', value: '94%', note: '1,128 of 1,200' },
-      { label: 'Uptime', value: '99.92%', note: 'Last 30 days', status: 'ok' },
-      { label: 'Next release', value: 'v2.4', note: 'Planned 4 Dec' },
-    ],
-    trend: { label: 'BRD features done, %', months: MONTHS, values: [31, 40, 48, 57, 66, 72], unit: '%' },
-    detail: {
-      title: 'Progress by module',
-      rows: [
-        { label: 'MLS & listings', value: '88%', share: 0.88 },
-        { label: 'MySecure', value: '81%', share: 0.81 },
-        { label: 'K-Report', value: '74%', share: 0.74 },
-        { label: 'Kestimate', value: '62%', share: 0.62 },
-        { label: 'Bujji AI', value: '41%', share: 0.41, status: 'warn' },
-      ],
-    },
+    status: 'soon',
+    headline: 'Coming soon · PeopleTech tracker',
+    metrics: [],
+    trend: { label: '', months: [], values: [], unit: '' },
+    detail: { title: '', rows: [] },
   },
+
   {
     id: 'data',
     name: 'Data',
-    status: 'warn',
-    headline: 'One source late',
-    metrics: [
-      { label: 'Rows added today', value: '41,280', note: '+6% vs yesterday', status: 'ok' },
-      { label: 'Duplicates merged', value: '18%', note: 'Of raw rows' },
-      { label: 'Fresh records', value: '91%', note: 'Updated within 7 days', status: 'ok' },
-      { label: 'TG-RERA match', value: '83%', note: 'Projects matched', status: 'warn' },
-      { label: 'Properties on file', value: '1,18,512' },
-      { label: 'Verified listings live', value: '68%', note: 'Target 70%', status: 'warn' },
-    ],
-    trend: { label: 'Rows collected, lakh', months: MONTHS, values: [6.1, 7.4, 8.8, 10.9, 14.2, 18.4], unit: 'L' },
-    detail: { title: 'Sources', rows: [] }, // the live source list renders here
+    status: 'soon',
+    headline: 'Coming soon · scraping feed',
+    metrics: [],
+    trend: { label: '', months: [], values: [], unit: '' },
+    detail: { title: '', rows: [] },
   },
+
   {
     // GIS check of Nawabpet Mandal, 29 Nov 2026 (see src/gis.ts): a snapshot, not a live feed
     id: 'gis',
@@ -200,39 +152,9 @@ export const ALERTS: Alert[] = [
   { id: 'g1', team: 'gis', level: 'warn', text: '81% of parcel boundaries cut off in the export', ago: 'GIS check, 29 Nov' },
   { id: 'g2', team: 'gis', level: 'warn', text: '507 parcels have no survey number', ago: 'GIS check, 29 Nov' },
   { id: 'g3', team: 'gis', level: 'warn', text: '12 duplicate survey numbers (11 in Pulumamidi)', ago: 'GIS check, 29 Nov' },
-  { id: 'a1', team: 'tech', level: 'bad', text: '2 urgent bugs block release v2.4', ago: '25 min ago' },
-  { id: 'a2', team: 'marketing', level: 'warn', text: 'Lead cost ₹742, limit ₹650', ago: '1 h ago' },
-  { id: 'a3', team: 'finance', level: 'warn', text: 'Collections 8% behind pace', ago: '3 h ago' },
-  { id: 'a4', team: 'data', level: 'warn', text: 'TG-RERA feed 26 h late', ago: '5 h ago' },
 ]
 
 export type Decision = { id: string; team: TeamId; text: string; due: string }
 
-export const DECISIONS: Decision[] = [
-  { id: 'd1', team: 'marketing', text: 'Approve December ad budget', due: 'Tue' },
-  { id: 'd2', team: 'sales', text: 'Kokapet developer tie-up', due: 'Fri' },
-  { id: 'd3', team: 'gis', text: 'Buy zoning layer licence', due: '5 Dec' },
-]
-
-// D-02: scraping pipeline by source tier
-export type Source = {
-  id: string
-  name: string
-  rows: number
-  columns: number
-  lastRun: string
-  status: Status
-  rate: number // rows added per tick, sample only
-}
-
-export const SOURCES: Source[] = [
-  { id: 'T1', name: 'Property portals', rows: 1_024_880, columns: 46, lastRun: '2 min ago', status: 'ok', rate: 340 },
-  { id: 'T2', name: 'Classifieds', rows: 512_430, columns: 31, lastRun: '6 min ago', status: 'ok', rate: 180 },
-  { id: 'T3', name: 'Builder sites', rows: 218_760, columns: 38, lastRun: '14 min ago', status: 'ok', rate: 60 },
-  { id: 'T4', name: 'TG-RERA', rows: 86_240, columns: 52, lastRun: '26 h ago', status: 'warn', rate: 0 },
-]
-
-// Rows collected per hour, last 24 hours (sample)
-export const HOURLY = [
-  62, 48, 31, 22, 18, 20, 44, 71, 96, 118, 124, 131, 127, 122, 119, 126, 134, 141, 129, 112, 98, 87, 79, 70,
-]
+// Filled from a real decision log once one is connected.
+export const DECISIONS: Decision[] = []

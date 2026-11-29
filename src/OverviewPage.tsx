@@ -1,9 +1,9 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react'
-import { DECISIONS, type Status } from './data'
+import type { Status } from './data'
 import { ICONS, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
 import TeamFiles from './TeamFiles'
 
-const ORDER: Record<Status, number> = { bad: 0, warn: 1, ok: 2 }
+const ORDER: Record<Status, number> = { bad: 0, warn: 1, ok: 2, soon: 3 }
 
 export default function OverviewPage() {
   const { teams: all, alerts } = useLiveTeams()
@@ -33,9 +33,9 @@ export default function OverviewPage() {
           <span className="tally-num">{alerts.length}</span>
           <span className="tally-word muted">Alerts open</span>
         </div>
-        <div className="tally-item">
-          <span className="tally-num">{DECISIONS.length}</span>
-          <span className="tally-word muted">Decisions waiting</span>
+        <div className="tally-item is-soon">
+          <span className="tally-num">{count('soon')}</span>
+          <span className="tally-word">Coming soon</span>
         </div>
       </section>
 
@@ -66,17 +66,25 @@ export default function OverviewPage() {
                     <span className={`dot is-${t.status}`} aria-hidden />
                     <span>
                       {STATUS_WORD[t.status]}
-                      <span className="muted board-headline">{t.headline}</span>
+                      <span className="muted board-headline">{t.status === 'soon' ? t.headline.replace('Coming soon · ', 'Connecting the ') : t.headline}</span>
                     </span>
                   </span>
-                  <span className="board-metric m1">
-                    <span className="board-value">{m1.value}</span>
-                    <span className="muted">{m1.label}</span>
-                  </span>
-                  <span className="board-metric m2">
-                    <span className="board-value">{m2.value}</span>
-                    <span className="muted">{m2.label}</span>
-                  </span>
+                  {m1 ? (
+                    <span className="board-metric m1">
+                      <span className="board-value">{m1.value}</span>
+                      <span className="muted">{m1.label}</span>
+                    </span>
+                  ) : (
+                    <span className="board-metric m1 board-soon">Live numbers land here soon</span>
+                  )}
+                  {m2 ? (
+                    <span className="board-metric m2">
+                      <span className="board-value">{m2.value}</span>
+                      <span className="muted">{m2.label}</span>
+                    </span>
+                  ) : (
+                    <span className="board-metric m2" />
+                  )}
                   <span className="board-alerts">{n > 0 ? <span className={`pill is-${t.status}`}>{n}</span> : <span className="muted">None</span>}</span>
                   <ChevronRight className="board-go" size={18} aria-hidden />
                 </a>

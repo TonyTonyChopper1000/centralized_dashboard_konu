@@ -14,6 +14,13 @@ function localApi(env: Record<string, string>): Plugin {
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
       })
+      server.middlewares.use('/api/zoho', async (_req, res) => {
+        const mod = await server.ssrLoadModule('/api/zoho.ts')
+        const data = await mod.checkZoho({ ...process.env, ...env })
+        res.statusCode = data.ok ? 200 : 502
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(data))
+      })
       server.middlewares.use('/api/excel', async (req, res) => {
         const mod = await server.ssrLoadModule('/api/excel.ts')
         const inspect = new URL(req.url ?? '', 'http://x').searchParams.get('inspect') === '1'
