@@ -399,8 +399,8 @@ export async function checkExcel(env: Env): Promise<ExcelCheck> {
 type Grid = { name: string; headers: string[]; rows: { v: unknown[]; t: string[] }[]; asOf: string | null }
 export type SourceRef = { key: string; name: string; url: string; lastModified: string | null; owner: string; tabs: string[] }
 export type Count = { label: string; count: number; stage?: Stage }
-export type Stage = 'New' | 'In discussion' | 'Site visit' | 'Negotiation' | 'Closed' | 'Lost' | 'Not updated' | 'Other'
-export const STAGES: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'Closed', 'Lost', 'Not updated', 'Other']
+export type Stage = 'New' | 'In discussion' | 'Site visit' | 'Negotiation' | 'On hold' | 'Closed' | 'Lost' | 'Not updated' | 'Other'
+export const STAGES: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not updated', 'Other']
 
 export type SalesSummary = {
   pipeline: {
@@ -420,6 +420,7 @@ export type SalesSummary = {
     bySalesPerson: { name: string; total: number; overdue: number; revenue: number }[]
     expectedRevenue: number
     followUps: { overdue: number; today: number; next7: number; later: number; none: number }
+    unreadDates: string[] // follow-up entries that are not a readable date, so they can be fixed in the sheet
     calendar: { date: string; count: number }[] // next 14 days
   }
   siteVisits: { leads: number; done: number; pending: number; rejected: number; sourced: number; upcoming: { date: string; count: number }[] }
@@ -502,6 +503,20 @@ export function date(v: unknown, t = ''): string | null {
   if (m) return iso(+m[1], +m[2], +m[3])
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/)
   if (m) return iso(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1])
+  // no year written ("5th Dec", "Dec 5", "05/12"): the nearest such date to today
+  const thisYear = new Date(Date.now() + 5.5 * 3600_000).getUTCFullYear()
+  const nearest = (mon: number, day: number) => {
+    const cands = [thisYear - 1, thisYear, thisYear + 1].map((y) => iso(y, mon, day)).filter((x): x is string => !!x)
+    const now = Date.now()
+    return cands.sort((x, y) => Math.abs(Date.parse(x) - now) - Math.abs(Date.parse(y) - now))[0] ?? null
+  }
+  const monIdx = (w: string) => 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(w.slice(0, 3).toLowerCase()) / 3 + 1
+  m = s.match(/^(\d{1,2})(?:st|nd|rd|th)?[-\s.]*([a-z]{3,9})\.?$/i)
+  if (m && monIdx(m[2]) >= 1) return nearest(monIdx(m[2]), +m[1])
+  m = s.match(/^([a-z]{3,9})\.?[-\s]*(\d{1,2})(?:st|nd|rd|th)?$/i)
+  if (m && monIdx(m[1]) >= 1) return nearest(monIdx(m[1]), +m[2])
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})$/)
+  if (m) return nearest(+m[2], +m[1])
   m = s.match(/^([a-z]{3,9})[-\s,']*(\d{2,4})$/i) // "Apr 2026", "April-26": first of the month
   if (m) {
     const mon = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].slice(0, 3).toLowerCase())
@@ -518,13 +533,16 @@ export function date(v: unknown, t = ''): string | null {
 // Free-text status → pipeline stage. "Lost" is checked first so "closed lost" never counts as a win.
 export function stageOf(label: string): Stage {
   const s = norm(label)
-  if (!s || s === '-' || s === 'na' || s === 'n/a') return 'Not updated'
-  if (/not interested|not intrested|lost|reject|dead|drop|dnd|wrong|invalid|junk|fake|not reachable|unreachable|switch(ed)? off|no response|not responding|not answering|rnr|busy|cold|spam|duplicate|already (bought|purchased)/.test(s)) return 'Lost'
+  if (!s || s === '-' || s === 'na' || s === 'n/a' || s === 'not updated') return 'Not updated'
+  // an amount typed into the status column is a data slip, not a status
+  if (money(undefined, label.replace(/[–-]\s*[\d.]+\s*(l|cr|k)?$/i, '')) !== null) return 'Not updated'
+  if (/not interested|not intrested|lost|reject|dead|drop|dnd|wrong|invalid|junk|fake|not reachable|unreachable|switch(ed)? off|no response|not responding|not answering|rnr|busy|cold|spam|duplicate|already (bought|purchased)|no prospect/.test(s)) return 'Lost'
+  if (/\bhold\b|paused|on hold/.test(s)) return 'On hold'
   if (/closed|closure|won|booked|booking|registered|registration|deal done|token|sold|agreement/.test(s)) return 'Closed'
-  if (/negotiat|price discuss|offer|final(ising|izing)|on hold for price/.test(s)) return 'Negotiation'
-  if (/site ?visit|visited|sv done|sv |inspection|property shown/.test(s)) return 'Site visit'
-  if (/interest|hot|warm|follow|call ?back|in progress|active|discussion|meeting|shared|shortlist|requirement|options|considering|thinking|positive|budget|mandate|pending/.test(s)) return 'In discussion'
-  if (/new|fresh|yet to|not (yet )?contacted|to call|to be called|open/.test(s)) return 'New'
+  if (/negotiat|price discuss|offer|final(i[sz]ed|ising|izing|ised)/.test(s)) return 'Negotiation'
+  if (/site ?visit|visit|visited|sv done|sv |inspection|showed|shown|shor?t ?listed/.test(s)) return 'Site visit'
+  if (/inte?r?est|hot|warm|follow|call|in progress|active|discussion|meeting|shared?|send|sourc|inventory|requirement|options|considering|thinking|positive|budget|mandate|pending|available|k ?report|potential|looking for|covered|suitable|working on/.test(s)) return 'In discussion'
+  if (/new|fresh|yet to|not (yet )?contacted|to be called|open/.test(s)) return 'New'
   return 'Other'
 }
 
@@ -616,10 +634,12 @@ function salesFrom(active: Grid[], campaignBooks: Grid[][], today: string): Sale
   const cal = new Map<string, number>()
   const people = new Map<string, { name: string; total: number; overdue: number; revenue: number }>()
   let expectedRevenue = 0
+  const unreadDates = new Set<string>()
   for (const r of ldRows) {
     const st = stageOf(textAt(r, ldCol!.status))
     const open = st !== 'Closed' && st !== 'Lost'
     const d = date(valAt(r, ldCol!.fu), textAt(r, ldCol!.fu))
+    if (!d && textAt(r, ldCol!.fu)) unreadDates.add(textAt(r, ldCol!.fu).slice(0, 40))
     const rev = money(valAt(r, ldCol!.rev), textAt(r, ldCol!.rev)) ?? 0
     if (open) expectedRevenue += rev
     const who = titleCase(textAt(r, ldCol!.sp) || 'Unassigned')
@@ -716,6 +736,7 @@ function salesFrom(active: Grid[], campaignBooks: Grid[][], today: string): Sale
       bySalesPerson: [...people.values()].sort((a, b) => b.total - a.total),
       expectedRevenue,
       followUps: fu,
+      unreadDates: [...unreadDates].slice(0, 12),
       calendar: Array.from({ length: 14 }, (_, i) => {
         const d = addDaysIso(today, i)
         return { date: d, count: cal.get(d) ?? 0 }
@@ -854,7 +875,11 @@ function financeFrom(active: Grid[], leads: SalesSummary['leads'], ldGrid: Grid 
         .filter((x): x is NonNullable<typeof x> => !!x)
       return { total: open.reduce((s, x) => s + x.amount, 0) || leads.expectedRevenue, byStage: open }
     })(),
-    revenuePlan: { total: [...plan.values()].reduce((s, x) => s + x.amount, 0), byMonth: [...plan.values()].sort((a, b) => a.month.localeCompare(b.month)), lastModified: budgetModified },
+    revenuePlan: {
+      total: [...plan.values()].reduce((s, x) => s + x.amount, 0),
+      byMonth: [...plan.values()].sort((a, b) => monthRank(a.month) - monthRank(b.month) || a.month.localeCompare(b.month)),
+      lastModified: budgetModified,
+    },
     adPlan: {
       title: adName.replace(/\.xlsx?$/i, '').replace(/_+/g, ' '),
       projects: adProjects,
@@ -863,6 +888,13 @@ function financeFrom(active: Grid[], leads: SalesSummary['leads'], ldGrid: Grid 
       lastModified: adModified,
     },
   }
+}
+
+// "2026-04" sorts by date; "April" by calendar order; anything else last
+function monthRank(m: string) {
+  if (/^\d{4}-\d{2}$/.test(m)) return Number(m.replace('-', ''))
+  const i = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m.trim().slice(0, 3).toLowerCase())
+  return i >= 0 ? 300000 + i : 999999
 }
 
 /* ---------- alerts: computed on every check, so they appear and clear by themselves ---------- */
