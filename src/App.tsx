@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { TeamId } from './data'
-import { leadCost, rupees, useMeta } from './meta'
+import { ago, leadCost, rupees, useMeta } from './meta'
 import { ICONS, LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, teamById, teamLabel, useLiveTeams, useRoute } from './shared'
 import TeamPage, { SOON } from './TeamPage'
 import OverviewPage from './OverviewPage'
@@ -13,6 +13,7 @@ import TechPage from './TechPage'
 import DataPage, { Coverage, millions } from './DataPage'
 import { INV } from './datainv'
 import { useBusiness } from './business'
+import { useZoho } from './zoho'
 import './App.css'
 
 /* ---------- header ---------- */
@@ -128,6 +129,83 @@ function LiveKpis() {
         <span className="kpi-value soon-value">In the works</span>
         <span className="kpi-delta muted">Arrives with the listings feed</span>
       </a>
+    </section>
+  )
+}
+
+/* ---------- one line on how the company is doing ---------- */
+
+function TodaySummary() {
+  const { teams, alerts } = useLiveTeams()
+  const n = (st: string) => teams.filter((t) => t.status === st).length
+  const bad = n('bad')
+  const warn = n('warn')
+  const ok = n('ok')
+  return (
+    <p className="today">
+      {bad > 0 && (
+        <span className="today-part is-bad">
+          <span className="dot is-bad" aria-hidden /> {bad} team{bad === 1 ? '' : 's'} need{bad === 1 ? 's' : ''} you now
+        </span>
+      )}
+      {warn > 0 && (
+        <span className="today-part is-warn">
+          <span className="dot is-warn" aria-hidden /> {warn} to watch
+        </span>
+      )}
+      {ok > 0 && (
+        <span className="today-part is-ok">
+          <span className="dot is-ok" aria-hidden /> {ok} on track
+        </span>
+      )}
+      <span className="today-part muted">
+        {alerts.length} open alert{alerts.length === 1 ? '' : 's'}
+      </span>
+    </p>
+  )
+}
+
+/* ---------- where every number comes from, and how fresh it is ---------- */
+
+function SourcesCard() {
+  const zoho = useZoho()
+  const biz = useBusiness()
+  const meta = useMeta()
+  const edited = biz.data?.sources.map((x) => x.lastModified).filter((x): x is string => !!x).sort().pop()
+  const live = (s: { error: string | null; checkedAt: number | null; data: unknown }, extra?: string) =>
+    s.error && !s.data
+      ? { tone: 'is-bad', word: 'Could not load' }
+      : s.data
+        ? { tone: 'is-ok', word: `Live · checked ${ago(s.checkedAt ?? Date.now())}${extra ? ` · ${extra}` : ''}` }
+        : { tone: 'is-soon', word: 'Checking…' }
+  const rows: { name: string; feeds: string; team: TeamId; tone: string; word: string }[] = [
+    { name: 'Zoho CRM', feeds: 'Sales', team: 'sales', ...live(zoho) },
+    { name: 'Team sheets', feeds: 'Sales, Finance', team: 'finance', ...live(biz, edited ? `edited ${ago(edited)}` : undefined) },
+    { name: 'Meta Ads', feeds: 'Marketing', team: 'marketing', ...live(meta) },
+    { name: 'Property scrape', feeds: 'Tech', team: 'tech', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
+    { name: 'Data inventory', feeds: 'Data', team: 'data', tone: 'is-snap', word: 'Snapshot · 29 Nov, 14:09' },
+    { name: 'GIS parcel check', feeds: 'GIS', team: 'gis', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
+  ]
+  return (
+    <section className="panel hsrc" aria-labelledby="hsrc-h">
+      <div className="panel-head">
+        <h2 id="hsrc-h">Where the numbers come from</h2>
+      </div>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.name}>
+            <a href={href.team(r.team)}>
+              <span className={`hsrc-dot ${r.tone}`} aria-hidden />
+              <span className="hsrc-text">
+                <span className="hsrc-name">
+                  {r.name} <span className="muted">· {r.feeds}</span>
+                </span>
+                <span className={`hsrc-state ${r.tone}`}>{r.word}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -313,14 +391,20 @@ function HomePage() {
   return (
     <>
       <div className="page-bar">
-        <h1 className="page-title">Today at Konu</h1>
+        <div className="today-head">
+          <h1 className="page-title">Today at Konu</h1>
+          <TodaySummary />
+        </div>
         <span className="muted home-live">
           <span className="live-dot" aria-hidden /> Live from Meta Ads, Zoho CRM and the team’s sheets
         </span>
       </div>
       <LiveKpis />
       <div className="stage">
-        <DataFeed />
+        <div className="stage-left">
+          <DataFeed />
+          <SourcesCard />
+        </div>
         <div className="orbit-zone" onMouseEnter={hold} onMouseLeave={release} onBlur={release}>
           <Orbit preview={preview} onPreview={show} />
         </div>
