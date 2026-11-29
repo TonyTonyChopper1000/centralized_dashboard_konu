@@ -2336,3 +2336,190 @@ a {
     transform: none;
   }
 }
+
+
+/* ---------- Team files (Overview) ---------- */
+
+.team-files {
+  margin-top: 40px;
+}
+
+.files-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.files-first,
+.files-hidden {
+  font-size: 0.8125rem;
+  margin: 0 0 12px;
+}
+
+.files-hidden {
+  margin-top: 16px;
+}
+
+.files-skeleton {
+  height: 260px;
+}
+
+.fgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.fgroup {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 16px 10px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+.fgroup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.fgroup-head h3 {
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.flist {
+  display: grid;
+}
+
+.frow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.frow.is-marked .fname {
+  font-weight: 650;
+}
+
+.ficon {
+  color: #1d7f52; /* spreadsheet green, a nod to Excel */
+}
+
+.ftext {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fname {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fmeta {
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fbadge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.fbadge.is-new {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.fbadge.is-updated {
+  background: #fff3c4;
+  color: #7a4a08;
+}
+
+.fopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 140ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fopen:hover {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+}
+
+.fopen:active {
+  transform: scale(0.97);
+}
+
+.fmore {
+  margin: 4px 0 6px;
+}
+
+.change.is-info {
+  background: #fff3c4;
+  color: #7a4a08;
+}
+
+@media (max-width: 720px) {
+  .fgrid {
+    grid-template-columns: 1fr;
+  }
+  .fopen {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fopen:active {
+    transform: none;
+  }
+}
+
+.fname-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

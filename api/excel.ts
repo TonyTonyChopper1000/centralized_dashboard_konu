@@ -293,6 +293,90 @@ export async function inspectCandidates(env: Env): Promise<ExcelCheck> {
   }
 }
 
+/* ---------- Team files: every Excel file, grouped, for the Overview page ---------- */
+
+export type TeamFile = { id: string; name: string; url: string; owner: string; lastModified: string | null; copies: number }
+export type FileGroup = { id: string; name: string; files: TeamFile[] }
+export type TeamFiles =
+  | { ok: true; checkedAt: string; groups: FileGroup[]; total: number; hidden: number }
+  | { ok: false; error: string; missing?: string[] }
+
+// First match wins, so the more specific groups come first.
+const GROUPS: { id: string; name: string; match: RegExp }[] = [
+  { id: 'campaign-leads', name: 'Campaign leads', match: /campaign\s?leads|leads of both campaign|leads from meta|leads forms/i },
+  { id: 'sales-leads', name: 'Sales leads & clients', match: /active leads|agent leads|co-?working leads|cold calling|client|investor/i },
+  { id: 'ads', name: 'Ad budgets & campaigns', match: /ads?[\s_]+budget|meta[\s_]+ads|active-campaigns|campaign[\s_]+template/i },
+  { id: 'content', name: 'Content & social', match: /content|linke?d?in/i },
+  { id: 'finance', name: 'Finance & budgets', match: /p&l|konu budget|assets tracking/i },
+  { id: 'property', name: 'Properties & land', match: /land bank|plot|residential|k report|propert/i },
+  { id: 'data', name: 'Data', match: /scraped|research|rescarch/i },
+]
+
+// From ".../personal/suresh_karupolu_konu_co_in/Documents/..." to "Suresh Karupolu".
+function ownerOf(url: string) {
+  const m = decodeURIComponent(url).match(/\/personal\/([^/]+)/)
+  if (!m) return 'Shared'
+  return m[1]
+    .replace(/_konu_co_in\d*$/, '')
+    .split('_')
+    .filter(Boolean)
+    .map((w) => (w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    .join(' ')
+}
+
+let filesCache: { at: number; data: TeamFiles } | null = null
+
+export async function teamFiles(env: Env, force = false): Promise<TeamFiles> {
+  if (!force && filesCache && Date.now() - filesCache.at < 120_000) return filesCache.data
+  const missing = REQUIRED.filter((k) => !env[k]?.trim())
+  if (missing.length) return { ok: false, error: 'Azure app details are not set', missing }
+  try {
+    const token = await graphToken(env)
+    const found = await searchExcelFiles(token)
+    if (!found.files.length && found.note && !/found with/.test(found.note)) return { ok: false, error: found.note }
+
+    // one entry per file name: the newest copy, with how many copies exist
+    const byName = new Map<string, TeamFile>()
+    let hidden = 0
+    for (const f of found.files) {
+      if (NEVER.test(f.name)) {
+        hidden++
+        continue
+      }
+      const key = f.name.toLowerCase().replace(/\s*\(\d+\)(?=\.xlsx?$)/, '')
+      const prev = byName.get(key)
+      if (prev) {
+        prev.copies++
+        continue // files arrive newest first
+      }
+      byName.set(key, {
+        id: f.itemId ?? f.url,
+        name: f.name.replace(/\.xlsx?$/i, '').replace(/\s*\(\d+\)$/, '').replace(/_+/g, ' ').trim(),
+        url: f.url,
+        owner: ownerOf(f.url),
+        lastModified: f.lastModified ?? null,
+        copies: 1,
+      })
+    }
+    const groups: FileGroup[] = [...GROUPS.map((g) => ({ id: g.id, name: g.name, files: [] as TeamFile[] })), { id: 'other', name: 'Other', files: [] }]
+    for (const f of byName.values()) {
+      const g = GROUPS.find((x) => x.match.test(f.name)) ?? { id: 'other' }
+      groups.find((x) => x.id === g.id)!.files.push(f)
+    }
+    const data: TeamFiles = {
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      groups: groups.filter((g) => g.files.length),
+      total: byName.size,
+      hidden,
+    }
+    filesCache = { at: Date.now(), data }
+    return data
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Microsoft request failed' }
+  }
+}
+
 export async function checkExcel(env: Env): Promise<ExcelCheck> {
   const missing = REQUIRED.filter((k) => !env[k]?.trim())
   if (missing.length) return { ok: false, error: 'Azure app details are not set', missing }
@@ -317,6 +401,12 @@ type Res = {
 
 export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
+  if (req.query?.files === '1') {
+    const files = await teamFiles(env, req.query?.fresh === '1')
+    res.setHeader('Cache-Control', files.ok ? 's-maxage=60, stale-while-revalidate=240' : 'no-store')
+    res.status(files.ok ? 200 : 502).json(files)
+    return
+  }
   const data = req.query?.inspect === '1' ? await inspectCandidates(env) : await checkExcel(env)
   res.setHeader('Cache-Control', 'no-store')
   res.status(data.ok ? 200 : 502).json(data)
