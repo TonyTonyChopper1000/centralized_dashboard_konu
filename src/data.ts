@@ -44,6 +44,7 @@ export type Team = {
   metrics: Metric[] // first two show on Overview
   trend: { label: string; months: string[]; values: number[]; unit: string }
   detail: { title: string; rows: Row[] }
+  live?: boolean // numbers come from a live source
 }
 
 const MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']
@@ -195,10 +196,10 @@ export const TEAMS: Team[] = [
 export type Alert = { id: string; team: TeamId; level: 'bad' | 'warn'; text: string; ago: string }
 
 export const ALERTS: Alert[] = [
-  { id: 'a1', team: 'tech', level: 'bad', text: '2 urgent bugs block release v2.4', ago: '25 min' },
-  { id: 'a2', team: 'marketing', level: 'warn', text: 'Lead cost ₹742, limit ₹650', ago: '1 h' },
-  { id: 'a3', team: 'finance', level: 'warn', text: 'Collections 8% behind pace', ago: '3 h' },
-  { id: 'a4', team: 'data', level: 'warn', text: 'TG-RERA feed 26 h late', ago: '5 h' },
+  { id: 'a1', team: 'tech', level: 'bad', text: '2 urgent bugs block release v2.4', ago: '25 min ago' },
+  { id: 'a2', team: 'marketing', level: 'warn', text: 'Lead cost ₹742, limit ₹650', ago: '1 h ago' },
+  { id: 'a3', team: 'finance', level: 'warn', text: 'Collections 8% behind pace', ago: '3 h ago' },
+  { id: 'a4', team: 'data', level: 'warn', text: 'TG-RERA feed 26 h late', ago: '5 h ago' },
 ]
 
 export type Decision = { id: string; team: TeamId; text: string; due: string }

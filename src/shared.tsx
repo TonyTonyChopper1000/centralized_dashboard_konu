@@ -8,7 +8,8 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { HOURLY, SOURCES, TEAMS, type Status, type Team, type TeamId } from './data'
+import { ALERTS, HOURLY, SOURCES, TEAMS, type Alert, type Status, type Team, type TeamId } from './data'
+import { liveMarketingAlerts, liveMarketingTeam, useMeta } from './meta'
 
 export const LOGO_SRC = '/konu-logo.png'
 
@@ -24,6 +25,30 @@ export const ICONS: Record<TeamId, LucideIcon> = {
 export const STATUS_WORD: Record<Status, string> = { ok: 'On track', warn: 'Watch', bad: 'Act now' }
 
 export const teamById = (id: TeamId) => TEAMS.find((t) => t.id === id) as Team
+
+/* Teams and alerts with live sources swapped in. Marketing comes from Meta Ads;
+   while it loads or fails it says so, and never falls back to sample numbers. */
+export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
+  const meta = useMeta()
+  const teams = TEAMS.map((t) => {
+    if (t.id !== 'marketing') return t
+    if (meta.data) return liveMarketingTeam(t, meta.data)
+    const failed = !!meta.error
+    return {
+      ...t,
+      live: true,
+      status: 'warn' as Status,
+      headline: failed ? 'Meta data unavailable' : 'Loading Meta data',
+      metrics: t.metrics.map((m) => ({ label: m.label, value: '—' })),
+    }
+  })
+  const alerts = [
+    ...(meta.data ? liveMarketingAlerts(meta.data) : []),
+    ...(meta.error ? [{ id: 'meta-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Meta Ads data could not load', ago: 'just now' }] : []),
+    ...ALERTS.filter((a) => a.team !== 'marketing'),
+  ]
+  return { teams, alerts }
+}
 export const teamLabel = (t: Team) => (t.group ? `${t.name} (${t.group})` : t.name)
 
 /* ---------- formatting ---------- */

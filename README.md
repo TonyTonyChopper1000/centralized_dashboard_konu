@@ -16,3 +16,17 @@ Project skills live in `.claude/skills/`; `CLAUDE.md` says to use them for all U
 - **design-taste-frontend**: taste skill ([Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill), MIT)
 - **impeccable**: frontend design quality ([pbakaus/impeccable](https://github.com/pbakaus/impeccable), Apache-2.0)
 - **Emil Kowalski's motion skills** ([emilkowalski/skills](https://github.com/emilkowalski/skills)): `emil-design-eng`, `animate`, `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `choreograph`, `animation-performance`, `animation-vocabulary`, `gestures`
+
+## Live data: Meta Ads (Marketing)
+
+`api/meta.ts` is a Vercel server function (`GET /api/meta`). It calls the Meta Marketing API with
+`META_ACCESS_TOKEN` and `META_API_VERSION` (set in Vercel → Project → Environment Variables) and returns a
+summary to the Marketing page. The token never reaches the browser. `META_AD_ACCOUNT_ID` is optional;
+without it the first ad account the token can see is used.
+
+- Hiring campaigns (names containing "hiring", "recruit", "intern") are counted as hiring applicants,
+  not leads, and their spend is left out of cost per lead.
+- Projects are read from campaign names (see `PROJECTS` in `api/meta.ts`); add a line there for a new project.
+- The page re-checks every 5 minutes and highlights what changed since the last check.
+
+Local dev: put `META_ACCESS_TOKEN=...` and `META_API_VERSION=v21.0` in `.env.local` (git-ignored) and run `npm run dev`.

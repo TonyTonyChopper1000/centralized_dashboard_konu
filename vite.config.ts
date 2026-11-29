@@ -1,7 +1,25 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+
+// Serves /api/* in local dev with the same code Vercel runs in production.
+function localApi(env: Record<string, string>): Plugin {
+  return {
+    name: 'local-api',
+    configureServer(server) {
+      server.middlewares.use('/api/meta', async (req, res) => {
+        const mod = await server.ssrLoadModule('/api/meta.ts')
+        const fresh = new URL(req.url ?? '', 'http://x').searchParams.get('fresh') === '1'
+        const data = await mod.getMetaSummary({ ...process.env, ...env }, fresh)
+        res.statusCode = data.ok ? 200 : 502
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(data))
+      })
+    },
+  }
+}
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '') // reads .env / .env.local (never sent to the browser)
+  return { plugins: [react(), localApi(env)] }
 })

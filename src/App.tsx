@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
-import { ALERTS, DECISIONS, KPIS, PERIODS, SOURCES, TEAMS, type Kpi, type Period, type TeamId } from './data'
+import { DECISIONS, KPIS, PERIODS, SOURCES, type Kpi, type Period, type TeamId } from './data'
+import { leadCost, rupees, useMeta } from './meta'
 import {
   HourlyBars,
   ICONS,
@@ -14,10 +15,12 @@ import {
   teamById,
   teamLabel,
   useLiveRows,
+  useLiveTeams,
   useRoute,
 } from './shared'
 import TeamPage from './TeamPage'
 import OverviewPage from './OverviewPage'
+import MarketingPage from './MarketingPage'
 import './App.css'
 
 /* ---------- header ---------- */
@@ -49,8 +52,8 @@ function Header({ page }: { page: string }) {
         </a>
       </nav>
 
-      <span className="chip" title="Values are placeholders until live data is connected">
-        Sample data
+      <span className="chip" title="Marketing shows live Meta Ads data. Other teams show placeholders until their data is connected.">
+        Sample data · Marketing live
       </span>
     </header>
   )
@@ -74,10 +77,36 @@ function formatKpi(k: Kpi, scale: number) {
   }
 }
 
+function MetaCplKpi() {
+  const { data, error } = useMeta()
+  const now = data ? leadCost(data.thisMonth) : null
+  const before = data ? leadCost(data.lastMonth) : null
+  const change = now && before ? now / before - 1 : null
+  const Arrow = change !== null && change >= 0 ? ArrowUpRight : ArrowDownRight
+  return (
+    <a className="kpi" href={href.team('marketing')}>
+      <span className="kpi-label">
+        Cost per lead <span className="live-tag">Meta · live</span>
+      </span>
+      <span className="kpi-value">{now ? rupees(now) : '—'}</span>
+      {change !== null ? (
+        <span className={`kpi-delta ${change <= 0 ? 'is-ok' : 'is-bad'}`}>
+          <Arrow size={14} aria-hidden />
+          <span>{Math.abs(Math.round(change * 100))}%</span>
+          <span className="muted">vs last month</span>
+        </span>
+      ) : (
+        <span className="kpi-delta muted">{error ? 'Could not load' : data ? 'No leads yet this month' : 'Loading'}</span>
+      )}
+    </a>
+  )
+}
+
 function KpiStrip({ scale }: { scale: number }) {
   return (
     <section className="kpis" aria-label="Key numbers">
       {KPIS.map((k) => {
+        if (k.id === 'M-05') return <MetaCplKpi key={k.id} />
         const good = k.higherIsBetter ? k.vsTarget >= 0 : k.vsTarget <= 0
         const Arrow = k.vsTarget >= 0 ? ArrowUpRight : ArrowDownRight
         return (
@@ -127,12 +156,13 @@ function DataFeed() {
 }
 
 function Orbit({ preview, onPreview }: { preview: TeamId | null; onPreview: (id: TeamId | null) => void }) {
+  const { teams, alerts } = useLiveTeams()
   const R = 37 // ring radius, % of the orbit box
-  const nodes = TEAMS.map((t, i) => {
-    const a = (-90 + i * (360 / TEAMS.length)) * (Math.PI / 180)
+  const nodes = teams.map((t, i) => {
+    const a = (-90 + i * (360 / teams.length)) * (Math.PI / 180)
     return { team: t, x: 50 + R * Math.cos(a), y: 50 + R * Math.sin(a) }
   })
-  const alertCount = (id: string) => ALERTS.filter((a) => a.team === id).length
+  const alertCount = (id: string) => alerts.filter((a) => a.team === id).length
 
   return (
     <section className="orbit-wrap" aria-label="Teams">
@@ -184,15 +214,17 @@ function Orbit({ preview, onPreview }: { preview: TeamId | null; onPreview: (id:
 }
 
 function TeamPreview({ id }: { id: TeamId }) {
-  const team = teamById(id)
+  const live = useLiveTeams()
+  const team = live.teams.find((t) => t.id === id)!
   const Icon = ICONS[id]
-  const alerts = ALERTS.filter((a) => a.team === id)
+  const alerts = live.alerts.filter((a) => a.team === id)
   return (
     <>
       <div className="panel-head">
         <h2 id="side-h" className="preview-title">
           <Icon size={20} strokeWidth={1.75} aria-hidden /> {teamLabel(team)}
         </h2>
+        {team.live && <span className="live-tag">Meta · live</span>}
       </div>
       <p className={`team-status is-${team.status}`}>
         <span className={`dot is-${team.status}`} aria-hidden /> {STATUS_WORD[team.status]} · {team.headline}
@@ -215,7 +247,7 @@ function TeamPreview({ id }: { id: TeamId }) {
                 <span className={`dot is-${a.level}`} aria-hidden />
                 <span className="alert-text">
                   <span>{a.text}</span>
-                  <span className="muted">{a.ago} ago</span>
+                  <span className="muted">{a.ago}</span>
                 </span>
               </li>
             ))}
@@ -230,12 +262,13 @@ function TeamPreview({ id }: { id: TeamId }) {
 }
 
 function AttentionList() {
-  const sorted = [...ALERTS].sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1))
+  const { alerts } = useLiveTeams()
+  const sorted = [...alerts].sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1))
   return (
     <>
       <div className="panel-head">
         <h2 id="side-h">Needs attention</h2>
-        <span className="count">{ALERTS.length}</span>
+        <span className="count">{alerts.length}</span>
       </div>
       <ul className="alerts">
         {sorted.map((a) => (
@@ -245,7 +278,7 @@ function AttentionList() {
               <span className="alert-text">
                 <span>{a.text}</span>
                 <span className="muted">
-                  {teamLabel(teamById(a.team))} · {a.ago} ago
+                  {teamLabel(teamById(a.team))} · {a.ago}
                 </span>
               </span>
             </a>
@@ -345,7 +378,7 @@ export default function App() {
       <main className="view" key={key}>
         {route.page === 'home' && <HomePage />}
         {route.page === 'overview' && <OverviewPage />}
-        {route.page === 'team' && <TeamPage id={route.id} />}
+        {route.page === 'team' && (route.id === 'marketing' ? <MarketingPage /> : <TeamPage id={route.id} />)}
       </main>
     </div>
   )

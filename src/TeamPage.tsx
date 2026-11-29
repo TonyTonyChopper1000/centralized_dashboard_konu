@@ -1,11 +1,12 @@
 import { ArrowLeft } from 'lucide-react'
-import { ALERTS, DECISIONS, TEAMS, type TeamId } from './data'
-import { HourlyBars, ICONS, STATUS_WORD, SourceList, href, teamById, teamLabel } from './shared'
+import { DECISIONS, type TeamId } from './data'
+import { HourlyBars, ICONS, STATUS_WORD, SourceList, href, teamLabel, useLiveTeams } from './shared'
 
-function TeamSwitcher({ current }: { current: TeamId }) {
+export function TeamSwitcher({ current }: { current: TeamId }) {
+  const { teams } = useLiveTeams()
   return (
     <nav className="switcher" aria-label="Teams">
-      {TEAMS.map((t) => {
+      {teams.map((t) => {
         const Icon = ICONS[t.id]
         return (
           <a
@@ -47,9 +48,10 @@ function Trend({ label, months, values }: { label: string; months: string[]; val
 }
 
 export default function TeamPage({ id }: { id: TeamId }) {
-  const team = teamById(id)
+  const { teams, alerts: allAlerts } = useLiveTeams()
+  const team = teams.find((t) => t.id === id)!
   const Icon = ICONS[id]
-  const alerts = ALERTS.filter((a) => a.team === id)
+  const alerts = allAlerts.filter((a) => a.team === id)
   const decisions = DECISIONS.filter((d) => d.team === id)
 
   return (
@@ -129,7 +131,7 @@ export default function TeamPage({ id }: { id: TeamId }) {
                   <span className={`dot is-${a.level}`} aria-hidden />
                   <span className="alert-text">
                     <span>{a.text}</span>
-                    <span className="muted">{a.ago} ago</span>
+                    <span className="muted">{a.ago}</span>
                   </span>
                 </li>
               ))}
