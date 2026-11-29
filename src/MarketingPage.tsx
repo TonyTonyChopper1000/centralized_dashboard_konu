@@ -251,7 +251,7 @@ function Campaigns({ d }: { d: MetaOk }) {
 
 function Edits({ d, changed }: { d: MetaOk; changed: boolean }) {
   return (
-    <section className={`panel ${changed ? 'is-changed' : ''}`} aria-labelledby="edit-h">
+    <section className={`panel edits-panel ${changed ? 'is-changed' : ''}`} aria-labelledby="edit-h">
       <h2 id="edit-h" className="panel-title">
         Latest edits in Meta Ads
       </h2>
@@ -404,37 +404,37 @@ export default function MarketingPage() {
 
           <div className="mk-grid two">
             <Monthly d={d} />
-            <Projects d={d} />
+            <div className="stack">
+              <Projects d={d} />
+              <section className="panel" aria-labelledby="life-h">
+                <h2 id="life-h" className="panel-title">
+                  Since {d.lifetime.since ? shortDate(d.lifetime.since) + ' ' + d.lifetime.since.slice(0, 4) : 'the start'}
+                </h2>
+                <dl className="life">
+                  <div>
+                    <dt className="muted">Total spend</dt>
+                    <dd>{compactRupees(d.lifetime.spend)}</dd>
+                  </div>
+                  <div>
+                    <dt className="muted">People reached</dt>
+                    <dd>{count(d.lifetime.reach)}</dd>
+                  </div>
+                  <div>
+                    <dt className="muted">Times seen</dt>
+                    <dd>{count(d.lifetime.impressions)}</dd>
+                  </div>
+                  <div>
+                    <dt className="muted">Clicks</dt>
+                    <dd>{count(d.lifetime.clicks)}</dd>
+                  </div>
+                </dl>
+              </section>
+            </div>
           </div>
 
           <Campaigns d={d} />
 
-          <div className="mk-grid two">
-            <Edits d={d} changed={meta.changedKeys.includes('edits')} />
-            <section className="panel" aria-labelledby="life-h">
-              <h2 id="life-h" className="panel-title">
-                Since {d.lifetime.since ? shortDate(d.lifetime.since) + ' ' + d.lifetime.since.slice(0, 4) : 'the start'}
-              </h2>
-              <dl className="life">
-                <div>
-                  <dt className="muted">Total spend</dt>
-                  <dd>{compactRupees(d.lifetime.spend)}</dd>
-                </div>
-                <div>
-                  <dt className="muted">People reached</dt>
-                  <dd>{count(d.lifetime.reach)}</dd>
-                </div>
-                <div>
-                  <dt className="muted">Times seen</dt>
-                  <dd>{count(d.lifetime.impressions)}</dd>
-                </div>
-                <div>
-                  <dt className="muted">Clicks</dt>
-                  <dd>{count(d.lifetime.clicks)}</dd>
-                </div>
-              </dl>
-            </section>
-          </div>
+          <Edits d={d} changed={meta.changedKeys.includes('edits')} />
         </>
       )}
     </>

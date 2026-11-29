@@ -167,27 +167,28 @@ export const TEAMS: Team[] = [
     detail: { title: 'Sources', rows: [] }, // the live source list renders here
   },
   {
+    // GIS check of Nawabpet Mandal, 29 Nov 2026 (see src/gis.ts): a snapshot, not a live feed
     id: 'gis',
     name: 'GIS',
-    status: 'ok',
-    headline: 'Maps on track',
+    status: 'warn',
+    headline: 'Only 14% of parcels fully usable',
     metrics: [
-      { label: 'Valid coordinates', value: '94.6%', note: 'Target 95%' },
-      { label: 'Mapped properties', value: '1,12,480' },
-      { label: 'Missing location', value: '6,032', note: '−1,140 this week', status: 'ok' },
-      { label: 'Layers live', value: '7 of 9', note: 'Zoning pending licence' },
-      { label: 'Areas covered', value: '5', note: 'West Hyderabad' },
-      { label: 'Last map refresh', value: 'Today', note: '06:00 IST' },
+      { label: 'Fully usable parcels', value: '14.1%', note: '671 of 4,750', status: 'bad' },
+      { label: 'Complete boundary', value: '18.8%', note: '81% cut off in export', status: 'bad' },
+      { label: 'Survey number present', value: '89.3%', note: '507 blank', status: 'ok' },
+      { label: 'Villages covered', value: '18', note: 'All of Nawabpet Mandal', status: 'ok' },
+      { label: 'Parcels digitised', value: '4,750' },
+      { label: 'Numbering issues', value: '111', note: '12 duplicates · ~99 gaps', status: 'warn' },
     ],
-    trend: { label: 'Valid coordinates, %', months: MONTHS, values: [81, 85, 88, 91, 93, 94.6], unit: '%' },
+    trend: { label: 'Fully usable, %', months: MONTHS, values: [0, 0, 0, 0, 0, 14.1], unit: '%' },
     detail: {
-      title: 'Area coverage',
+      title: 'Most parcels by village',
       rows: [
-        { label: 'Kokapet', value: '92%', share: 0.92 },
-        { label: 'Financial District', value: '87%', share: 0.87 },
-        { label: 'Narsingi', value: '81%', share: 0.81 },
-        { label: 'Neopolis', value: '74%', share: 0.74 },
-        { label: 'Manchirevula', value: '58%', share: 0.58, status: 'warn' },
+        { label: 'Pulumamidi', value: '683', share: 1 },
+        { label: 'Chittiguda', value: '613', share: 0.9 },
+        { label: 'Yellakonda', value: '500', share: 0.73 },
+        { label: 'Aknapur', value: '337', share: 0.49 },
+        { label: 'Poolapalle', value: '306', share: 0.45 },
       ],
     },
   },
@@ -196,6 +197,9 @@ export const TEAMS: Team[] = [
 export type Alert = { id: string; team: TeamId; level: 'bad' | 'warn'; text: string; ago: string }
 
 export const ALERTS: Alert[] = [
+  { id: 'g1', team: 'gis', level: 'warn', text: '81% of parcel boundaries cut off in the export', ago: 'GIS check, 29 Nov' },
+  { id: 'g2', team: 'gis', level: 'warn', text: '507 parcels have no survey number', ago: 'GIS check, 29 Nov' },
+  { id: 'g3', team: 'gis', level: 'warn', text: '12 duplicate survey numbers (11 in Pulumamidi)', ago: 'GIS check, 29 Nov' },
   { id: 'a1', team: 'tech', level: 'bad', text: '2 urgent bugs block release v2.4', ago: '25 min ago' },
   { id: 'a2', team: 'marketing', level: 'warn', text: 'Lead cost ₹742, limit ₹650', ago: '1 h ago' },
   { id: 'a3', team: 'finance', level: 'warn', text: 'Collections 8% behind pace', ago: '3 h ago' },

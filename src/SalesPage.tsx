@@ -116,7 +116,13 @@ export default function SalesPage() {
               <p className="muted panel-sub">
                 {d.sales.pipeline.total} active leads · point at a stage to see the sheet’s own wording
               </p>
-              <StageBars stages={d.sales.pipeline.stages} raw={d.sales.pipeline.raw} total={d.sales.pipeline.total} />
+              <div className="pipe-split">
+                <StageBars stages={d.sales.pipeline.stages} raw={d.sales.pipeline.raw} total={d.sales.pipeline.total} />
+                <div>
+                  <h3 className="sub-h pipe-sub">What clients are asking for</h3>
+                  <RankBars items={d.sales.pipeline.byRequirement} />
+                </div>
+              </div>
             </section>
             <aside className="panel" aria-labelledby="s-alerts-h">
               <h2 id="s-alerts-h" className="panel-title">
@@ -156,13 +162,22 @@ export default function SalesPage() {
           </div>
 
           <div className="mk-grid two">
-            <section className="panel" aria-labelledby="own-h">
-              <h2 id="own-h" className="panel-title">
-                Who holds which leads
-              </h2>
-              <p className="muted panel-sub">Active leads per owner (POC), by stage</p>
-              <OwnerStack owners={d.sales.pipeline.byOwner} />
-            </section>
+            <div className="stack">
+              <section className="panel" aria-labelledby="own-h">
+                <h2 id="own-h" className="panel-title">
+                  Who holds which leads
+                </h2>
+                <p className="muted panel-sub">Active leads per owner (POC), by stage</p>
+                <OwnerStack owners={d.sales.pipeline.byOwner} />
+              </section>
+              <section className="panel" aria-labelledby="call-h">
+                <h2 id="call-h" className="panel-title">
+                  Interns’ calling
+                </h2>
+                <p className="muted panel-sub">{d.sales.calling.total} people called · point at a stage for the sheet’s wording</p>
+                <StageBars stages={d.sales.calling.stages} raw={d.sales.calling.raw} total={d.sales.calling.total} />
+              </section>
+            </div>
             <section className="panel" aria-labelledby="fu-h">
               <h2 id="fu-h" className="panel-title">
                 Follow-ups
@@ -237,23 +252,6 @@ export default function SalesPage() {
                   ))}
                 </ul>
               )}
-            </section>
-          </div>
-
-          <div className="mk-grid two">
-            <section className="panel" aria-labelledby="req-h">
-              <h2 id="req-h" className="panel-title">
-                What clients are asking for
-              </h2>
-              <p className="muted panel-sub">Requirement on active leads</p>
-              <RankBars items={d.sales.pipeline.byRequirement} />
-            </section>
-            <section className="panel" aria-labelledby="call-h">
-              <h2 id="call-h" className="panel-title">
-                Interns’ calling
-              </h2>
-              <p className="muted panel-sub">{d.sales.calling.total} people called · point at a stage for the sheet’s wording</p>
-              <StageBars stages={d.sales.calling.stages} raw={d.sales.calling.raw} total={d.sales.calling.total} />
             </section>
           </div>
 
