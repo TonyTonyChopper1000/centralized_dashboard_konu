@@ -417,7 +417,7 @@ const num = (v: unknown) =>
 function tally(
   values: string[],
   order: string[] = [],
-  empty = "Not set",
+  empty = "Not mentioned",
   top = 0,
 ): ZCount[] {
   const m = new Map<string, number>();
@@ -548,7 +548,7 @@ export async function zohoSummary(
     const tidy = (s: string) =>
       isNone(s) ? "" : s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
     const statusOrder = [
-      "Not set",
+      "Not mentioned",
       "New",
       "Cold",
       "Warm",
@@ -599,19 +599,19 @@ export async function zohoSummary(
       bySource: tally(
         leads.map((l) => text(l.Lead_Source)),
         [],
-        "Not set",
+        "Not mentioned",
         7,
       ),
       byCampaign: tally(
         leads.map((l) => text(l.campaign_name)).filter((s) => !isNone(s)),
         [],
-        "Not set",
+        "Not mentioned",
         6,
       ),
       byInterest: tally(
         interests.filter((s) => !isNone(s)),
         [],
-        "Not set",
+        "Not mentioned",
         6,
       ),
       byPlatform: tally(
@@ -693,7 +693,7 @@ export async function zohoSummary(
       lossReasons: tally(
         lostDeals.map((d) => text(d.Reason_For_Loss__s)),
         [],
-        "No reason given",
+        "Not mentioned",
       ),
       closingSoon: openDeals.filter((d) => {
         const t = closeT(d);
@@ -731,7 +731,7 @@ export async function zohoSummary(
         byResult: tally(
           calls.map((c) => text(c.Call_Result)),
           [],
-          "No result noted",
+          "Not mentioned",
           6,
         ),
         byType: tally(calls.map((c) => text(c.Call_Type))),

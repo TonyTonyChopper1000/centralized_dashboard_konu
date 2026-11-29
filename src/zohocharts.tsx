@@ -115,7 +115,7 @@ export function ZWeeks({
 /* ---------- lead temperature: one bar, coldest to hottest ---------- */
 
 const TEMP: Record<string, string> = {
-  "Not set": "#ece8e0",
+  "Not mentioned": "#ece8e0",
   New: "#c9def7",
   Cold: "#519ced",
   Warm: "#f47230",
@@ -134,7 +134,7 @@ export function ZTemperature({ items }: { items: ZCount[] }) {
         {items.map((s) => (
           <span
             key={s.label}
-            className={s.label === "Not set" ? "is-empty" : ""}
+            className={s.label === "Not mentioned" ? "is-empty" : ""}
             style={{
               flexGrow: s.count,
               background: TEMP[s.label] ?? "#d6d1c7",
@@ -147,10 +147,10 @@ export function ZTemperature({ items }: { items: ZCount[] }) {
         {items.map((s) => (
           <li key={s.label}>
             <i
-              className={s.label === "Not set" ? "is-empty" : ""}
+              className={s.label === "Not mentioned" ? "is-empty" : ""}
               style={{ background: TEMP[s.label] ?? "#d6d1c7" }}
             />
-            <span>{s.label === "Not set" ? "No status yet" : s.label}</span>
+            <span>{s.label}</span>
             <strong>{count(s.count)}</strong>
             <span className="muted">
               {Math.round((s.count / total) * 100)}%

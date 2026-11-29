@@ -63,6 +63,19 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   ]
   return { teams, alerts }
 }
+/* Every chart names the input it is read from */
+export function ChartSource({ from, detail }: { from: string; detail?: string }) {
+  return (
+    <p className="chart-src">
+      <span className="chart-src-k">Source</span>
+      <span>
+        {from}
+        {detail && <span className="muted"> · {detail}</span>}
+      </span>
+    </p>
+  )
+}
+
 export const teamLabel = (t: Team) => (t.group ? `${t.name} (${t.group})` : t.name)
 
 /* ---------- formatting ---------- */

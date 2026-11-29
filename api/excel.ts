@@ -399,8 +399,8 @@ export async function checkExcel(env: Env): Promise<ExcelCheck> {
 type Grid = { name: string; headers: string[]; rows: { v: unknown[]; t: string[] }[]; asOf: string | null }
 export type SourceRef = { key: string; name: string; url: string; lastModified: string | null; owner: string; tabs: string[] }
 export type Count = { label: string; count: number; stage?: Stage }
-export type Stage = 'New' | 'In discussion' | 'Site visit' | 'Negotiation' | 'On hold' | 'Closed' | 'Lost' | 'Not updated' | 'Other'
-export const STAGES: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not updated', 'Other']
+export type Stage = 'New' | 'In discussion' | 'Site visit' | 'Negotiation' | 'On hold' | 'Closed' | 'Lost' | 'Not mentioned' | 'Other'
+export const STAGES: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not mentioned', 'Other']
 
 export type SalesSummary = {
   pipeline: {
@@ -533,9 +533,9 @@ export function date(v: unknown, t = ''): string | null {
 // Free-text status → pipeline stage. "Lost" is checked first so "closed lost" never counts as a win.
 export function stageOf(label: string): Stage {
   const s = norm(label)
-  if (!s || s === '-' || s === 'na' || s === 'n/a' || s === 'not updated') return 'Not updated'
+  if (!s || s === '-' || s === 'na' || s === 'n/a' || s === 'not updated') return 'Not mentioned'
   // an amount typed into the status column is a data slip, not a status
-  if (money(undefined, label.replace(/[–-]\s*[\d.]+\s*(l|cr|k)?$/i, '')) !== null) return 'Not updated'
+  if (money(undefined, label.replace(/[–-]\s*[\d.]+\s*(l|cr|k)?$/i, '')) !== null) return 'Not mentioned'
   if (/not interested|not intrested|lost|reject|dead|drop|dnd|wrong|invalid|junk|fake|not reachable|unreachable|switch(ed)? off|no response|not responding|not answering|rnr|busy|cold|spam|duplicate|already (bought|purchased)|no prospect/.test(s)) return 'Lost'
   if (/\bhold\b|paused|on hold/.test(s)) return 'On hold'
   if (/closed|closure|won|booked|booking|registered|registration|deal done|token|sold|agreement/.test(s)) return 'Closed'
@@ -551,7 +551,7 @@ const truthy = (t: string) => /^(yes|y|done|completed|complete|true|raised|paid|
 function countBy(values: string[], withStage = true): Count[] {
   const map = new Map<string, Count>()
   for (const raw of values) {
-    const label = raw.trim() || 'Not updated'
+    const label = raw.trim() || 'Not mentioned'
     const key = norm(label)
     const c = map.get(key) ?? { label, count: 0, ...(withStage ? { stage: stageOf(raw) } : {}) }
     c.count++
@@ -616,7 +616,7 @@ function salesFrom(active: Grid[], campaignBooks: Grid[][], today: string): Sale
   const plRaw = countBy(plRows.map((r) => textAt(r, plCol!.status)))
   const owners = new Map<string, { owner: string; total: number; stages: Partial<Record<Stage, number>> }>()
   for (const r of plRows) {
-    const owner = titleCase(textAt(r, plCol!.poc) || 'Unassigned')
+    const owner = titleCase(textAt(r, plCol!.poc)) || 'Not mentioned'
     const o = owners.get(owner) ?? { owner, total: 0, stages: {} }
     const st = stageOf(textAt(r, plCol!.status))
     o.total++
@@ -642,7 +642,7 @@ function salesFrom(active: Grid[], campaignBooks: Grid[][], today: string): Sale
     if (!d && textAt(r, ldCol!.fu)) unreadDates.add(textAt(r, ldCol!.fu).slice(0, 40))
     const rev = money(valAt(r, ldCol!.rev), textAt(r, ldCol!.rev)) ?? 0
     if (open) expectedRevenue += rev
-    const who = titleCase(textAt(r, ldCol!.sp) || 'Unassigned')
+    const who = titleCase(textAt(r, ldCol!.sp)) || 'Not mentioned'
     const p = people.get(who) ?? { name: who, total: 0, overdue: 0, revenue: 0 }
     p.total++
     p.revenue += rev

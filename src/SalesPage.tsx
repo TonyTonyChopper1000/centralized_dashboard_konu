@@ -1,4 +1,5 @@
 import { ArrowLeft, RefreshCw, TrendingUp } from "lucide-react";
+import { ChartSource } from './shared'
 import { DECISIONS } from "./data";
 import { STATUS_WORD, href, useLiveTeams } from "./shared";
 import { TeamSwitcher } from "./TeamPage";
@@ -74,6 +75,7 @@ function ZohoSection() {
               the step before
             </p>
             <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} />
+            <ChartSource from="Zoho CRM" detail="Enquiries, Site Visits, Offers and Deals modules" />
           </section>
 
           <div className="mk-grid two">
@@ -91,6 +93,7 @@ function ZohoSection() {
                 enquiries={d.enquiries.weekly}
                 calls={d.activity.calls.weekly}
               />
+              <ChartSource from="Zoho CRM" detail="Enquiries (created time) and Calls (call start time)" />
             </section>
             <section className="panel" aria-labelledby="ztemp-h">
               <h3 id="ztemp-h" className="panel-title">
@@ -105,11 +108,7 @@ function ZohoSection() {
                 <div>
                   <h4 className="sub-h">Where they come from</h4>
                   <RankBars
-                    items={d.enquiries.bySource.map((s) =>
-                      s.label === "Not set"
-                        ? { ...s, label: "Not recorded" }
-                        : s,
-                    )}
+                    items={d.enquiries.bySource}
                   />
                 </div>
                 {d.enquiries.byPlatform.length > 0 && (
@@ -119,6 +118,7 @@ function ZohoSection() {
                   </div>
                 )}
               </div>
+              <ChartSource from="Zoho CRM" detail="Enquiries: Client Status, Lead Source and ad platform fields" />
             </section>
           </div>
 
@@ -155,6 +155,7 @@ function ZohoSection() {
                   <RankBars items={d.deals.lossReasons} />
                 </>
               )}
+              <ChartSource from="Zoho CRM" detail="Deals: Stage, Amount, Closing Date and Reason for Loss" />
             </section>
             <section className="panel" aria-labelledby="zact-h">
               <h3 id="zact-h" className="panel-title">
@@ -225,6 +226,7 @@ function ZohoSection() {
               </div>
               <h4 className="sub-h">Calls, by result</h4>
               <RankBars items={d.activity.calls.byResult} />
+              <ChartSource from="Zoho CRM" detail="Calls, Meetings, Tasks and Follow-Up Logs" />
             </section>
           </div>
         </>
@@ -436,6 +438,7 @@ export default function SalesPage() {
                     <RankBars items={d.sales.pipeline.byRequirement} />
                   </div>
                 </div>
+                <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: Pipeline status and Requirement" />
               </section>
               <aside className="panel" aria-labelledby="s-alerts-h">
                 <h3 id="s-alerts-h" className="panel-title">
@@ -485,6 +488,7 @@ export default function SalesPage() {
                     Active leads per owner (POC), by stage
                   </p>
                   <OwnerStack owners={d.sales.pipeline.byOwner} />
+                  <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: POC column" />
                 </section>
                 <section className="panel" aria-labelledby="call-h">
                   <h3 id="call-h" className="panel-title">
@@ -499,6 +503,7 @@ export default function SalesPage() {
                     raw={d.sales.calling.raw}
                     total={d.sales.calling.total}
                   />
+                  <ChartSource from="Active Leads Sheet" detail="“Calling Sheet Interns” tab" />
                 </section>
               </div>
               <section className="panel" aria-labelledby="fu-h">
@@ -547,6 +552,7 @@ export default function SalesPage() {
                     </tbody>
                   </table>
                 )}
+                <ChartSource from="Active Leads Sheet" detail="“Leads” tab: follow-up date, salesperson, closing revenue" />
               </section>
             </div>
 
@@ -571,6 +577,7 @@ export default function SalesPage() {
                     />
                   </>
                 )}
+                <ChartSource from="Leads of Both Campaign and Campaign leads sheets" detail="Meta lead-form tabs" />
               </section>
               <section className="panel" aria-labelledby="sv-h">
                 <h3 id="sv-h" className="panel-title">
@@ -605,6 +612,7 @@ export default function SalesPage() {
                     ))}
                   </ul>
                 )}
+                <ChartSource from="Active Leads Sheet" detail="“Inventory bussiness site visit” tab" />
               </section>
             </div>
 
