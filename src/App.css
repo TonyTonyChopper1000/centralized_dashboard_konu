@@ -1069,10 +1069,7 @@ a {
     color: var(--ink);
   }
   .node:hover {
-    transform: translateY(-2px);
-  }
-  .node:hover .node-disc {
-    box-shadow: 0 0 0 9px var(--c-soft), var(--shadow);
+    transform: translateY(-3px);
   }
   .core:hover .core-hint {
     color: var(--ink);
@@ -1342,6 +1339,8 @@ a {
     display: none;
   }
   .node:hover,
+  .node.is-preview,
+  .node.is-preview .node-disc svg,
   .board-row:hover .board-go,
   .tab:active,
   .seg-btn:active,
@@ -1378,14 +1377,47 @@ a {
 }
 
 .spoke.is-on {
-  stroke: var(--ink);
+  stroke: var(--line-strong);
   stroke-width: 0.35;
 }
 
+.spoke.is-on.is-ok {
+  stroke: var(--ok);
+}
+
+.spoke.is-on.is-warn {
+  stroke: var(--warn);
+}
+
+.spoke.is-on.is-bad {
+  stroke: var(--bad);
+}
+
+/* hover / preview: the disc fills with its own status tint, the halo widens and the disc lifts.
+   No colour flip to black: the team keeps its status colour, so the ring stays calm. */
 .node.is-preview .node-disc {
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 0 0 6px var(--c-soft), 0 10px 26px -10px rgb(23 25 28 / 0.45);
+  background: var(--c-soft);
+  color: var(--c);
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--c-soft) 70%, transparent),
+    0 14px 30px -14px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.node.is-preview {
+  transform: translateY(-3px);
+}
+
+.node-disc svg {
+  transition: transform 200ms var(--ease-out);
+}
+
+.node.is-preview .node-disc svg {
+  transform: scale(1.08);
+}
+
+.node.is-soon.is-preview .node-disc {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 /* quick crossfade only: this swaps many times as the pointer moves */
