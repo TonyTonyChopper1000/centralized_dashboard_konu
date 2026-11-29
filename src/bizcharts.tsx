@@ -10,12 +10,13 @@ export const STAGE_COLOR: Record<Stage, string> = {
   'In discussion': '#519ced',
   'Site visit': '#257de0',
   Negotiation: '#1b64be',
+  'On hold': '#cbb27a',
   Closed: '#0f4a96',
   Lost: '#b9b4aa',
   'Not updated': '#ece8e0',
   Other: '#d6d1c7',
 }
-export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'Closed', 'Lost', 'Not updated', 'Other']
+export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not updated', 'Other']
 
 /* ---------- pipeline by stage: bars with share, hover shows the sheet's own labels ---------- */
 
