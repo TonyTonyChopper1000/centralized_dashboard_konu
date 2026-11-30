@@ -24,6 +24,8 @@ const BASES: Record<Base, { label: string; url: string; attribution: string; sub
 const BRAND = '#f4004d'
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const radius = (n: number) => 5 + Math.sqrt(n) * 2.6
+// small tooltips that sit just above the mark instead of on top of it
+const tip = (r: number): L.TooltipOptions => ({ className: 'am-tip', direction: 'top', offset: [0, -r - 2], opacity: 1 })
 
 // which onboarded agents cover each place
 const COVERAGE = (() => {
@@ -94,7 +96,10 @@ export default function AgentMapPage({ area }: { area?: string }) {
         const p = PLACES[id]
         if (!p) continue
         L.circleMarker([p.lat, p.lng], { radius: 9 + names.length * 3, color: COVER_COLOR, weight: 1.5, fillColor: COVER_COLOR, fillOpacity: 0.1, dashArray: '3 3' })
-          .bindTooltip(`<strong>${esc(p.name)}</strong><br>Covered by ${names.length} onboarded agent${names.length > 1 ? 's' : ''}:<br>${names.map(esc).join('<br>')}`, { className: 'am-tip', direction: 'top' })
+          .bindTooltip(
+            `<strong>${esc(p.name)}</strong><span>${names.length} onboarded agent${names.length > 1 ? 's' : ''}: ${names.slice(0, 2).map(esc).join(', ')}${names.length > 2 ? ` +${names.length - 2} more` : ''}</span>`,
+            tip(9 + names.length * 3),
+          )
           .addTo(g.cover)
       }
 
@@ -111,10 +116,7 @@ export default function AgentMapPage({ area }: { area?: string }) {
           fillColor: areaColor(list.length),
           fillOpacity: 0.82,
         })
-          .bindTooltip(`<strong>${esc(a.name)}</strong> · ${list.length} lead${list.length > 1 ? 's' : ''}<br><span>${exact} with their own area, ${list.length - exact} by search area</span>`, {
-            className: 'am-tip',
-            direction: 'top',
-          })
+          .bindTooltip(`<strong>${esc(a.name)}</strong><span>${list.length} lead${list.length > 1 ? 's' : ''}${list.length - exact ? ` · ${list.length - exact} approx.` : ''}</span>`, tip(radius(list.length)))
           .on('click', () => pick(on ? null : a.id))
           .addTo(g.areas)
       }
@@ -123,7 +125,7 @@ export default function AgentMapPage({ area }: { area?: string }) {
       for (const l of leads) {
         if (!l.point) continue
         L.circleMarker(l.point, { radius: 5, color: '#fff', weight: 2, fillColor: GROUP_COLOR[l.group], fillOpacity: 1 })
-          .bindTooltip(`<strong>${esc(l.name)}</strong><br>${esc(l.type || GROUP_LABEL[l.group])}<br>Exact point from the plus code`, { className: 'am-tip', direction: 'top' })
+          .bindTooltip(`<strong>${esc(l.name)}</strong><span>${esc(l.type || GROUP_LABEL[l.group])}</span>`, tip(5))
           .addTo(g.points)
       }
   }, [show, byArea, leads, selected])
