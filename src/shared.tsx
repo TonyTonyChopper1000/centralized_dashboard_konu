@@ -90,11 +90,13 @@ export function formatInr(n: number) {
 
 /* ---------- hash router: #/  #/overview  #/team/sales ---------- */
 
-export type Route = { page: 'home' } | { page: 'overview' } | { page: 'team'; id: TeamId }
+export type Route = { page: 'home' } | { page: 'overview' } | { page: 'agents' } | { page: 'agentmap'; area?: string } | { page: 'team'; id: TeamId }
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/')
   if (parts[0] === 'overview') return { page: 'overview' }
+  if (parts[0] === 'agents' && parts[1] === 'map') return { page: 'agentmap', area: parts[2] ? decodeURIComponent(parts[2]) : undefined }
+  if (parts[0] === 'agents') return { page: 'agents' }
   if (parts[0] === 'team' && TEAMS.some((t) => t.id === parts[1])) return { page: 'team', id: parts[1] as TeamId }
   return { page: 'home' }
 }
@@ -112,6 +114,8 @@ export function useRoute(): Route {
 export const href = {
   home: '#/',
   overview: '#/overview',
+  agents: '#/agents',
+  agentMap: (area?: string) => (area ? `#/agents/map/${encodeURIComponent(area)}` : '#/agents/map'),
   team: (id: TeamId) => `#/team/${id}`,
 }
 

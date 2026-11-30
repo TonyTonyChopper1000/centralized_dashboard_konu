@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import type { TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
@@ -15,6 +15,9 @@ import { INV } from './datainv'
 import { useBusiness } from './business'
 import { useZoho } from './zoho'
 import './App.css'
+
+const AgentsPage = lazy(() => import('./AgentsPage'))
+const AgentMapPage = lazy(() => import('./AgentMapPage'))
 
 /* ---------- header ---------- */
 
@@ -42,6 +45,12 @@ function Header({ page }: { page: string }) {
         </a>
         <a className="tab" href={href.overview} aria-current={page === 'overview' ? 'page' : undefined}>
           Overview
+        </a>
+        <a className="tab" href={href.agents} aria-current={page === 'agents' ? 'page' : undefined}>
+          Agents
+        </a>
+        <a className="tab" href={href.agentMap()} aria-current={page === 'agentmap' ? 'page' : undefined}>
+          Agent map
         </a>
       </nav>
 
@@ -456,6 +465,9 @@ export default function App() {
       <main className="view" key={key}>
         {route.page === 'home' && <HomePage />}
         {route.page === 'overview' && <OverviewPage />}
+        {(route.page === 'agents' || route.page === 'agentmap') && (
+          <Suspense fallback={<p className="muted page-loading">Loading…</p>}>{route.page === 'agents' ? <AgentsPage /> : <AgentMapPage area={route.area} />}</Suspense>
+        )}
         {route.page === 'team' &&
           (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : route.id === 'data' ? <DataPage /> : <TeamPage id={route.id} />)}
       </main>
