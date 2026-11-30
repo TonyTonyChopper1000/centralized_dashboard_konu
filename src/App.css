@@ -6187,3 +6187,15 @@ a {
 .ztemp + .tnote {
   margin-top: 16px;
 }
+
+.am-base {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.am-base .am-legend-h {
+  margin: 0;
+}

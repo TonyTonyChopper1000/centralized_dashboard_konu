@@ -79,4 +79,4 @@ Two header tabs built from the "Hyd Agents & Developers" Google Sheet (read 30 N
 
 `src/agents.ts` holds the data: 849 leads after removing repeats from 1,232 rows in the 12 area tabs.
 Phone numbers are left out because this repo is public; they stay in the sheet. Area centres are approximate.
-Map tiles come from CARTO (OpenStreetMap data).
+Map tiles: OpenStreetMap standard tiles by default ("Streets"), or the lighter CARTO style ("Light").

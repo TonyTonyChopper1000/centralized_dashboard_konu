@@ -9,8 +9,18 @@ import { GROUP_COLOR, GROUP_LABEL, STATUS_LABEL, STATUS_TONE, SUM, areaName } fr
 
 type Kind = 'agents' | 'all'
 const HYD: L.LatLngTuple = [17.42, 78.45]
-const TILES = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-const ATTRIB = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+const OSM_ATTRIB = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+type Base = 'osm' | 'light'
+const BASES: Record<Base, { label: string; url: string; attribution: string; subdomains?: string; maxZoom: number }> = {
+  osm: { label: 'Streets', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_ATTRIB, maxZoom: 19 },
+  light: {
+    label: 'Light',
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution: `${OSM_ATTRIB} &copy; <a href="https://carto.com/attributions">CARTO</a>`,
+    subdomains: 'abcd',
+    maxZoom: 19,
+  },
+}
 const INK = '#17191c'
 const BRAND = '#f4004d'
 const OK = '#1d7f52'
@@ -29,6 +39,8 @@ export default function AgentMapPage({ area }: { area?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const layers = useRef<{ areas: L.LayerGroup; points: L.LayerGroup; cover: L.LayerGroup } | null>(null)
+  const tiles = useRef<L.TileLayer | null>(null)
+  const [base, setBase] = useState<Base>('osm')
   const [kind, setKind] = useState<Kind>('agents')
   const [show, setShow] = useState({ areas: true, points: true, cover: true })
   const selected = area && AREAS.some((a) => a.id === area) ? area : null
@@ -48,7 +60,6 @@ export default function AgentMapPage({ area }: { area?: string }) {
   useEffect(() => {
     if (!box.current || map.current) return
     const m = L.map(box.current, { center: HYD, zoom: 11, minZoom: 8, maxZoom: 17, preferCanvas: true, zoomControl: true, attributionControl: true })
-    L.tileLayer(TILES, { attribution: ATTRIB, subdomains: 'abcd', maxZoom: 19 }).addTo(m)
     const cover = L.layerGroup().addTo(m)
     const areas = L.layerGroup().addTo(m)
     const points = L.layerGroup().addTo(m)
@@ -57,9 +68,20 @@ export default function AgentMapPage({ area }: { area?: string }) {
     return () => {
       m.remove()
       map.current = null
+      tiles.current = null
       layers.current = null
     }
   }, [])
+
+  // the street map underneath: OpenStreetMap by default, or the lighter CARTO style
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    tiles.current?.remove()
+    const b = BASES[base]
+    tiles.current = L.tileLayer(b.url, { attribution: b.attribution, maxZoom: b.maxZoom, ...(b.subdomains ? { subdomains: b.subdomains } : {}) }).addTo(m)
+    tiles.current.bringToBack()
+  }, [base])
 
   // draw the layers
   useEffect(() => {
@@ -164,6 +186,16 @@ export default function AgentMapPage({ area }: { area?: string }) {
               </label>
             ))}
           </fieldset>
+          <div className="am-base">
+            <span className="sub-h am-legend-h">Map style</span>
+            <div className="seg seg-sm" role="radiogroup" aria-label="Map style">
+              {(Object.keys(BASES) as Base[]).map((k) => (
+                <button key={k} role="radio" aria-checked={base === k} className="seg-btn" onClick={() => setBase(k)}>
+                  {BASES[k].label}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="muted fine am-note">Bubble size is the number of leads. Area centres are approximate; dots are exact.</p>
 
           {selected ? (
