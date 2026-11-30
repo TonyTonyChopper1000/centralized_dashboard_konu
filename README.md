@@ -67,3 +67,16 @@ code), and optionally `ZOHO_ACCOUNTS_URL` (default `https://accounts.zoho.in`) a
 the statewide TGRAC parcels (3,823,192 in 10,852 villages, by district), the GHMC town survey (147,217, by mandal) and
 the ORR cadastral layer (63,683, by district), each split into mapped with a number, mapped without one, and left out.
 To refresh, recount from `konu_gis/public/data/index.json`, `ghmc/index.json` and the Parquet files and update `src/gis.ts`.
+
+## Agents and Agent map (snapshot)
+
+Two header tabs built from the "Hyd Agents & Developers" Google Sheet (read 30 Nov 2026):
+
+- **Agents** (`#/agents`, `src/AgentsPage.tsx`): lead counts, lead-to-partner funnel, kind of business, top areas,
+  the onboarding list with status read from the call notes, and a searchable list of every lead.
+- **Agent map** (`#/agents/map`, `src/AgentMapPage.tsx`): Leaflet map of Hyderabad with leads by area (bubbles),
+  exact points (from plus codes in addresses) and where the onboarded agents work. `#/agents/map/<area>` opens an area.
+
+`src/agents.ts` holds the data: 849 leads after removing repeats from 1,232 rows in the 12 area tabs.
+Phone numbers are left out because this repo is public; they stay in the sheet. Area centres are approximate.
+Map tiles: OpenStreetMap standard tiles by default ("Streets"), or the lighter CARTO style ("Light").
