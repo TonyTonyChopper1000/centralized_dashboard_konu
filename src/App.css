@@ -5994,20 +5994,72 @@ a {
 }
 
 .am-sw-area {
-  background: rgb(23 25 28 / 0.62);
+  background: #6a4ce2;
   box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--line-strong);
 }
 
 .am-sw-point {
-  width: 9px;
-  height: 9px;
-  margin: 0 2.5px;
-  background: var(--ink);
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
+  background: #257de0;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line-strong);
 }
 
 .am-sw-cover {
-  background: rgb(29 127 82 / 0.12);
-  border: 1.5px dashed var(--ok);
+  background: rgb(0 138 23 / 0.1);
+  border: 1.5px dashed #008a17;
+}
+
+.am-key {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.am-key-h {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.am-key-h + .am-key-row {
+  margin-top: 6px;
+}
+
+.am-key-row + .am-key-h {
+  margin-top: 10px;
+}
+
+.am-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.8125rem;
+}
+
+.am-key-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.am-key-bubble,
+.am-key-dot {
+  display: inline-block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.am-key-bubble {
+  width: 12px;
+  height: 12px;
+}
+
+.am-key-dot {
+  width: 9px;
+  height: 9px;
 }
 
 .am-note {
@@ -6062,11 +6114,10 @@ a {
 
 .am-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   margin-top: 6px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line-strong);
 }
 
 .am-li-text {
@@ -6198,4 +6249,9 @@ a {
 
 .am-base .am-legend-h {
   margin: 0;
+}
+
+/* areas use the map's violet, so the list and the bubbles read as one */
+.ag-area .rb-t span {
+  background: #6a4ce2;
 }

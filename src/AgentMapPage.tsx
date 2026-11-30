@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
 import { AGENTS_AS_OF, AGENTS_SOURCE, AREAS, LEADS, ONBOARDED, PLACES, type Group, type Lead } from './agents'
-import { GROUP_COLOR, GROUP_LABEL, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
+import { AREA_STEPS, COVER_COLOR, GROUP_COLOR, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaColor, areaName } from './agentview'
 
 type Kind = 'agents' | 'all'
 const HYD: L.LatLngTuple = [17.42, 78.45]
@@ -21,9 +21,7 @@ const BASES: Record<Base, { label: string; url: string; attribution: string; sub
     maxZoom: 19,
   },
 }
-const INK = '#17191c'
 const BRAND = '#f4004d'
-const OK = '#1d7f52'
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const radius = (n: number) => 5 + Math.sqrt(n) * 2.6
 
@@ -95,7 +93,7 @@ export default function AgentMapPage({ area }: { area?: string }) {
       for (const [id, names] of COVERAGE) {
         const p = PLACES[id]
         if (!p) continue
-        L.circleMarker([p.lat, p.lng], { radius: 9 + names.length * 3, color: OK, weight: 1.5, fillColor: OK, fillOpacity: 0.12, dashArray: '3 3' })
+        L.circleMarker([p.lat, p.lng], { radius: 9 + names.length * 3, color: COVER_COLOR, weight: 1.5, fillColor: COVER_COLOR, fillOpacity: 0.1, dashArray: '3 3' })
           .bindTooltip(`<strong>${esc(p.name)}</strong><br>Covered by ${names.length} onboarded agent${names.length > 1 ? 's' : ''}:<br>${names.map(esc).join('<br>')}`, { className: 'am-tip', direction: 'top' })
           .addTo(g.cover)
       }
@@ -109,9 +107,9 @@ export default function AgentMapPage({ area }: { area?: string }) {
         L.circleMarker([a.lat, a.lng], {
           radius: radius(list.length),
           color: on ? BRAND : '#fff',
-          weight: on ? 3 : 1.5,
-          fillColor: INK,
-          fillOpacity: on ? 0.85 : 0.62,
+          weight: on ? 3 : 2,
+          fillColor: areaColor(list.length),
+          fillOpacity: 0.82,
         })
           .bindTooltip(`<strong>${esc(a.name)}</strong> · ${list.length} lead${list.length > 1 ? 's' : ''}<br><span>${exact} with their own area, ${list.length - exact} by search area</span>`, {
             className: 'am-tip',
@@ -124,7 +122,7 @@ export default function AgentMapPage({ area }: { area?: string }) {
     if (show.points)
       for (const l of leads) {
         if (!l.point) continue
-        L.circleMarker(l.point, { radius: 4.5, color: '#fff', weight: 1, fillColor: GROUP_COLOR[l.group] === '#e3dfd6' ? '#8a8f96' : GROUP_COLOR[l.group], fillOpacity: 1 })
+        L.circleMarker(l.point, { radius: 5, color: '#fff', weight: 2, fillColor: GROUP_COLOR[l.group], fillOpacity: 1 })
           .bindTooltip(`<strong>${esc(l.name)}</strong><br>${esc(l.type || GROUP_LABEL[l.group])}<br>Exact point from the plus code`, { className: 'am-tip', direction: 'top' })
           .addTo(g.points)
       }
@@ -196,7 +194,25 @@ export default function AgentMapPage({ area }: { area?: string }) {
               ))}
             </div>
           </div>
-          <p className="muted fine am-note">Bubble size is the number of leads. Area centres are approximate; dots are exact.</p>
+          <div className="am-key">
+            <p className="am-key-h">Leads in an area</p>
+            <ul className="am-key-row">
+              {[...AREA_STEPS].reverse().map((s) => (
+                <li key={s.label}>
+                  <i className="am-key-bubble" style={{ background: s.color }} /> {s.label}
+                </li>
+              ))}
+            </ul>
+            <p className="am-key-h">Exact points, by kind</p>
+            <ul className="am-key-row">
+              {KIND_KEYS.filter((k) => kind === 'all' || k.groups.includes('agent')).map((k) => (
+                <li key={k.label}>
+                  <i className="am-key-dot" style={{ background: k.color }} /> {k.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="muted fine am-note">Bigger and darker bubbles hold more leads. Area centres are approximate; dots are exact.</p>
 
           {selected ? (
             <div className="am-detail" key={selected}>
