@@ -5934,20 +5934,35 @@ a {
 
 .leaflet-tooltip.am-tip {
   font-family: inherit;
-  font-size: 0.8125rem;
-  line-height: 1.4;
+  font-size: 0.75rem;
+  line-height: 1.35;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
-  box-shadow: 0 6px 20px -8px rgb(23 25 28 / 0.25);
-  max-width: 280px;
+  border-radius: 8px;
+  padding: 5px 8px;
+  box-shadow: 0 4px 12px -6px rgb(23 25 28 / 0.3);
+  width: max-content;
+  max-width: 200px;
   white-space: normal;
+  pointer-events: none;
+}
+
+.leaflet-tooltip.am-tip strong {
+  display: block;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .leaflet-tooltip.am-tip span {
+  display: block;
   color: var(--muted);
+}
+
+.leaflet-tooltip-top.am-tip::before {
+  border-top-color: var(--line);
 }
 
 .am-side {
@@ -5994,20 +6009,72 @@ a {
 }
 
 .am-sw-area {
-  background: rgb(23 25 28 / 0.62);
+  background: #6a4ce2;
   box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--line-strong);
 }
 
 .am-sw-point {
-  width: 9px;
-  height: 9px;
-  margin: 0 2.5px;
-  background: var(--ink);
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
+  background: #257de0;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line-strong);
 }
 
 .am-sw-cover {
-  background: rgb(29 127 82 / 0.12);
-  border: 1.5px dashed var(--ok);
+  background: rgb(0 138 23 / 0.1);
+  border: 1.5px dashed #008a17;
+}
+
+.am-key {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.am-key-h {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.am-key-h + .am-key-row {
+  margin-top: 6px;
+}
+
+.am-key-row + .am-key-h {
+  margin-top: 10px;
+}
+
+.am-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.8125rem;
+}
+
+.am-key-row li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.am-key-bubble,
+.am-key-dot {
+  display: inline-block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+.am-key-bubble {
+  width: 12px;
+  height: 12px;
+}
+
+.am-key-dot {
+  width: 9px;
+  height: 9px;
 }
 
 .am-note {
@@ -6062,11 +6129,10 @@ a {
 
 .am-dot {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   margin-top: 6px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line-strong);
 }
 
 .am-li-text {
@@ -6198,4 +6264,9 @@ a {
 
 .am-base .am-legend-h {
   margin: 0;
+}
+
+/* areas use the map's violet, so the list and the bubbles read as one */
+.ag-area .rb-t span {
+  background: #6a4ce2;
 }

@@ -5,7 +5,7 @@ import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
 import { ZPipeline } from './zohocharts'
 import { AGENTS_AS_OF, AGENTS_SHEET_URL, AGENTS_SOURCE, AREAS, FORM, LEADS, ONBOARDED, RAW_ROWS, type Group, type LeadStatus } from './agents'
-import { BY_AREA, BY_GROUP, GROUP_COLOR, GROUP_LABEL, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
+import { BY_AREA, BY_GROUP, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
 
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0)
 const Src = ({ detail }: { detail?: string }) => <ChartSource from={AGENTS_SOURCE} detail={detail ?? `read ${shortDate(AGENTS_AS_OF)}`} />
@@ -16,19 +16,19 @@ const PAGE = 40
 /* ---------- kind of business, one bar ---------- */
 
 function Kinds() {
-  const items = GROUPS.map((g) => ({ g, n: BY_GROUP.get(g) ?? 0 })).filter((i) => i.n)
+  const items = KIND_KEYS.map((k) => ({ ...k, n: k.groups.reduce((t, g) => t + (BY_GROUP.get(g) ?? 0), 0) })).filter((i) => i.n)
   return (
     <div className="ztemp">
-      <div className="ztemp-bar tsplit" role="img" aria-label={items.map((i) => `${GROUP_LABEL[i.g]} ${i.n}`).join(', ')}>
+      <div className="ztemp-bar tsplit" role="img" aria-label={items.map((i) => `${i.label} ${i.n}`).join(', ')}>
         {items.map((i) => (
-          <span key={i.g} style={{ flexGrow: i.n, background: GROUP_COLOR[i.g] }} title={`${GROUP_LABEL[i.g]}: ${i.n}`} />
+          <span key={i.label} style={{ flexGrow: i.n, background: i.color }} title={`${i.label}: ${i.n}`} />
         ))}
       </div>
       <ul className="ztemp-keys">
         {items.map((i) => (
-          <li key={i.g}>
-            <i style={{ background: GROUP_COLOR[i.g] }} />
-            <span>{GROUP_LABEL[i.g]}</span>
+          <li key={i.label}>
+            <i style={{ background: i.color }} />
+            <span>{i.label}</span>
             <strong>{count(i.n)}</strong>
             <span className="muted">{pct(i.n, SUM.leads)}%</span>
           </li>
@@ -288,7 +288,7 @@ export default function AgentsPage() {
           </p>
           <Src />
         </section>
-        <section className="panel" aria-labelledby="ag-area-h">
+        <section className="panel ag-area" aria-labelledby="ag-area-h">
           <div className="panel-head ag-panel-head">
             <div>
               <h2 id="ag-area-h" className="panel-title">

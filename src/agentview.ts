@@ -10,14 +10,34 @@ export const GROUP_LABEL: Record<Group, string> = {
   other: 'Other',
 }
 
+// Categorical, fixed order (validated: the three hues pass every all-pairs check, so they work on the map too).
+// Offices, untyped and other fold into one neutral grey: a 4th hue would clash with orange.
 export const GROUP_COLOR: Record<Group, string> = {
-  agent: '#17191c',
-  developer: '#4f6d8f',
-  project: '#b8a98c',
-  workspace: '#cfc9bd',
-  untyped: '#e3dfd6',
-  other: '#e3dfd6',
+  agent: '#257de0',
+  developer: '#f47230',
+  project: '#00b894',
+  workspace: '#9aa0a6',
+  untyped: '#9aa0a6',
+  other: '#9aa0a6',
 }
+
+/* the kinds as shown in legends: three hues plus one grey "rest" */
+export const KIND_KEYS: { label: string; color: string; groups: Group[] }[] = [
+  { label: 'Agents and brokers', color: GROUP_COLOR.agent, groups: ['agent'] },
+  { label: 'Developers and builders', color: GROUP_COLOR.developer, groups: ['developer'] },
+  { label: 'Projects and buildings', color: GROUP_COLOR.project, groups: ['project'] },
+  { label: 'Offices, untyped, other', color: GROUP_COLOR.other, groups: ['workspace', 'untyped', 'other'] },
+]
+
+// Leads per area on the map: one hue (violet), light to dark as the count grows
+export const AREA_STEPS: { min: number; color: string; label: string }[] = [
+  { min: 50, color: '#45289f', label: '50+' },
+  { min: 20, color: '#6a4ce2', label: '20–49' },
+  { min: 8, color: '#9c88ee', label: '8–19' },
+  { min: 0, color: '#c7bdf5', label: '1–7' },
+]
+export const areaColor = (n: number) => AREA_STEPS.find((s) => n >= s.min)!.color
+export const COVER_COLOR = '#008a17'
 
 export const STATUS_LABEL: Record<LeadStatus, string> = {
   new: 'No status',
