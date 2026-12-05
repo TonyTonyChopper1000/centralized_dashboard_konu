@@ -261,43 +261,78 @@ type Deal = {
   payment: string
 }
 
+function StepMark({ done, label }: { done: boolean; label: string }) {
+  return done ? (
+    <span className="dstep is-done" title={`${label}: done`}>
+      <Check size={13} strokeWidth={3} aria-hidden />
+      <span className="sr-only">done</span>
+    </span>
+  ) : (
+    <span className="dstep" title={`${label}: not yet`}>
+      <span aria-hidden>–</span>
+      <span className="sr-only">not yet</span>
+    </span>
+  )
+}
+
+// one row per closed deal: value, commission, and the three steps to cash as ticks
 export function DealLadder({ items, today }: { items: Deal[]; today: string }) {
   return (
-    <ul className="ladder">
-      {items.map((d) => {
-        const steps = [
-          { k: 'Token', done: (d.token ?? 0) > 0 },
-          { k: 'Invoice', done: d.invoiced },
-          { k: 'Paid', done: d.paid },
-        ]
-        const late = !d.paid && d.expectedBy && d.expectedBy < today
-        return (
-          <li key={d.label} className="lrow">
-            <div className="lhead">
-              <span className="lname" title={d.label}>
-                {d.label}
-              </span>
-              <span className="lvalue">{d.dealValue !== null ? compactRupees(d.dealValue) : <Nil />}</span>
-              <span className="muted lcomm">commission {d.commission !== null ? compactRupees(d.commission) : <Nil />}</span>
-            </div>
-            <ol className="lsteps">
-              {steps.map((s, i) => (
-                <li key={s.k} className={`lstep ${s.done ? 'is-done' : ''}`}>
-                  <span className="ldot">{s.done ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}</span>
-                  <span>{s.k}</span>
-                  <span className="sr-only">{s.done ? 'done' : 'not yet'}</span>
-                </li>
-              ))}
-            </ol>
-            <p className={`lexp ${late ? 'is-bad' : 'muted'}`}>
-              {late && <StatusIcon level="bad" size={14} />}
-              {d.paid ? 'Payment received' : d.expectedBy ? `${late ? 'Overdue · expected' : 'Expected by'} ${shortDate(d.expectedBy)}` : d.payment || 'Date not mentioned'}
-              {d.token ? ` · token ${rupees(d.token)}` : ''}
-            </p>
-          </li>
-        )
-      })}
-    </ul>
+    <div className="table-wrap">
+      <table className="table dtable">
+        <thead>
+          <tr>
+            <th scope="col">Deal</th>
+            <th scope="col" className="num">
+              Value
+            </th>
+            <th scope="col" className="num">
+              Commission
+            </th>
+            <th scope="col" className="ctr">
+              Token
+            </th>
+            <th scope="col" className="ctr">
+              Invoice
+            </th>
+            <th scope="col" className="ctr">
+              Paid
+            </th>
+            <th scope="col">Payment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((d) => {
+            const late = !d.paid && d.expectedBy && d.expectedBy < today
+            return (
+              <tr key={d.label} className={d.paid ? 'is-paid' : late ? 'is-late' : undefined}>
+                <th scope="row" className="dname" title={d.label}>
+                  {d.label}
+                </th>
+                <td className="num dvalue" data-l="Value">{d.dealValue !== null ? compactRupees(d.dealValue) : <Nil />}</td>
+                <td className="num" data-l="Commission">{d.commission !== null ? compactRupees(d.commission) : <Nil />}</td>
+                <td className="ctr" data-l="Token">
+                  <StepMark done={(d.token ?? 0) > 0} label="Token" />
+                </td>
+                <td className="ctr" data-l="Invoice">
+                  <StepMark done={d.invoiced} label="Invoice" />
+                </td>
+                <td className="ctr" data-l="Paid">
+                  <StepMark done={d.paid} label="Paid" />
+                </td>
+                <td className={`dpay ${late ? 'is-bad' : ''}`}>
+                  {late && <StatusIcon level="bad" size={14} />}
+                  <span>
+                    {d.paid ? 'Received' : d.expectedBy ? `${late ? 'Overdue · expected' : 'Expected by'} ${shortDate(d.expectedBy)}` : d.payment || 'Date not mentioned'}
+                    {d.token ? <span className="muted"> · token {rupees(d.token)}</span> : null}
+                  </span>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

@@ -1,4 +1,4 @@
-import { FileSpreadsheet, RefreshCw } from 'lucide-react'
+import { FolderOpen, RefreshCw } from 'lucide-react'
 import TeamFiles from './TeamFiles'
 import { refreshFiles, useFiles } from './files'
 import { LivePill, PageHeader } from './ui'
@@ -8,8 +8,8 @@ export default function FilesPage() {
   return (
     <>
       <PageHeader
-        icon={FileSpreadsheet}
-        title="Team files"
+        icon={FolderOpen}
+        title="All files"
         reason={`${s.data ? `${s.data.total} Excel sheets` : 'Excel sheets'} from SharePoint and OneDrive. They open with your own Microsoft sign-in.`}
         fresh={<LivePill checkedAt={s.checkedAt} error={s.error} loading={s.loading} />}
         actions={

@@ -93,6 +93,10 @@ export default function FinancePage() {
         <>
           <Figures d={d} metaSpent={metaSpent} changed={b.changedKeys.map((k) => (k === 'deals' ? 'deals' : k))} />
 
+          <section className="panel alerts-wide">
+            <AlertList alerts={mine} headingId="f-alerts-h" checked={b.checkedAt ? ago(b.checkedAt) : undefined} />
+          </section>
+
           <div className="mk-grid">
             <section className="panel" aria-labelledby="deal-h">
               <h2 id="deal-h" className="panel-title">
@@ -102,64 +106,59 @@ export default function FinancePage() {
               {d.finance.closures.items.length ? <DealLadder items={d.finance.closures.items} today={today} /> : <p className="muted">No closures in the sheet yet.</p>}
               <ChartSource from="Active Leads Sheet" detail="“Closure Leads” tab: token, invoice and payment" />
             </section>
-            <div className="stack">
-              <aside className="panel">
-                <AlertList alerts={mine} headingId="f-alerts-h" checked={b.checkedAt ? ago(b.checkedAt) : undefined} />
-              </aside>
-              <section className="panel" aria-labelledby="bud-h">
-                <h2 id="bud-h" className="panel-title">
-                  Ad budget vs actual, this month
-                </h2>
-                <p className="muted panel-sub">
-                  Pale bar: planned in “{d.finance.adPlan.title}”. Solid bar: spent on Meta so far{meta.data ? '' : ' (loading)'}.
-                </p>
-                {d.finance.adPlan.projects.length ? (
-                  <BudgetBullets
-                    rows={d.finance.adPlan.projects.map((p) => ({ project: p.project, plan: p.monthly, actual: spentBy ? Math.round(spentBy[p.project] ?? 0) : null }))}
-                  />
-                ) : (
-                  <p className="muted">No ad budget sheet found.</p>
-                )}
-                <p className="muted fine">
-                  Planned {compactRupees(d.finance.adPlan.monthly)} + GST = {compactRupees(d.finance.adPlan.total)} payable.
-                </p>
-                <ChartSource from="Konu_Meta_Ads_Budget sheet and Meta Ads" detail="plan from the Summary tab, spend from Ads Manager" />
-              </section>
-              <section className="panel" aria-labelledby="pipe-rev-h">
-                <h2 id="pipe-rev-h" className="panel-title">
-                  Revenue still in the pipeline
-                </h2>
-                <p className="muted panel-sub">“Closing revenue” on open leads, by stage · {compactRupees(d.finance.pipelineRevenue.total)} in total</p>
-                <ul className="revstages">
-                  {d.finance.pipelineRevenue.byStage.map((s) => {
-                    const peak = Math.max(1, ...d.finance.pipelineRevenue.byStage.map((x) => x.amount))
-                    return (
-                      <li key={s.stage}>
-                        <span className="rb-l">{s.stage}</span>
-                        <span className="rb-t" aria-hidden>
-                          <span style={{ width: `${(s.amount / peak) * 100}%`, background: STAGE_COLOR[s.stage] }} />
-                        </span>
-                        <span className="rb-v">
-                          {compactRupees(s.amount)} <span className="muted">· {s.count}</span>
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {d.finance.revenuePlan.byMonth.length > 0 && (
-                  <>
-                    <h3 className="sub-h">
-                      Revenue plan by expected month
-                      {d.finance.revenuePlan.lastModified && <span className="muted stale"> · last updated {shortDate(d.finance.revenuePlan.lastModified)}</span>}
-                    </h3>
-                    <MiniBars items={d.finance.revenuePlan.byMonth.map((m) => ({ label: monthLabel(m.month), value: m.amount }))} format={compactRupees} />
-                  </>
-                )}
-                <ChartSource from="Active Leads Sheet and KONU BUDGET" detail="“Leads” tab: Closing revenue; month plan from “Master Data”" />
-              </section>
-            </div>
+            <section className="panel" aria-labelledby="pipe-rev-h">
+              <h2 id="pipe-rev-h" className="panel-title">
+                Revenue still in the pipeline
+              </h2>
+              <p className="muted panel-sub">“Closing revenue” on open leads, by stage · {compactRupees(d.finance.pipelineRevenue.total)} in total</p>
+              <ul className="revstages">
+                {d.finance.pipelineRevenue.byStage.map((s) => {
+                  const peak = Math.max(1, ...d.finance.pipelineRevenue.byStage.map((x) => x.amount))
+                  return (
+                    <li key={s.stage}>
+                      <span className="rb-l">{s.stage}</span>
+                      <span className="rb-t" aria-hidden>
+                        <span style={{ width: `${(s.amount / peak) * 100}%`, background: STAGE_COLOR[s.stage] }} />
+                      </span>
+                      <span className="rb-v">
+                        {compactRupees(s.amount)} <span className="muted">· {s.count}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+              {d.finance.revenuePlan.byMonth.length > 0 && (
+                <>
+                  <h3 className="sub-h">
+                    Revenue plan by expected month
+                    {d.finance.revenuePlan.lastModified && <span className="muted stale"> · last updated {shortDate(d.finance.revenuePlan.lastModified)}</span>}
+                  </h3>
+                  <MiniBars items={d.finance.revenuePlan.byMonth.map((m) => ({ label: monthLabel(m.month), value: m.amount }))} format={compactRupees} />
+                </>
+              )}
+              <ChartSource from="Active Leads Sheet and KONU BUDGET" detail="“Leads” tab: Closing revenue; month plan from “Master Data”" />
+            </section>
           </div>
 
+            <section className="panel" aria-labelledby="bud-h">
+              <h2 id="bud-h" className="panel-title">
+                Ad budget vs actual, this month
+              </h2>
+              <p className="muted panel-sub">
+                Pale bar: planned in “{d.finance.adPlan.title}”. Solid bar: spent on Meta so far{meta.data ? '' : ' (loading)'}.
+              </p>
+              {d.finance.adPlan.projects.length ? (
+                <BudgetBullets
+                  rows={d.finance.adPlan.projects.map((p) => ({ project: p.project, plan: p.monthly, actual: spentBy ? Math.round(spentBy[p.project] ?? 0) : null }))}
+                />
+              ) : (
+                <p className="muted">No ad budget sheet found.</p>
+              )}
+              <p className="muted fine">
+                Planned {compactRupees(d.finance.adPlan.monthly)} + GST = {compactRupees(d.finance.adPlan.total)} payable.
+              </p>
+              <ChartSource from="Konu_Meta_Ads_Budget sheet and Meta Ads" detail="plan from the Summary tab, spend from Ads Manager" />
+            </section>
 
           <section className="panel src-panel" aria-labelledby="fsrc-h">
             <h2 id="fsrc-h" className="panel-title">

@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { ArrowRight, ExternalLink, MapPin, Search, TriangleAlert, X } from 'lucide-react'
 import type { Alert } from './data'
-import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill } from './ui'
+import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
 import { Breakdown } from './breakdown'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
@@ -17,6 +17,13 @@ const STATUSES: LeadStatus[] = ['new', 'tier1', 'callback', 'onboarded', 'declin
 const PAGE = 40
 
 /* ---------- kind of business, one bar ---------- */
+
+// the called agents as a board: where each one stands after the call
+const BOARD: { status: LeadStatus; tone: 'ok' | 'warn' | 'bad' }[] = [
+  { status: 'onboarded', tone: 'ok' },
+  { status: 'callback', tone: 'warn' },
+  { status: 'declined', tone: 'bad' },
+]
 
 function Kinds() {
   const items = KIND_KEYS.map((k) => ({ label: k.label, color: k.color, count: k.groups.reduce((t, g) => t + (BY_GROUP.get(g) ?? 0), 0) })).filter((i) => i.count)
@@ -273,31 +280,30 @@ export default function AgentsPage() {
         <p className="muted panel-sub">
           The “On Boarded (Agents)” tab · status read from the call notes · {SUM.onboarded} onboarded, {SUM.callback} to call back, {SUM.declined} declined
         </p>
-        <div className="table-wrap">
-          <table className="table ag-table">
-            <thead>
-              <tr>
-                <th scope="col">Agent</th>
-                <th scope="col">Covers</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ONBOARDED.map((o) => (
-                <tr key={o.name}>
-                  <th scope="row" className="ag-name">
-                    {o.name}
-                  </th>
-                  <td className="muted" data-label="Covers">
-                    {o.covers}
-                  </td>
-                  <td data-label="Status">
-                    <span className={`ag-status ${STATUS_TONE[o.status]}`}>{STATUS_LABEL[o.status]}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="ag-board">
+          {BOARD.map((col) => {
+            const rows = ONBOARDED.filter((o) => o.status === col.status)
+            return (
+              <section key={col.status} className={`ag-col is-${col.tone}`} aria-labelledby={`ag-col-${col.status}`}>
+                <h3 id={`ag-col-${col.status}`} className="ag-col-h">
+                  <StatusIcon level={col.tone} size={14} />
+                  {STATUS_LABEL[col.status]} <span className="ag-col-n">{rows.length}</span>
+                </h3>
+                {rows.length ? (
+                  <ul className="ag-col-list">
+                    {rows.map((o) => (
+                      <li key={o.name}>
+                        <span className="ag-col-name">{o.name}</span>
+                        <span className="ag-col-covers">{o.covers}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted ag-col-empty">None yet</p>
+                )}
+              </section>
+            )
+          })}
         </div>
         <Src detail="phone numbers stay in the sheet" />
       </section>

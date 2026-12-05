@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { ChartSource, useLiveTeams } from "./shared";
 import { AlertList, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
@@ -263,7 +264,30 @@ function Figures({ d, changed }: { d: BizOk; changed: string[] }) {
   );
 }
 
+type Tab = "zoho" | "sheets";
+const TABS: { id: Tab; label: string; note: string }[] = [
+  { id: "zoho", label: "Zoho CRM", note: "enquiries, deals, calls" },
+  { id: "sheets", label: "Team sheets", note: "active leads, follow-ups" },
+];
+const TAB_KEY = "konu.sales.tab.v1";
+function readTab(): Tab {
+  try {
+    return sessionStorage.getItem(TAB_KEY) === "sheets" ? "sheets" : "zoho";
+  } catch {
+    return "zoho";
+  }
+}
+
 export default function SalesPage() {
+  const [tab, setTab] = useState<Tab>(readTab);
+  const pick = (t: Tab) => {
+    setTab(t);
+    try {
+      sessionStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* private mode */
+    }
+  };
   const b = useBusiness();
   const z = useZoho();
   const changes = [...z.changes, ...b.changes];
@@ -314,8 +338,39 @@ export default function SalesPage() {
         </section>
       )}
 
-      <ZohoSection />
+      <section className="panel alerts-wide">
+        <AlertList alerts={mine} headingId="s-alerts-h" checked={b.checkedAt ? ago(b.checkedAt) : undefined} />
+      </section>
 
+      <div className="src-tabs" role="tablist" aria-label="Sales source">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            id={`tab-${t.id}`}
+            role="tab"
+            className="src-tab"
+            aria-selected={tab === t.id}
+            aria-controls={`pane-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => pick(t.id)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              const next = TABS[(TABS.findIndex((x) => x.id === tab) + 1) % TABS.length].id;
+              pick(next);
+              document.getElementById(`tab-${next}`)?.focus();
+            }}
+          >
+            {t.label}
+            <span className="src-tab-note">{t.note}</span>
+          </button>
+        ))}
+      </div>
+
+      <div id="pane-zoho" role="tabpanel" aria-labelledby="tab-zoho" hidden={tab !== "zoho"}>
+        <ZohoSection />
+      </div>
+
+      <div id="pane-sheets" role="tabpanel" aria-labelledby="tab-sheets" hidden={tab !== "sheets"}>
       <section className="group" aria-labelledby="sheets-h">
         <div className="group-head">
           <h2 id="sheets-h" className="group-title">
@@ -348,8 +403,7 @@ export default function SalesPage() {
           <>
             <Figures d={d} changed={b.changedKeys} />
 
-            <div className="mk-grid">
-              <section className="panel" aria-labelledby="pipe-h">
+            <section className="panel" aria-labelledby="pipe-h">
                 <h3 id="pipe-h" className="panel-title">
                   Pipeline by stage
                 </h3>
@@ -372,10 +426,6 @@ export default function SalesPage() {
                 </div>
                 <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: Pipeline status and Requirement" />
               </section>
-              <aside className="panel">
-                <AlertList alerts={mine} headingId="s-alerts-h" checked={b.checkedAt ? ago(b.checkedAt) : undefined} />
-              </aside>
-            </div>
 
             <div className="mk-grid two">
               <section className="panel" aria-labelledby="call-h">
@@ -529,6 +579,7 @@ export default function SalesPage() {
           </>
         )}
       </section>
+      </div>
     </>
   );
 }

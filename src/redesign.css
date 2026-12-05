@@ -2791,3 +2791,435 @@ body:has(.theme-data) .subnav-note {
     text-decoration-color: currentColor;
   }
 }
+
+/* ---------- All files: one table, newest first ---------- */
+.fresults {
+  padding: 4px 20px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 14px);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.fresults-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.ftable th[scope='row'] {
+  font-weight: 500;
+}
+
+.ft-name {
+  min-width: 260px;
+}
+
+.ft-name-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ft-name .ficon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--t-files);
+}
+
+.ft-name-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  text-align: left;
+}
+
+.ft-team,
+.ft-date {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.ft-group .fgroup-tag {
+  white-space: nowrap;
+}
+
+.ft-open {
+  text-align: right;
+  width: 1%;
+}
+
+.ftable tr.is-marked {
+  background: color-mix(in oklab, var(--t-files-soft) 60%, transparent);
+}
+
+/* phones: each sheet becomes a two-line row */
+@media (max-width: 640px) {
+  .fresults {
+    padding: 4px 12px 8px;
+  }
+  .ftable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ftable,
+  .ftable tbody,
+  .ftable tr {
+    display: block;
+  }
+  .ftable tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ftable td,
+  .ftable th {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .ft-name {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .ft-open {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+  .ft-team,
+  .ft-date,
+  .ft-copies {
+    grid-column: 1;
+    padding-left: 28px !important;
+    font-size: 0.8125rem;
+  }
+  .ft-group {
+    display: none !important;
+  }
+  .ft-copies:has(.muted) {
+    display: none !important;
+  }
+}
+
+/* ---------- a page's Needs attention set wide: Act now and Watch side by side ---------- */
+.alerts-wide {
+  margin-top: 16px;
+}
+
+@media (min-width: 1100px) {
+  .alerts-wide .alist {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+  }
+  .alerts-wide .card-head,
+  .alerts-wide .alist-more {
+    grid-column: 1 / -1;
+  }
+  .alerts-wide .alist-more {
+    justify-self: start;
+  }
+}
+
+/* ---------- source tabs (Sales: Zoho CRM | Team sheets) ---------- */
+.src-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.src-tab {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 16px 10px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--fast) ease,
+    background-color var(--fast) ease;
+}
+
+.src-tab-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.src-tab::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--t);
+  transform: scaleX(0);
+  transition: transform 200ms var(--ease-out);
+}
+
+.src-tab[aria-selected='true'] {
+  color: var(--ink);
+}
+
+.src-tab[aria-selected='true']::after {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) {
+  .src-tab:hover {
+    background: var(--t-soft);
+  }
+}
+
+.src-tabs + [role='tabpanel'] > .group,
+[role='tabpanel'] > .group {
+  margin-top: 20px;
+}
+
+@media (max-width: 640px) {
+  .src-tab {
+    flex: 1;
+    padding: 8px 10px 10px;
+  }
+}
+
+/* inside a source tab the tab already names the source: keep the heading for screen readers, show only its freshness line */
+[role='tabpanel'] > .group > .group-head .group-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[role='tabpanel'] > .group > .group-head {
+  justify-content: flex-end;
+}
+
+/* ---------- Finance: closed deals as one compact table ---------- */
+.dtable .ctr {
+  text-align: center;
+  width: 72px;
+}
+
+.dtable .dname {
+  min-width: 200px;
+  font-weight: 600;
+}
+
+.dtable .dvalue {
+  font-weight: 600;
+}
+
+.dstep {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.dstep.is-done {
+  background: var(--ok-soft, #e3f4ea);
+  color: var(--ok, #127a3e);
+}
+
+.dpay {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.dpay.is-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.dpay > svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.dtable tr.is-late {
+  background: color-mix(in oklab, var(--bad-soft, #fde8e8) 55%, transparent);
+}
+
+.mk-grid + .panel {
+  margin-top: 16px;
+}
+
+.dtable .num {
+  white-space: nowrap;
+}
+
+/* phones: each deal is a small card; value and commission on one line, the three steps on the next */
+@media (max-width: 640px) {
+  .dtable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dtable,
+  .dtable tbody {
+    display: block;
+  }
+  .dtable tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .dtable tr > * {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+  }
+  .dtable .dname {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .dtable [data-l]::before {
+    content: attr(data-l);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .dtable .dpay {
+    flex-basis: 100%;
+    white-space: normal;
+    font-size: 0.8125rem;
+  }
+}
+
+.dtable .num {
+  font-variant-numeric: proportional-nums;
+}
+
+/* ---------- Agents: the called agents as a status board ---------- */
+.ag-board {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ag-col {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.ag-col-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.ag-col.is-ok .ag-col-h {
+  color: var(--ok);
+}
+.ag-col.is-warn .ag-col-h {
+  color: var(--warn-ink, var(--warn));
+}
+.ag-col.is-bad .ag-col-h {
+  color: var(--bad);
+}
+
+.ag-col-n {
+  margin-left: 2px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.ag-col-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the long Onboarded column flows into two columns */
+.ag-col.is-ok .ag-col-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ag-col-list li {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.ag-col-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ag-col-covers {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 1100px) {
+  .ag-board {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ag-col.is-ok {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .ag-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ag-col.is-ok .ag-col-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ag-col-list li {
+  align-content: start;
+}
+
+.ag-col .ag-col-name {
+  color: var(--ink);
+}
