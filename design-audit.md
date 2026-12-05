@@ -319,3 +319,12 @@ Every number is computed from the data each card already shows:
 - **Checked:**
   - No card gaps on Marketing, Finance, Sales or Today at 1440 and 1240, except 60px on Finance closed deals at 1240.
   - axe, overflow, tsc, oxlint (no new warnings) and the build pass.
+
+## Follow-up 9: the login screen fits one screen
+
+- **What was wrong:** the login screen scrolled at 1440×900, 1366×768, 1280×720 and 1024×768, and on small phones (375×667 and 360×640).
+- **Desktop:** `.login` is exactly one viewport tall (`100dvh`, overflow hidden). The orbit's radius now follows the screen height: `clamp(70px, min(17vw, (100dvh − 520px) / 2), 210px)`. Padding, gaps and the headline size also scale with height.
+- **Phones:** a slimmer crimson band. The card's logo is hidden, because the band already carries the name. The extra brand line is dropped on screens under 760px tall. On screens under 520px tall (a phone on its side), the page scrolls instead of cutting the form off.
+- **Checked** at 1440×900, 1366×768, 1280×720, 1024×768, 820×1180, 390×844, 375×667 and 360×640:
+  - No scroll, and nothing cut off: the footer line, the button, the brand copy and the orbit nodes are all on screen, before and after pressing Enter Pulse.
+  - The sign-in flow and axe (signed out) pass.
