@@ -367,3 +367,11 @@
     animation: none;
   }
 }
+
+/* Supabase said no (wrong password, offline): one line above the button */
+.login-form-err {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(200 30 40 / 0.07);
+}

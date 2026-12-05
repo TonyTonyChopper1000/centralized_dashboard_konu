@@ -354,3 +354,11 @@ Every number is computed from the data each card already shows:
   - Reduced motion turns every animation off and keeps a still core with a soft glow.
   - Everything pauses while the tab is hidden.
   - At ≤960px only the core's beat and the ECG line remain.
+
+### Follow-up 12: real sign-in with Supabase Auth
+
+- **Sign-in:** the form checks the email and password with Supabase Auth (`src/supabase.ts`, `src/session.ts`). The "Checking your sign-in" line waits for Supabase's answer.
+- **Errors:** a wrong password, an unconfirmed email, too many tries and no connection each get one plain line above the button, and the password field is focused again.
+- **Session:** Supabase keeps it in this browser and refreshes it, so a reload stays signed in. Sign out ends the session locally, and a session that ends elsewhere also returns to the login screen.
+- **Settings:** the URL and publishable key come from `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. They are in `.env.local` locally (not committed), and `.env.example` lists the names.
+- **Tests:** checked in a browser against faked Supabase responses: wrong password, offline, success, reload, sign out and reload. The password is never stored. `design-review/shoot.mjs` now seeds a fake session.

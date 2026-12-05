@@ -20,7 +20,14 @@ for (const width of widths) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, hasTouch: width < 640 })
   const page = await ctx.newPage()
   // past the front door, unless the login screen itself is being shot (SIGNED_OUT=1)
-  if (process.env.SIGNED_OUT !== '1') await page.addInitScript(() => sessionStorage.setItem('konu.session.v1', '1'))
+  // signed in: seed a fake Supabase session (never sent anywhere; the fixtures answer every request)
+  if (process.env.SIGNED_OUT !== '1')
+    await page.addInitScript(() => {
+      const ref = 'tfceensikkfqlxrrgaki'
+      const exp = Math.floor(Date.now() / 1000) + 3600
+      const user = { id: 'shoot', aud: 'authenticated', role: 'authenticated', email: 'shoot@konu.in', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
+      localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify({ access_token: 'a.b.c', token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user }))
+    })
   await page.clock.setFixedTime(NOW)
   page.on('console', (m) => m.type() === 'error' && errors.push(`${width} ${page.url()} ${m.text()}`))
   page.on('pageerror', (e) => errors.push(`${width} ${page.url()} ${e.message}`))

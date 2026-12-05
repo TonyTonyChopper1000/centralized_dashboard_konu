@@ -1,11 +1,9 @@
-/* The front door: email, password, and a short wake-up sequence before the dashboard.
-   This is a client-side gate only. Nothing is sent anywhere and the password is never stored:
-   a session flag opens the dashboard for this browser tab. Real sign-in needs a server.
-   TODO(auth): swap `enter()` for the company's identity provider (e.g. Microsoft sign-in). */
+/* The front door: email and password checked by Supabase Auth, then a short wake-up sequence before the dashboard.
+   The password goes only to Supabase over HTTPS and is never kept in this app's state after the check. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { LOGO_SRC } from './shared'
-import { markSignedIn } from './session'
+import { signIn } from './session'
 import LoginHero from './LoginHero'
 import './login.css'
 
@@ -17,29 +15,27 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
-  const [err, setErr] = useState<{ email?: string; pw?: string }>({})
+  const [err, setErr] = useState<{ email?: string; pw?: string; form?: string }>({})
+  const [ok, setOk] = useState(false) // Supabase accepted the email and password
   const [step, setStep] = useState(-1) // -1: the form; 0..n: the wake-up lines
   const emailRef = useRef<HTMLInputElement>(null)
   const pwRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => emailRef.current?.focus(), [])
 
-  // the wake-up lines tick through, then the door opens
+  // the wake-up lines tick through, then the door opens; the first line waits for Supabase's answer
   useEffect(() => {
-    if (step < 0) return
+    if (step < 0 || (step === 0 && !ok)) return
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const t = window.setTimeout(
       () => {
         if (step < WAKE.length - 1) setStep(step + 1)
-        else {
-          markSignedIn()
-          onEnter()
-        }
+        else onEnter()
       },
       calm ? 120 : 420,
     )
     return () => window.clearTimeout(t)
-  }, [step, onEnter])
+  }, [step, ok, onEnter])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -49,8 +45,14 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
     setErr(next)
     if (next.email) return emailRef.current?.focus()
     if (next.pw) return pwRef.current?.focus()
-    setPw('') // never kept
     setStep(0)
+    signIn(email.trim(), pw).then((r) => {
+      setPw('') // never kept
+      if (r.ok) return setOk(true)
+      setStep(-1)
+      setErr({ form: r.message })
+      window.setTimeout(() => pwRef.current?.focus(), 0)
+    })
   }
 
   const busy = step >= 0
@@ -109,6 +111,11 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
                   {show ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
                 </button>
               </Field>
+              {err.form && (
+                <p className="login-err login-form-err" role="alert">
+                  {err.form}
+                </p>
+              )}
               <button type="submit" className="login-go">
                 Enter Pulse <ArrowRight size={18} aria-hidden />
               </button>
