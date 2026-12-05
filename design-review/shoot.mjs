@@ -19,6 +19,8 @@ const errors = []
 for (const width of widths) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, hasTouch: width < 640 })
   const page = await ctx.newPage()
+  // past the front door, unless the login screen itself is being shot (SIGNED_OUT=1)
+  if (process.env.SIGNED_OUT !== '1') await page.addInitScript(() => sessionStorage.setItem('konu.session.v1', '1'))
   await page.clock.setFixedTime(NOW)
   page.on('console', (m) => m.type() === 'error' && errors.push(`${width} ${page.url()} ${m.text()}`))
   page.on('pageerror', (e) => errors.push(`${width} ${page.url()} ${e.message}`))

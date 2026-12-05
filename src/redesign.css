@@ -3430,3 +3430,294 @@ body:has(.theme-data) .subnav-note {
     min-width: 140px;
   }
 }
+
+/* the preview's top two alerts: what is wrong, not just how many */
+.hub-top {
+  margin: 4px 0 16px;
+}
+
+.hub-top ul {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hub-top li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.hub-top li > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* ---------- Agent map: controls in a toolbar above, the legend in a strip below; the map stays uncovered ---------- */
+.am-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+}
+
+.am-toolbar .am-layers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.am-toolbar .am-legend-h {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.am-toolbar .am-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  transition:
+    background-color var(--fast) ease,
+    border-color var(--fast) ease;
+}
+
+.am-toolbar .am-toggle:has(input:checked) {
+  border-color: color-mix(in oklab, var(--t) 40%, var(--line));
+  background: var(--t-soft);
+}
+
+.am-toolbar .am-base {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.am-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 12px;
+}
+
+.am-legend .am-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.am-legend .am-key-h {
+  margin: 0;
+}
+
+.am-legend .am-key-h + .am-key-row,
+.am-legend .am-key-row + .am-key-h {
+  margin-top: 0;
+}
+
+.am-legend .am-note {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .am-toolbar .am-toggle {
+    flex: 1 1 auto;
+  }
+}
+
+/* area list: each area's leads split by where they stand */
+.am-rank button {
+  row-gap: 6px;
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+
+.am-split {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.am-split i,
+.am-split-key i {
+  display: block;
+  min-width: 3px;
+  border-radius: 2px;
+}
+
+.is-onb {
+  background: var(--t-agents-dark, #075e55);
+}
+
+.is-has {
+  background: var(--t-agents, #0b7a6e);
+  opacity: 0.45;
+}
+
+.am-split .is-none,
+.am-split-key .is-none {
+  background: var(--line-strong, #d8d3c8);
+}
+
+.am-split-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.am-split-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.am-split-key i {
+  width: 12px;
+  height: 6px;
+}
+
+/* ---------- floating assistant button (placeholder) ---------- */
+.chat-fab-wrap {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(120% 120% at 30% 20%, #ff4d7d 0%, #e0154f 45%, #a10a38 100%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.3) inset,
+    0 10px 28px rgb(224 21 79 / 0.38),
+    0 2px 6px rgb(60 0 18 / 0.2);
+  cursor: pointer;
+  animation: chat-float 4s ease-in-out infinite;
+  transition: box-shadow 200ms ease;
+}
+
+/* a soft halo that breathes with the float */
+.chat-fab::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgb(224 21 79 / 0.16);
+  animation: chat-halo 4s ease-in-out infinite;
+}
+
+.chat-fab-spark {
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  color: #ffe1ea;
+}
+
+@media (hover: hover) {
+  .chat-fab:hover {
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.3) inset,
+      0 14px 34px rgb(224 21 79 / 0.48),
+      0 2px 6px rgb(60 0 18 / 0.2);
+  }
+}
+
+.chat-fab:active {
+  scale: 0.95;
+}
+
+.chat-fab-tip {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  transform-origin: right center;
+  animation: chat-tip 200ms var(--ease-out) both;
+}
+
+@keyframes chat-float {
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+@keyframes chat-halo {
+  50% {
+    scale: 1.12;
+    opacity: 0.6;
+  }
+}
+
+@keyframes chat-tip {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+/* phones: sit above the bottom tab bar */
+@media (max-width: 640px) {
+  .chat-fab-wrap {
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .chat-fab {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-fab,
+  .chat-fab::before {
+    animation: none;
+  }
+}
+
+/* it holds still under the pointer */
+@media (hover: hover) {
+  .chat-fab:hover,
+  .chat-fab:hover::before {
+    animation-play-state: paused;
+  }
+}

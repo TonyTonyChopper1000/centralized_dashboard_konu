@@ -5,10 +5,6 @@ Agent map
 Snapshot · 30 Nov
 Agents only
 All leads
-+
-−
- Leaflet | © OpenStreetMap contributors
-Click the map to zoom with the wheel
 On the map
 Leads by area
 Exact points (42)
@@ -16,6 +12,10 @@ Where onboarded agents work
 Map style
 Streets
 Light
++
+−
+ Leaflet | © OpenStreetMap contributors
+Click the map to zoom with the wheel
 
 Leads in an area
 
@@ -54,6 +54,10 @@ Tukkuguda
 22
 Tellapur
 16
+
+Onboarded
+Has a status
+No status yet
 
 4 more onboarded agents cover the whole city, so they have no area on the map: Shiva Shankar Real Estate, Shirdi Sai Properties (Krishna), PR Properties (Pallamraju), Pradeep.
 

@@ -239,3 +239,24 @@ The user approved each layout below after seeing options with reasons. Only the 
   - axe is clean on every route at 1440 and 380.
   - Tab keys, GIS expand, Data filters and hub keys were tested.
   - tsc, the build and oxlint (no errors) pass.
+
+## Follow-up 5: preview alerts, map toolbar, chat button, login
+
+- **Today's preview panel** now lists the selected team's two most urgent alerts in full (approved). It still opens on the most urgent team.
+- **Agent map:**
+  - The layer toggles and map style sit in a toolbar above the map, and the legend is a strip below it, so the whole map is visible (approved).
+  - Each of the top 10 areas has a bar split into onboarded, has a status and no status yet (approved).
+- **Ask Pulse button:** a floating crimson button at the bottom right of every page.
+  - It drifts gently and holds still under the pointer. It has no motion under reduced-motion settings.
+  - It sits above the tab bar on phones.
+  - Pressing it says "Ask Pulse is coming soon"; it has no other function yet.
+- **Login screen:**
+  - The left side shows the company circle in light on crimson, with "Every team. One heartbeat."
+  - The right side has email, password (with a show/hide toggle), inline errors and an "Enter Pulse" button.
+  - After the button, four short "waking up" lines tick off, then the dashboard fades in.
+  - **This is a client-side gate only.** Nothing is sent to a server, the password is never stored, and any valid-looking email with any password gets in. A session flag lasts until the browser tab closes. Real sign-in needs a server or the company's identity provider; this is marked `TODO(auth)` in `src/Login.tsx`.
+  - The dashboard does not mount or read any source until after sign-in.
+- **Checks:**
+  - axe is clean on the login screen and every route at 1440 and 380.
+  - The sign-in flow was tested, and the password does not appear in sessionStorage or localStorage.
+  - tsc, the build and oxlint pass.

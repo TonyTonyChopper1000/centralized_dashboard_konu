@@ -4,7 +4,7 @@
    Display only: every value comes from the same stores and page summaries as before. */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowRight, BellRing, MapPinned, Users, type LucideIcon } from 'lucide-react'
-import type { Status, TeamId } from './data'
+import type { Alert, Status, TeamId } from './data'
 import { count } from './meta'
 import { ICONS, LOGO_SRC, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
 import { AlertList, StatusIcon, StatusPill } from './ui'
@@ -107,7 +107,7 @@ function arc(a0: number, a1: number, r: number, upright = false) {
   return `M ${s.x} ${s.y} A ${rr} ${rr} 0 ${a1 - a0 > 180 ? 1 : 0} ${flip ? 0 : 1} ${e.x} ${e.y}`
 }
 
-function Peek({ part, siblings }: { part: Part; siblings: Part[] }) {
+function Peek({ part, siblings, top }: { part: Part; siblings: Part[]; top: Alert[] }) {
   const Icon = part.icon
   return (
     <div className={`hub-peek t-${part.section}`}>
@@ -140,6 +140,21 @@ function Peek({ part, siblings }: { part: Part; siblings: Part[] }) {
             </div>
           ))}
         </dl>
+      )}
+      {top.length > 0 && (
+        <div className="hub-top">
+          <p className="hub-more-h">
+            Top alerts{part.alerts && part.alerts > top.length ? ` · ${part.alerts} open` : ''}
+          </p>
+          <ul>
+            {top.map((a) => (
+              <li key={a.id}>
+                <StatusIcon level={a.level} />
+                <span>{a.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <a className="hub-go" href={part.to}>
         Open {part.name} <ArrowRight size={16} aria-hidden />
@@ -269,7 +284,11 @@ export default function Hub({ checked }: { checked?: string }) {
         </div>
 
         <div className="hub-side" aria-live="polite">
-          <Peek part={shown} siblings={parts.filter((p) => p.section === shown.section && p.key !== shown.key)} />
+          <Peek
+            part={shown}
+            siblings={parts.filter((p) => p.section === shown.section && p.key !== shown.key)}
+            top={[...alerts.filter((a) => a.team === shown.key && a.level === 'bad'), ...alerts.filter((a) => a.team === shown.key && a.level === 'warn')].slice(0, 2)}
+          />
         </div>
 
         <div className="hub-alerts" onPointerOver={fromAlert} onFocus={fromAlert}>

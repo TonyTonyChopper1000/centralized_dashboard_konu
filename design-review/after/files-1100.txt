@@ -24,42 +24,35 @@ Finance & budgets
 
 7 sheets · newest first
 
-Sheet	Team	Folder	Last changed	Copies	
+Sheet	Team	Last changed	Copies	
 Open
 
 
 Active leads tracker 2026.xlsx
-	Sales	
-Sales leads & clients	changed 2 h ago	—	Open
+	Sales	changed 2 h ago	—	Open
 
 
 Leads of both campaigns - Sky Villas Kokapet and Aurum Tellapur (final, updated weekly).xlsx
-	Marketing	
-Campaign leads	changed 7 h ago	3 copies	Open
+	Marketing	changed 7 h ago	3 copies	Open
 
 
 Konu budget FY26-27.xlsx
-	Finance	
-Finance & budgets	changed 2 days ago	—	Open
+	Finance	changed 2 days ago	—	Open
 
 
 Campaign leads Nov.xlsx
-	Marketing	
-Campaign leads	changed 6 days ago	—	Open
+	Marketing	changed 6 days ago	—	Open
 
 
 Agent leads - Hyderabad west zone - Gachibowli, Kondapur, Madhapur.xlsx
-	Sales	
-Sales leads & clients	changed 14 days ago	2 copies	Open
+	Sales	changed 14 days ago	2 copies	Open
 
 
 P&L monthly.xlsx
-	Finance	
-Finance & budgets	changed 21 days ago	—	Open
+	Finance	changed 21 days ago	—	Open
 
 
 Cold calling list.xlsx
-	Sales	
-Sales leads & clients	date unknown	—	Open
+	Sales	date unknown	—	Open
 
 2 sheets with personal data (salaries, candidates, hiring, timesheets) are not listed here.

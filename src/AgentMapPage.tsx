@@ -221,14 +221,7 @@ export default function AgentMapPage({ area }: { area?: string }) {
 
       <div className="mk-grid am-grid">
         <section className="panel am-map-panel" aria-label="Map of agents in Hyderabad">
-          <div className={`am-map-wrap ${active ? 'is-active' : ''}`} onMouseLeave={() => setActive(false)}>
-            <div ref={box} className="am-map" onClick={() => setActive(true)} />
-            <p className={`am-hint ${hint ? 'is-on' : ''}`} aria-live="polite">
-              {hint}
-            </p>
-            {!active && <span className="am-tap meta">{coarse() ? 'Tap to use the map' : 'Click the map to zoom with the wheel'}</span>}
-          </div>
-          <div className="am-float">
+          <div className="am-toolbar">
             <fieldset className="am-layers">
               <legend className="sub-h am-legend-h">On the map</legend>
               {toggles.map((t) => (
@@ -249,6 +242,15 @@ export default function AgentMapPage({ area }: { area?: string }) {
                 ))}
               </div>
             </div>
+          </div>
+          <div className={`am-map-wrap ${active ? 'is-active' : ''}`} onMouseLeave={() => setActive(false)}>
+            <div ref={box} className="am-map" onClick={() => setActive(true)} />
+            <p className={`am-hint ${hint ? 'is-on' : ''}`} aria-live="polite">
+              {hint}
+            </p>
+            {!active && <span className="am-tap meta">{coarse() ? 'Tap to use the map' : 'Click the map to zoom with the wheel'}</span>}
+          </div>
+          <div className="am-legend">
             <div className="am-key">
               <p className="am-key-h">Leads in an area</p>
               <ul className="am-key-row">
@@ -311,16 +313,37 @@ export default function AgentMapPage({ area }: { area?: string }) {
               </h2>
               <p className="muted panel-sub">Pick one, or click a bubble, to list its leads</p>
               <ul className="am-rank">
-                {ranked.slice(0, 10).map(([id, l]) => (
-                  <li key={id}>
-                    <button onClick={() => pick(id)}>
-                      <span>{areaName(id)}</span>
-                      <strong>{l.length}</strong>
-                      <ArrowRight size={14} aria-hidden />
-                    </button>
-                  </li>
-                ))}
+                {ranked.slice(0, 10).map(([id, l]) => {
+                  const onb = l.filter((x) => x.status === 'onboarded').length
+                  const has = l.filter((x) => x.status !== 'new' && x.status !== 'onboarded').length
+                  const none = l.length - onb - has
+                  return (
+                    <li key={id}>
+                      <button onClick={() => pick(id)} aria-label={`${areaName(id)}: ${l.length} leads, ${onb} onboarded, ${has} with a status, ${none} with no status yet`}>
+                        <span className="am-rank-name">{areaName(id)}</span>
+                        <strong>{l.length}</strong>
+                        <ArrowRight size={14} aria-hidden />
+                        <span className="am-split" aria-hidden>
+                          {onb > 0 && <i className="is-onb" style={{ flexGrow: onb }} />}
+                          {has > 0 && <i className="is-has" style={{ flexGrow: has }} />}
+                          {none > 0 && <i className="is-none" style={{ flexGrow: none }} />}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
+              <p className="am-split-key" aria-hidden>
+                <span>
+                  <i className="is-onb" /> Onboarded
+                </span>
+                <span>
+                  <i className="is-has" /> Has a status
+                </span>
+                <span>
+                  <i className="is-none" /> No status yet
+                </span>
+              </p>
               {CITYWIDE.length > 0 && (
                 <p className="tnote am-city">
                   <strong>{CITYWIDE.length} more onboarded agents</strong> cover the whole city, so they have no area on the map: {CITYWIDE.map((o) => o.name).join(', ')}.

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Briefcase, Database, FolderOpen, House, MapPin, type LucideIcon } from 'lucide-react'
+import { Briefcase, Database, FolderOpen, House, MapPin, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
 import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
@@ -382,6 +382,30 @@ export default function App() {
         {route.page === 'team' &&
           (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : route.id === 'data' ? <DataPage /> : <TeamPage id={route.id} />)}
       </main>
+      <ChatFab />
     </>
+  )
+}
+
+/* a floating assistant button: a placeholder for now, it only says it is coming */
+function ChatFab() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const t = window.setTimeout(() => setOpen(false), 2600)
+    return () => window.clearTimeout(t)
+  }, [open])
+  return (
+    <div className="chat-fab-wrap">
+      {open && (
+        <p className="chat-fab-tip" role="status">
+          <strong>Ask Pulse</strong> is coming soon
+        </p>
+      )}
+      <button className="chat-fab" onClick={() => setOpen((v) => !v)} aria-label="Ask Pulse, the assistant. Coming soon">
+        <MessageCircle size={24} strokeWidth={1.9} aria-hidden />
+        <Sparkles size={13} strokeWidth={2.2} className="chat-fab-spark" aria-hidden />
+      </button>
+    </div>
   )
 }
