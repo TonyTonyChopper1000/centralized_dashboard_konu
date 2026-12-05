@@ -159,3 +159,28 @@ responses), at 1440, 1240, 1100, 860, 640 and 380 px. Screenshots: `design-revie
 - Aesthetic (3/4): the system is consistent, but some chart internals (the follow-up calendar, the
   deal ladder) still use their original layouts inside the new cards.
 - Performance (3/4): the map page bundle is 158 kB (Leaflet); not changed, as it is outside this brief.
+
+### Follow-up: company map and section colours
+
+The team cards on Today were replaced with **Konu at a glance**, a company map in place of the old
+orbit hub:
+
+- Konu sits at the core with the open-alert count; the core button jumps to Needs attention.
+- Every part of the company sits on the ring, grouped on coloured arcs: Business (Sales, Marketing,
+  Finance), Data (Tech, Data, GIS), Agents (list and map) and Files. The old hub covered the six
+  teams only.
+- Pointing at or focusing a part fills the panel beside the ring with its status, open alerts, the
+  page's own headline and up to three of its figures, plus an Open button. This is the preview the
+  old hub promised; the panel keeps the last part shown, so the pointer can travel to Open.
+- Arrow keys walk round the ring; every part is a real link. Teams marked Act now send a slow
+  signal along their spoke to the core (static under reduced motion).
+- Below 860 px the ring becomes grouped tiles with the same colours.
+
+Section colours: Business #3D5AD6, Agents #0B7A6E, Data #6A47E6, Files #556070 on light pages
+(each at least 4.8:1 on the page background), with lighter partners for the dark map (each at
+least 6.9:1). Every page's header icon and the sub-nav's section label take their section's
+colour. The crimson underline for the current page and the status colours are unchanged.
+
+Checks after the change: no overflow or console errors at all six widths, axe 0 violations,
+Lighthouse accessibility 100 on Today. The agent figures in the panel (849 leads, 513 agents and
+brokers, 16 onboarded) match the Agents page.

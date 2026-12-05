@@ -2,8 +2,8 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Briefcase, Database, Ellipsis, FileSpreadsheet, House, MapPin, type LucideIcon } from 'lucide-react'
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
-import { ICONS, LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, teamLabel, useLiveTeams, useRoute, type Route } from './shared'
-import { AlertList, KpiCard, KpiGrid, LivePill, Section, SnapshotPill, StatusIcon, StatusPill } from './ui'
+import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
+import { AlertList, KpiCard, KpiGrid, LivePill, Section, SnapshotPill, StatusIcon } from './ui'
 import TeamPage from './TeamPage'
 import MarketingPage from './MarketingPage'
 import SalesPage from './SalesPage'
@@ -12,6 +12,7 @@ import GisPage from './GisPage'
 import TechPage from './TechPage'
 import DataPage, { millions } from './DataPage'
 import FilesPage from './FilesPage'
+import Hub from './Hub'
 import { INV } from './datainv'
 import { useBusiness } from './business'
 import { useZoho } from './zoho'
@@ -272,46 +273,6 @@ function SourcesCard() {
   )
 }
 
-function TeamCards() {
-  const { teams, alerts } = useLiveTeams()
-  return (
-    <ul className="tcards" aria-label="Teams">
-      {teams.map((t) => {
-        const Icon = ICONS[t.id]
-        const n = alerts.filter((a) => a.team === t.id).length
-        const m = t.metrics[0]
-        return (
-          <li key={t.id}>
-            <a className="tcard" href={href.team(t.id)}>
-              <span className="tcard-top">
-                <Icon size={18} strokeWidth={1.75} aria-hidden className="tcard-icon" />
-                <span className="tcard-name" title={teamLabel(t)}>
-                  {t.name}
-                </span>
-                {n > 0 && (
-                  <span className={`badge is-${t.status}`} title={`${n} open alert${n === 1 ? '' : 's'}`}>
-                    {n}
-                    <span className="sr-only"> open alert{n === 1 ? '' : 's'}</span>
-                  </span>
-                )}
-              </span>
-              <span className="tcard-bottom">
-                <StatusPill status={t.status} />
-                {m && (
-                  <span className="tcard-key" title={`${m.label}: ${m.value}`}>
-                    <span className="sr-only">{m.label}: </span>
-                    {m.value}
-                  </span>
-                )}
-              </span>
-            </a>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
 function LiveKpis() {
   const biz = useBusiness()
   const meta = useMeta()
@@ -387,16 +348,14 @@ function TodayPage() {
         <StatusStrip />
       </header>
 
+      <Hub />
+
       <div className="today-grid">
         <div className="card today-alerts">
           <AlertList alerts={alerts} showTeam link headingId="today-alerts-h" checked={zoho.checkedAt ? ago(zoho.checkedAt) : undefined} />
         </div>
         <SourcesCard />
       </div>
-
-      <Section title="Teams" id="teams-h">
-        <TeamCards />
-      </Section>
 
       <Section title="Key numbers" id="kpi-h" sub="Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.">
         <LiveKpis />
@@ -432,7 +391,7 @@ export default function App() {
         Skip to content
       </a>
       <Header route={route} />
-      <main className="app" id="main" key={key}>
+      <main className={`app theme-${where(route).sect}`} id="main" key={key}>
         {route.page === 'home' && <TodayPage />}
         {route.page === 'files' && <FilesPage />}
         {(route.page === 'agents' || route.page === 'agentmap') && (

@@ -7,6 +7,43 @@ teams · Watch
 team · On track
 17
 open alerts
+Konu at a glance
+
+Every team and tool in one place. Point at one to see where it stands; open it from here.
+
+Business
+Live
+Sales
+Active leads: 312
+Act now
+Marketing
+Cost per lead: ₹420
+Act now
+Finance
+Closed deal value: ₹4.22 Cr
+Watch
+Data
+Snapshot
+Tech (PeopleTech)
+Rows scraped: 93,621
+Watch
+Data
+Rows saved: ~30.8 M
+Watch
+GIS
+Parcels mapped: 4.03 M
+On track
+Agents
+Snapshot
+Agent list
+Leads in the sheet: 849
+Watch
+Agent map
+Leads with an area of their own: 472
+Files
+Live
+Team files
+Sheets: 14
 Needs attention
 17
 Act now
@@ -35,43 +72,6 @@ Data inventory · Data
 Snapshot · 29 Nov, 14:09
 GIS parcel map · GIS
 Snapshot · 29 Nov
-Teams
-Sales
-4
-open alerts
-Act now
-Active leads:
-312
-Marketing
-2
-open alerts
-Act now
-Cost per lead:
-₹420
-Finance
-1
-open alert
-Watch
-Closed deal value:
-₹4.22 Cr
-Tech
-3
-open alerts
-Watch
-Rows scraped:
-93,621
-Data
-4
-open alerts
-Watch
-Rows saved:
-~30.8 M
-GIS
-3
-open alerts
-On track
-Parcels mapped:
-4.03 M
 Key numbers
 
 Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.
