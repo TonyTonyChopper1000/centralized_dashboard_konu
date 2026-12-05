@@ -1639,7 +1639,7 @@ body:has(.top.has-sub) {
     bottom: 0;
     z-index: 60;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     background: rgb(255 255 255 / 0.96);
     backdrop-filter: blur(10px);
@@ -2714,4 +2714,80 @@ body:has(.theme-data) .subnav-note {
 
 .stack > * {
   margin-top: 0;
+}
+
+/* ---------- All files: its own button at the top right, apart from the sections ---------- */
+.top-row {
+  display: flex;
+  align-items: center;
+}
+
+.top-files {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2, var(--line));
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform var(--fast) var(--ease-out),
+    border-color var(--fast) ease,
+    background-color var(--fast) ease;
+}
+
+.top-files svg {
+  color: var(--t-files);
+}
+
+@media (hover: hover) {
+  .top-files:hover {
+    border-color: var(--t-files);
+    background: var(--t-files-soft);
+  }
+}
+
+.top-files:active {
+  transform: scale(0.97);
+}
+
+.top-files[aria-current='page'] {
+  border-color: var(--t-files);
+  background: var(--t-files-soft);
+}
+
+@media (max-width: 640px) {
+  .top-files {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+}
+
+/* the agent node's second way in: the map */
+.hub-also {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 40px;
+  margin-top: 4px;
+  color: var(--t-dark);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--fast) ease;
+}
+
+@media (hover: hover) {
+  .hub-also:hover {
+    text-decoration-color: currentColor;
+  }
 }

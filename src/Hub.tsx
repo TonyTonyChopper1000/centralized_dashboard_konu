@@ -3,17 +3,16 @@
    orbit; Enter or a click opens it. Phones get the same parts as grouped tiles.
    Display only: every value comes from the same stores and page summaries as before. */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, BellRing, FileSpreadsheet, List, MapPinned, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BellRing, MapPinned, Users, type LucideIcon } from 'lucide-react'
 import type { Status, TeamId } from './data'
 import { count } from './meta'
 import { ICONS, LOGO_SRC, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
-import { useFiles } from './files'
 import { AlertList, StatusIcon, StatusPill } from './ui'
 
-type SectionKey = 'business' | 'data' | 'agents' | 'files'
+type SectionKey = 'business' | 'data' | 'agents'
 
-const SECTION_NAME: Record<SectionKey, string> = { business: 'Business', data: 'Data', agents: 'Agents', files: 'Files' }
-const SECTION_NOTE: Record<SectionKey, string> = { business: 'Live', data: 'Snapshot', agents: 'Snapshot', files: 'Live' }
+const SECTION_NAME: Record<SectionKey, string> = { business: 'Business', data: 'Data', agents: 'Agents' }
+const SECTION_NOTE: Record<SectionKey, string> = { business: 'Live', data: 'Snapshot', agents: 'Snapshot' }
 
 type Fact = { label: string; value: string }
 type Part = {
@@ -27,6 +26,7 @@ type Part = {
   line: string // one sentence: why it stands where it stands
   facts: Fact[]
   alerts?: number
+  also?: { label: string; to: string; icon: LucideIcon } // a second way in, e.g. the agent map
 }
 
 // the agent numbers live in the lazily loaded agent bundle; read them only once Today asks
@@ -45,7 +45,6 @@ function useAgentSum() {
 
 function useParts(): Part[] {
   const { teams, alerts } = useLiveTeams()
-  const files = useFiles()
   const agents = useAgentSum()
   const team = (id: TeamId, section: SectionKey): Part => {
     const t = teams.find((x) => x.id === id)!
@@ -62,7 +61,6 @@ function useParts(): Part[] {
       alerts: alerts.filter((a) => a.team === id).length,
     }
   }
-  const marks = Object.keys(files.marks).length
   return [
     team('sales', 'business'),
     team('marketing', 'business'),
@@ -73,52 +71,30 @@ function useParts(): Part[] {
     {
       key: 'agents',
       section: 'agents',
-      name: 'Agent list',
-      icon: List,
+      name: 'Agents',
+      icon: Users,
       to: href.agents,
       status: 'warn', // the Agents page header's own status
       line: agents ? `${agents.onboarded} onboarded from ${count(agents.leads)} leads in Hyderabad` : 'Reading the agent sheet…',
       facts: agents
         ? [
             { label: 'Leads in the sheet', value: count(agents.leads) },
-            { label: 'Agents and brokers', value: count(agents.agents) },
             { label: 'Agents onboarded', value: count(agents.onboarded) },
+            { label: 'Leads placed on the map', value: count(agents.placed) },
           ]
         : [],
-    },
-    {
-      key: 'agentmap',
-      section: 'agents',
-      name: 'Agent map',
-      icon: MapPinned,
-      to: href.agentMap(),
-      line: 'Where agents and brokers work across Hyderabad, area by area.',
-      facts: agents
-        ? [
-            { label: 'Leads with an area of their own', value: count(agents.placed) },
-            { label: 'Exact points', value: count(agents.exact) },
-          ]
-        : [],
-    },
-    {
-      key: 'files',
-      section: 'files',
-      name: 'Team files',
-      icon: FileSpreadsheet,
-      to: href.files,
-      line: 'Excel sheets from SharePoint and OneDrive; they open with your own Microsoft sign-in.',
-      facts: files.data ? [{ label: 'Sheets', value: count(files.data.total) }, ...(marks ? [{ label: 'New or changed since your last visit', value: count(marks) }] : [])] : [],
+      also: { label: 'Open the agent map', to: href.agentMap(), icon: MapPinned },
     },
   ]
 }
 
-/* ---------- geometry: nine parts, 40° apart, Business across the top ---------- */
+/* ---------- geometry: seven parts, 360/7° apart, Business across the top ---------- */
 
 const R = 38 // node ring, % of the orbit box
-const ANGLE: Record<string, number> = { sales: -130, marketing: -90, finance: -50, tech: -10, data: 30, gis: 70, agents: 110, agentmap: 150, files: 190 }
+const ANGLE: Record<string, number> = { sales: -141.4, marketing: -90, finance: -38.6, tech: 12.9, data: 64.3, gis: 115.7, agents: 167.1 }
 const pos = (deg: number, r = R) => ({ x: 50 + r * Math.cos((deg * Math.PI) / 180), y: 50 + r * Math.sin((deg * Math.PI) / 180) })
-// each section's arc reaches 18° past its outer parts, leaving a 4° gap to the next
-const SECTOR: Record<SectionKey, [number, number]> = { business: [-148, -32], data: [-28, 88], agents: [92, 168], files: [172, 208] }
+// each section's arc reaches 23.7° past its outer parts, leaving a 4° gap to the next
+const SECTOR: Record<SectionKey, [number, number]> = { business: [-165.1, -14.9], data: [-10.9, 139.4], agents: [143.4, 190.8] }
 
 // an arc on the svg's 0–100 box, clockwise; `upright` runs it backwards across the bottom
 // half so text set along it never reads upside down
@@ -168,6 +144,11 @@ function Peek({ part, siblings }: { part: Part; siblings: Part[] }) {
       <a className="hub-go" href={part.to}>
         Open {part.name} <ArrowRight size={16} aria-hidden />
       </a>
+      {part.also && (
+        <a className="hub-also" href={part.also.to}>
+          <part.also.icon size={16} strokeWidth={1.75} aria-hidden /> {part.also.label}
+        </a>
+      )}
       {siblings.length > 0 && (
         <nav className="hub-more" aria-label={`More in ${SECTION_NAME[part.section]}`}>
           <p className="hub-more-h">More in {SECTION_NAME[part.section]}</p>
@@ -216,7 +197,7 @@ export default function Hub({ checked }: { checked?: string }) {
   }
 
   const toAlerts = () => document.getElementById('hub-alerts-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  const sections = (['business', 'data', 'agents', 'files'] as SectionKey[]).map((s) => ({ s, parts: parts.filter((p) => p.section === s) }))
+  const sections = (['business', 'data', 'agents'] as SectionKey[]).map((s) => ({ s, parts: parts.filter((p) => p.section === s) }))
 
   return (
     <section className="hub" aria-labelledby="hub-h">

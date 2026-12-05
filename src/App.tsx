@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Briefcase, Database, Ellipsis, FileSpreadsheet, House, MapPin, type LucideIcon } from 'lucide-react'
+import { Briefcase, Database, FolderOpen, House, MapPin, type LucideIcon } from 'lucide-react'
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
 import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
@@ -64,7 +64,7 @@ const SECTIONS: Sect[] = [
       { key: 'gis', label: 'GIS', to: href.team('gis'), team: 'gis' },
     ],
   },
-  { key: 'files', label: 'Files', icon: FileSpreadsheet, to: href.files },
+  { key: 'files', label: 'All files', icon: FolderOpen, to: href.files }, // a button at the top right, not a tab
 ]
 
 function where(route: Route): { sect: string; sub: string } {
@@ -79,7 +79,6 @@ function Header({ route }: { route: Route }) {
   const { sect, sub } = where(route)
   const current = SECTIONS.find((s) => s.key === sect)!
   const [scrolled, setScrolled] = useState(false)
-  const [more, setMore] = useState(false)
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 4)
     on()
@@ -97,7 +96,7 @@ function Header({ route }: { route: Route }) {
             <span className="brand-name">Pulse</span>
           </a>
           <nav className="nav" aria-label="Main">
-            {SECTIONS.map((s) => {
+            {SECTIONS.filter((s) => s.key !== 'files').map((s) => {
               const here = s.key === sect
               // the page itself is marked only once: here when the section has no second level, else in the sub-nav
               return (
@@ -107,6 +106,10 @@ function Header({ route }: { route: Route }) {
               )
             })}
           </nav>
+          <a className="top-files" href={href.files} aria-current={sect === 'files' ? 'page' : undefined}>
+            <FolderOpen size={18} strokeWidth={1.75} aria-hidden />
+            <span>All files</span>
+          </a>
         </div>
         {current.subs && (
           <div className="sub-row">
@@ -138,19 +141,6 @@ function Header({ route }: { route: Route }) {
             </a>
           )
         })}
-        <div className="tabbar-more">
-          <button className="tabbar-link" aria-expanded={more} aria-controls="more-menu" onClick={() => setMore((v) => !v)} aria-current={sect === 'files' ? 'page' : undefined}>
-            <Ellipsis size={20} strokeWidth={1.75} aria-hidden />
-            <span>More</span>
-          </button>
-          {more && (
-            <div id="more-menu" className="more-menu">
-              <a href={href.files} aria-current={sect === 'files' ? 'page' : undefined} onClick={() => setMore(false)}>
-                <FileSpreadsheet size={18} strokeWidth={1.75} aria-hidden /> Team files
-              </a>
-            </div>
-          )}
-        </div>
       </nav>
     </>
   )
