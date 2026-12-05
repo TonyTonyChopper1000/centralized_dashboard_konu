@@ -8,7 +8,7 @@ import type { Status, TeamId } from './data'
 import { count } from './meta'
 import { ICONS, LOGO_SRC, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
 import { useFiles } from './files'
-import { StatusIcon, StatusPill } from './ui'
+import { AlertList, StatusIcon, StatusPill } from './ui'
 
 type SectionKey = 'business' | 'data' | 'agents' | 'files'
 
@@ -18,6 +18,7 @@ const SECTION_NOTE: Record<SectionKey, string> = { business: 'Live', data: 'Snap
 type Fact = { label: string; value: string }
 type Part = {
   key: string
+  short?: string // the ring's label when the full name is long
   section: SectionKey
   name: string
   icon: LucideIcon
@@ -52,6 +53,7 @@ function useParts(): Part[] {
       key: id,
       section,
       name: teamLabel(t),
+      short: t.name,
       icon: ICONS[id],
       to: href.team(id),
       status: t.status,
@@ -170,7 +172,7 @@ function Peek({ part }: { part: Part }) {
   )
 }
 
-export default function Hub() {
+export default function Hub({ checked }: { checked?: string }) {
   const parts = useParts()
   const { alerts } = useLiveTeams()
   const urgent = parts.find((p) => p.status === 'bad') ?? parts[0]
@@ -186,7 +188,14 @@ export default function Hub() {
     nodes.current[(i + step + parts.length) % parts.length]?.focus()
   }
 
-  const toAlerts = () => document.getElementById('today-alerts-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // pointing at an alert lights up its team on the ring
+  const fromAlert = (e: { target: EventTarget }) => {
+    const a = (e.target as HTMLElement).closest('a[href^="#/team/"]')
+    const id = a?.getAttribute('href')?.split('/').pop()
+    if (id && parts.some((p) => p.key === id)) setActive(id)
+  }
+
+  const toAlerts = () => document.getElementById('hub-alerts-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const sections = (['business', 'data', 'agents', 'files'] as SectionKey[]).map((s) => ({ s, parts: parts.filter((p) => p.section === s) }))
 
   return (
@@ -237,7 +246,7 @@ export default function Hub() {
                   nodes.current[i] = el
                 }}
                 href={p.to}
-                className={`hub-node t-${p.section} ${p.status ? `is-${p.status}` : ''} ${shown.key === p.key ? 'is-on' : ''}`}
+                className={`hub-node t-${p.section} ${p.status ? `is-${p.status}` : ''} ${shown.key === p.key ? 'is-on' : ''} ${y > 80 ? 'is-low' : ''}`}
                 style={{ left: `${x}%`, top: `${y}%` }}
                 onPointerEnter={() => setActive(p.key)}
                 onFocus={() => setActive(p.key)}
@@ -251,9 +260,9 @@ export default function Hub() {
                     </span>
                   )}
                 </span>
-                <span className="hub-name">{p.name}</span>
+                <span className="hub-name">{p.short ?? p.name}</span>
                 <span className="sr-only">
-                  {SECTION_NAME[p.section]}
+                  {p.short && p.short !== p.name ? ` ${p.name.slice(p.short.length).trim()}` : ''}, {SECTION_NAME[p.section]}
                   {p.status ? `, ${STATUS_WORD[p.status]}` : ''}
                 </span>
               </a>
@@ -263,6 +272,10 @@ export default function Hub() {
 
         <div className="hub-side" aria-live="polite">
           <Peek part={shown} />
+        </div>
+
+        <div className="hub-alerts" onPointerOver={fromAlert} onFocus={fromAlert}>
+          <AlertList alerts={alerts} showTeam link headingId="hub-alerts-h" checked={checked} />
         </div>
       </div>
 

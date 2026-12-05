@@ -184,3 +184,21 @@ colour. The crimson underline for the current page and the status colours are un
 Checks after the change: no overflow or console errors at all six widths, axe 0 violations,
 Lighthouse accessibility 100 on Today. The agent figures in the panel (849 leads, 513 agents and
 brokers, 16 onboarded) match the Agents page.
+
+### Follow-up: Today layout and hook
+
+- The impeccable design hook is on (`.impeccable/config.json`); the Claude Code wiring lives in the
+  untracked `.claude/settings.local.json`.
+- Key numbers now lead Today, straight under the greeting. On phones they pack two to a row so the
+  map is reached on the second screen.
+- The map is three columns at 1240 px and up: the preview panel, the ring, and Needs attention, all
+  on the dark surface. Pointing at an alert lights up its team on the ring. At 1100–1240 the alerts
+  run full width under the ring and preview; below 1100 everything stacks, and below 860 the tiles
+  come first, then the alerts.
+- Text overlaps fixed: ring labels sit on a backing so spokes pass behind them, the ring shows short
+  names (the preview keeps "Tech (PeopleTech)"), and the two bottom parts carry their names above
+  the dot, clear of the outer arcs.
+- Sources and freshness moved under the map as a three-column strip.
+
+Checks: no overflow or console errors at all six widths, axe 0 violations, Lighthouse
+accessibility 100 on Today, `impeccable detect` 0 findings.

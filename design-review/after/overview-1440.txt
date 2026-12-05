@@ -7,6 +7,39 @@ teams · Watch
 team · On track
 17
 open alerts
+Key numbers
+
+Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.
+
+Active leads
+Sheets
+312
+26 follow-ups overdue
+Closed deal value
+Sheets
+₹4.22 Cr
+6 deals
+Konu commission
+Sheets
+₹8.44 L
+₹6.40 L received
+Leads from ads
+Meta
+41
+This month · last month 213
+Cost per lead
+Meta
+₹420
+Down.
+Last month ₹422
+Data collected
+Snapshot
+~30.8 M
+Rows from Telangana property sources, plus 3.8 M parcel outlines
+
+Coming soon
+Verified listings arrive with the listings feed.
+
 Konu at a glance
 
 Every team and tool in one place. Point at one to see where it stands; open it from here.
@@ -18,23 +51,23 @@ FILES
 17
 open alerts
 Sales
-Business, Act now
+, Business, Act now
 Marketing
-Business, Act now
+, Business, Act now
 Finance
-Business, Watch
-Tech (PeopleTech)
-Data, Watch
+, Business, Watch
+Tech
+(PeopleTech), Data, Watch
 Data
-Data, Watch
+, Data, Watch
 GIS
-Data, On track
+, Data, On track
 Agent list
-Agents, Watch
+, Agents, Watch
 Agent map
-Agents
+, Agents
 Team files
-Files
+, Files
 Sales
 
 Business · Live
@@ -79,35 +112,3 @@ Data inventory · Data
 Snapshot · 29 Nov, 14:09
 GIS parcel map · GIS
 Snapshot · 29 Nov
-Key numbers
-
-Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.
-
-Active leads
-Sheets
-312
-26 follow-ups overdue
-Closed deal value
-Sheets
-₹4.22 Cr
-6 deals
-Konu commission
-Sheets
-₹8.44 L
-₹6.40 L received
-Leads from ads
-Meta
-41
-This month · last month 213
-Cost per lead
-Meta
-₹420
-Down.
-Last month ₹422
-Data collected
-Snapshot
-~30.8 M
-Rows from Telangana property sources, plus 3.8 M parcel outlines
-
-Coming soon
-Verified listings arrive with the listings feed.

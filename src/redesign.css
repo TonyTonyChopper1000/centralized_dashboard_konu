@@ -1929,15 +1929,35 @@ body:has(.theme-data) .subnav-note {
 
 .hub-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
-  align-items: center;
-  gap: 24px 48px;
-  margin-top: 8px;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 520px) minmax(300px, 1fr);
+  grid-template-areas: 'peek orbit alerts';
+  align-items: stretch;
+  gap: 24px 32px;
+  margin-top: 24px;
+}
+
+.hub-side {
+  grid-area: peek;
+}
+
+.hub-orbit {
+  grid-area: orbit;
+  align-self: center;
+}
+
+.hub-side > .hub-peek,
+.hub-alerts > .alist {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.hub-alerts {
+  grid-area: alerts;
 }
 
 .hub-orbit {
   position: relative;
-  width: min(100%, 600px);
+  width: 100%;
   aspect-ratio: 1;
   margin: 0 auto;
 }
@@ -2141,10 +2161,27 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-name {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--hub-bg);
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--hub-ink-2);
   white-space: nowrap;
+}
+
+/* parts on the lower half carry their name above the dot, inside the ring, clear of the arcs */
+.hub-node.is-low {
+  grid-template-areas: 'name' 'dot';
+  transform: translate(-50%, calc(-100% + 32px));
+}
+
+.hub-node.is-low .hub-dot {
+  grid-area: dot;
+}
+
+.hub-node.is-low .hub-name {
+  grid-area: name;
 }
 
 .hub-node.is-on .hub-name {
@@ -2156,7 +2193,7 @@ body:has(.theme-data) .subnav-note {
   display: grid;
   align-content: start;
   gap: 16px;
-  min-height: 380px;
+  min-height: 420px;
   padding: 24px;
   border-radius: 16px;
   border: 1px solid var(--hub-line);
@@ -2365,12 +2402,100 @@ body:has(.theme-data) .subnav-note {
   text-overflow: ellipsis;
 }
 
+/* Needs attention, set for the dark map */
+.hub-alerts .alist,
+.hub-alerts .alist.is-empty {
+  min-height: 420px;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--hub-line);
+  background: var(--hub-raised);
+}
+
+.hub-alerts .alist.is-empty {
+  min-height: 0;
+}
+
+.hub-alerts .card-title {
+  font-size: 1.125rem;
+  color: var(--hub-ink);
+}
+
+.hub-alerts .count {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--hub-ink);
+}
+
+.hub-alerts .alist-gh {
+  border-bottom-color: var(--hub-line);
+}
+
+.hub-alerts .alist-gh.is-bad,
+.hub-alerts .st-icon.is-bad {
+  color: var(--hub-crit);
+}
+
+.hub-alerts .alist-gh.is-warn,
+.hub-alerts .st-icon.is-warn {
+  color: var(--hub-warn);
+}
+
+.hub-alerts .alist-gn,
+.hub-alerts .arow-meta,
+.hub-alerts .alist-empty {
+  color: var(--hub-muted);
+}
+
+.hub-alerts .arow-title {
+  font-size: 0.875rem;
+  color: var(--hub-ink);
+}
+
+.hub-alerts .alist-rows li + li .arow {
+  border-top-color: var(--hub-line);
+}
+
+.hub-alerts .arow:focus-visible {
+  outline-color: var(--hub-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hub-alerts .arow.is-link:hover {
+    background: rgb(255 255 255 / 0.05);
+  }
+}
+
+.hub-alerts .alist-more {
+  border-color: rgb(255 255 255 / 0.16);
+  background: transparent;
+  color: var(--hub-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hub-alerts .alist-more:hover {
+    background: rgb(255 255 255 / 0.06);
+    border-color: rgb(255 255 255 / 0.28);
+  }
+}
+
+@media (max-width: 1240px) {
+  .hub-body {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-areas: 'orbit peek' 'alerts alerts';
+  }
+  .hub-orbit {
+    max-width: 540px;
+    justify-self: center;
+  }
+  .hub-alerts .alist {
+    min-height: 0;
+  }
+}
+
 @media (max-width: 1100px) {
   .hub-body {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .hub-orbit {
-    width: min(100%, 540px);
+    grid-template-areas: 'orbit' 'peek' 'alerts';
   }
   .hub-peek {
     min-height: 0;
@@ -2378,11 +2503,21 @@ body:has(.theme-data) .subnav-note {
 }
 
 @media (max-width: 860px) {
-  .hub-body {
+  .hub {
+    display: flex;
+    flex-direction: column;
+  }
+  .hub-orbit,
+  .hub-side {
     display: none;
+  }
+  .hub-body {
+    order: 2;
+    grid-template-areas: 'alerts';
   }
   .hub-list {
     display: block;
+    order: 1;
     margin-top: 20px;
   }
 }
@@ -2401,5 +2536,89 @@ body:has(.theme-data) .subnav-note {
 @media (prefers-reduced-motion: reduce) {
   .hub-spoke.is-bad {
     animation: none;
+  }
+}
+
+/* Today: key numbers lead the page */
+.sect.is-first {
+  margin-top: 0;
+}
+
+.sect.is-first + .hub {
+  margin-top: 40px;
+}
+
+/* sources sit under the map as one compact strip */
+.srcs-card .srclist {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.srcs-card .srclist li a,
+.srcs-card .srclist li + li a {
+  border-top: 1px solid var(--line);
+}
+
+.srcs-card .srclist li:nth-child(-n + 3) a {
+  border-top: 0;
+}
+
+@media (max-width: 960px) {
+  .srcs-card .srclist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .srcs-card .srclist li:nth-child(3) a {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 640px) {
+  .srcs-card .srclist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .srcs-card .srclist li:nth-child(2) a {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 1240px) {
+  .hub-side {
+    align-self: center;
+  }
+  .hub-side > .hub-peek,
+  .hub-alerts > .alist {
+    height: auto;
+  }
+}
+
+/* phones: key numbers lead Today, so they pack two to a row */
+@media (max-width: 640px) {
+  .kgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kcard {
+    min-height: 0;
+    padding: 14px;
+    gap: 6px;
+  }
+  .k-label {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 0.75rem;
+  }
+  .k-label-text {
+    white-space: normal;
+  }
+  .k-value {
+    font-size: 1.5rem;
+  }
+  .k-note {
+    font-size: 0.75rem;
+  }
+  .hub-alerts .alist,
+  .hub-alerts .alist.is-empty {
+    padding: 16px;
   }
 }

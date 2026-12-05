@@ -3,7 +3,7 @@ import { Briefcase, Database, Ellipsis, FileSpreadsheet, House, MapPin, type Luc
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
 import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
-import { AlertList, KpiCard, KpiGrid, LivePill, Section, SnapshotPill, StatusIcon } from './ui'
+import { KpiCard, KpiGrid, LivePill, Section, SnapshotPill, StatusIcon } from './ui'
 import TeamPage from './TeamPage'
 import MarketingPage from './MarketingPage'
 import SalesPage from './SalesPage'
@@ -333,7 +333,6 @@ function LiveKpis() {
 }
 
 function TodayPage() {
-  const { alerts } = useLiveTeams()
   const zoho = useZoho()
   const now = new Date()
   const hour = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(now))
@@ -348,21 +347,16 @@ function TodayPage() {
         <StatusStrip />
       </header>
 
-      <Hub />
-
-      <div className="today-grid">
-        <div className="card today-alerts">
-          <AlertList alerts={alerts} showTeam link headingId="today-alerts-h" checked={zoho.checkedAt ? ago(zoho.checkedAt) : undefined} />
-        </div>
-        <SourcesCard />
-      </div>
-
-      <Section title="Key numbers" id="kpi-h" sub="Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.">
+      <Section title="Key numbers" id="kpi-h" sub="Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page." className="is-first">
         <LiveKpis />
         <p className="soon-note">
           <span className="fresh">Coming soon</span> Verified listings arrive with the listings feed.
         </p>
       </Section>
+
+      <Hub checked={zoho.checkedAt ? ago(zoho.checkedAt) : undefined} />
+
+      <SourcesCard />
     </>
   )
 }

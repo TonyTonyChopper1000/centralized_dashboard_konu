@@ -260,9 +260,9 @@ export function MidTrunc({ text, keep = 14 }: { text: string; keep?: number }) {
 
 /* ---------- source chip used in KPI labels ---------- */
 
-export function Section({ title, id, children, actions, sub }: { title: string; id: string; children: ReactNode; actions?: ReactNode; sub?: ReactNode }) {
+export function Section({ title, id, children, actions, sub, className }: { title: string; id: string; children: ReactNode; actions?: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <section className="sect" aria-labelledby={id}>
+    <section className={`sect ${className ?? ''}`} aria-labelledby={id}>
       <div className="sect-head">
         <div>
           <h2 id={id} className="sect-title">
