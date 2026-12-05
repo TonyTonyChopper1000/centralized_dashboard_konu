@@ -93,9 +93,9 @@ export function PageHeader({
 
 /* ---------- KPI cards ---------- */
 
-export function KpiGrid({ label, children }: { label: string; children: ReactNode }) {
+export function KpiGrid({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <section className="kgrid" aria-label={label}>
+    <section className={`kgrid ${className ?? ''}`} aria-label={label}>
       {children}
     </section>
   )

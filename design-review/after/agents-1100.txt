@@ -55,6 +55,39 @@ Only 21 of 339 callable agents have been called. Add a status, date and next ste
 Source
 Hyd Agents & Developers sheet · read 30 Nov
 
+Where they are
+
+Top 12 areas by number of leads
+
+See the map
+Uppal
+83
+Jubilee Hills
+82
+Tellapur
+80
+Miyapur
+78
+Gachibowli
+68
+Hitech City
+64
+Maheshwaram
+54
+LB Nagar
+50
+Film Nagar
+41
+Tukkuguda
+33
+Madhapur
+25
+Uppal Bhagayath
+18
+
+Source
+Hyd Agents & Developers sheet · area from plus code, sub-area or address; else the area searched
+
 Needs attention
 5
 Act now
@@ -96,39 +129,6 @@ Google tags many brokers as “industrial real estate agency”; they are counte
 
 Source
 Hyd Agents & Developers sheet · read 30 Nov
-
-Where they are
-
-Top 12 areas by number of leads
-
-See the map
-Uppal
-83
-Jubilee Hills
-82
-Tellapur
-80
-Miyapur
-78
-Gachibowli
-68
-Hitech City
-64
-Maheshwaram
-54
-LB Nagar
-50
-Film Nagar
-41
-Tukkuguda
-33
-Madhapur
-25
-Uppal Bhagayath
-18
-
-Source
-Hyd Agents & Developers sheet · area from plus code, sub-area or address; else the area searched
 
 Agents on the onboarding list
 

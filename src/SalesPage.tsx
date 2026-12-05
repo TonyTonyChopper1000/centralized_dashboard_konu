@@ -378,7 +378,68 @@ export default function SalesPage() {
             </div>
 
             <div className="mk-grid two">
+              <section className="panel" aria-labelledby="call-h">
+                <h3 id="call-h" className="panel-title">
+                  Interns’ calling
+                </h3>
+                <p className="muted panel-sub">
+                  {d.sales.calling.total} people called · point at a stage for
+                  the sheet’s wording
+                </p>
+                <StageBars
+                  stages={d.sales.calling.stages}
+                  raw={d.sales.calling.raw}
+                  total={d.sales.calling.total}
+                />
+                <ChartSource from="Active Leads Sheet" detail="“Calling Sheet Interns” tab" />
+              </section>
               <div className="stack">
+                <section className="panel" aria-labelledby="fu-h">
+                  <h3 id="fu-h" className="panel-title">
+                    Follow-ups
+                  </h3>
+                  <p className="muted panel-sub">
+                    {d.sales.leads.total} leads with a follow-up date · next 14
+                    days
+                  </p>
+                  <FollowUps
+                    f={d.sales.leads.followUps}
+                    calendar={d.sales.leads.calendar}
+                  />
+                  {d.sales.leads.bySalesPerson.length > 0 && (
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Salesperson</th>
+                          <th scope="col" className="t-num">
+                            Leads
+                          </th>
+                          <th scope="col" className="t-num">
+                            Overdue
+                          </th>
+                          <th scope="col" className="t-num">
+                            Expected revenue
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {d.sales.leads.bySalesPerson.map((p) => (
+                          <tr key={p.name}>
+                            <th scope="row">{p.name}</th>
+                            <td className="t-num" data-label="Leads">{p.total}</td>
+                            <td className="t-num" data-label="Overdue">
+                              {p.overdue || <Nil />}
+                            </td>
+                            <td className="t-num" data-label="Expected revenue">
+                              {p.revenue ? compactRupees(p.revenue) : <Nil />}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  <ChartSource from="Active Leads Sheet" detail="“Leads” tab: follow-up date, salesperson, closing revenue" />
+                </section>
                 <section className="panel" aria-labelledby="own-h">
                   <h3 id="own-h" className="panel-title">
                     Who holds which leads
@@ -389,68 +450,7 @@ export default function SalesPage() {
                   <OwnerStack owners={d.sales.pipeline.byOwner} />
                   <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: POC column" />
                 </section>
-                <section className="panel" aria-labelledby="call-h">
-                  <h3 id="call-h" className="panel-title">
-                    Interns’ calling
-                  </h3>
-                  <p className="muted panel-sub">
-                    {d.sales.calling.total} people called · point at a stage for
-                    the sheet’s wording
-                  </p>
-                  <StageBars
-                    stages={d.sales.calling.stages}
-                    raw={d.sales.calling.raw}
-                    total={d.sales.calling.total}
-                  />
-                  <ChartSource from="Active Leads Sheet" detail="“Calling Sheet Interns” tab" />
-                </section>
               </div>
-              <section className="panel" aria-labelledby="fu-h">
-                <h3 id="fu-h" className="panel-title">
-                  Follow-ups
-                </h3>
-                <p className="muted panel-sub">
-                  {d.sales.leads.total} leads with a follow-up date · next 14
-                  days
-                </p>
-                <FollowUps
-                  f={d.sales.leads.followUps}
-                  calendar={d.sales.leads.calendar}
-                />
-                {d.sales.leads.bySalesPerson.length > 0 && (
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Salesperson</th>
-                        <th scope="col" className="t-num">
-                          Leads
-                        </th>
-                        <th scope="col" className="t-num">
-                          Overdue
-                        </th>
-                        <th scope="col" className="t-num">
-                          Expected revenue
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.sales.leads.bySalesPerson.map((p) => (
-                        <tr key={p.name}>
-                          <th scope="row">{p.name}</th>
-                          <td className="t-num" data-label="Leads">{p.total}</td>
-                          <td className="t-num" data-label="Overdue">
-                            {p.overdue || <Nil />}
-                          </td>
-                          <td className="t-num" data-label="Expected revenue">
-                            {p.revenue ? compactRupees(p.revenue) : <Nil />}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                <ChartSource from="Active Leads Sheet" detail="“Leads” tab: follow-up date, salesperson, closing revenue" />
-              </section>
             </div>
 
             <div className="mk-grid two">

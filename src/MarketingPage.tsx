@@ -359,9 +359,8 @@ export default function MarketingPage() {
           </div>
 
           <div className="mk-grid two">
-            <Monthly d={d} />
             <div className="stack">
-              <Projects d={d} />
+              <Monthly d={d} />
               <section className="panel" aria-labelledby="life-h">
                 <h2 id="life-h" className="panel-title">
                   Since {d.lifetime.since ? shortDate(d.lifetime.since) + ' ' + d.lifetime.since.slice(0, 4) : 'the start'}
@@ -387,6 +386,7 @@ export default function MarketingPage() {
                 <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
               </section>
             </div>
+            <Projects d={d} />
           </div>
 
           <Campaigns d={d} />

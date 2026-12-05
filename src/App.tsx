@@ -3,7 +3,7 @@ import { Briefcase, Database, Ellipsis, FileSpreadsheet, House, MapPin, type Luc
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
 import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
-import { KpiCard, KpiGrid, LivePill, Section, SnapshotPill, StatusIcon } from './ui'
+import { KpiCard, KpiGrid, LivePill, SnapshotPill, StatusIcon } from './ui'
 import TeamPage from './TeamPage'
 import MarketingPage from './MarketingPage'
 import SalesPage from './SalesPage'
@@ -269,6 +269,9 @@ function SourcesCard() {
           </li>
         ))}
       </ul>
+      <p className="soon-note">
+        <span className="fresh">Coming soon</span> Verified listings arrive with the listings feed.
+      </p>
     </section>
   )
 }
@@ -282,7 +285,7 @@ function LiveKpis() {
   const cplNow = m ? leadCost(m.thisMonth) : null
   const cplBefore = m ? leadCost(m.lastMonth) : null
   return (
-    <KpiGrid label="Live numbers">
+    <KpiGrid label="Key numbers" className="is-strip">
       <KpiCard
         label="Active leads"
         source="Sheets"
@@ -347,12 +350,7 @@ function TodayPage() {
         <StatusStrip />
       </header>
 
-      <Section title="Key numbers" id="kpi-h" sub="Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page." className="is-first">
-        <LiveKpis />
-        <p className="soon-note">
-          <span className="fresh">Coming soon</span> Verified listings arrive with the listings feed.
-        </p>
-      </Section>
+      <LiveKpis />
 
       <Hub checked={zoho.checkedAt ? ago(zoho.checkedAt) : undefined} />
 

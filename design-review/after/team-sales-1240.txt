@@ -242,27 +242,6 @@ Watch
 Team sheets · yesterday
 8 deals are past their closing date
 Zoho CRM · 1 min ago
-Who holds which leads
-
-Active leads per owner (POC), by stage
-
-Ravi Kumar
-118
-Sneha Reddy
-96
-Arjun Varma
-98
-
-New
-In discussion
-Site visit
-Negotiation
-Closed
-Lost
-
-Source
-Active Leads Sheet · “Active Leads” tab: POC column
-
 Interns’ calling
 
 1480 people called · point at a stage for the sheet’s wording
@@ -348,6 +327,27 @@ Arjun Varma	55	13	₹21.00 L
 
 Source
 Active Leads Sheet · “Leads” tab: follow-up date, salesperson, closing revenue
+
+Who holds which leads
+
+Active leads per owner (POC), by stage
+
+Ravi Kumar
+118
+Sneha Reddy
+96
+Arjun Varma
+98
+
+New
+In discussion
+Site visit
+Negotiation
+Closed
+Lost
+
+Source
+Active Leads Sheet · “Active Leads” tab: POC column
 
 Ad leads followed up
 

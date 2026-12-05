@@ -131,7 +131,7 @@ function arc(a0: number, a1: number, r: number, upright = false) {
   return `M ${s.x} ${s.y} A ${rr} ${rr} 0 ${a1 - a0 > 180 ? 1 : 0} ${flip ? 0 : 1} ${e.x} ${e.y}`
 }
 
-function Peek({ part }: { part: Part }) {
+function Peek({ part, siblings }: { part: Part; siblings: Part[] }) {
   const Icon = part.icon
   return (
     <div className={`hub-peek t-${part.section}`}>
@@ -168,6 +168,26 @@ function Peek({ part }: { part: Part }) {
       <a className="hub-go" href={part.to}>
         Open {part.name} <ArrowRight size={16} aria-hidden />
       </a>
+      {siblings.length > 0 && (
+        <nav className="hub-more" aria-label={`More in ${SECTION_NAME[part.section]}`}>
+          <p className="hub-more-h">More in {SECTION_NAME[part.section]}</p>
+          <ul>
+            {siblings.map((x) => {
+              const Icon = x.icon
+              return (
+                <li key={x.key}>
+                  <a href={x.to}>
+                    <Icon size={16} strokeWidth={1.75} aria-hidden className="hub-more-icon" />
+                    <span>{x.name}</span>
+                    {x.status && <StatusIcon level={x.status} />}
+                    {x.status && <span className="sr-only">{STATUS_WORD[x.status]}</span>}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
     </div>
   )
 }
@@ -200,12 +220,9 @@ export default function Hub({ checked }: { checked?: string }) {
 
   return (
     <section className="hub" aria-labelledby="hub-h">
-      <div className="hub-head">
-        <h2 id="hub-h" className="hub-title">
-          Konu at a glance
-        </h2>
-        <p className="hub-sub">Every team and tool in one place. Point at one to see where it stands; open it from here.</p>
-      </div>
+      <h2 id="hub-h" className="sr-only">
+        Konu at a glance: every team and tool
+      </h2>
 
       <div className="hub-body">
         <div className="hub-orbit">
@@ -271,7 +288,7 @@ export default function Hub({ checked }: { checked?: string }) {
         </div>
 
         <div className="hub-side" aria-live="polite">
-          <Peek part={shown} />
+          <Peek part={shown} siblings={parts.filter((p) => p.section === shown.section && p.key !== shown.key)} />
         </div>
 
         <div className="hub-alerts" onPointerOver={fromAlert} onFocus={fromAlert}>

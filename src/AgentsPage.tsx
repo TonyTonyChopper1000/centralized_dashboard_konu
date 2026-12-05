@@ -204,65 +204,66 @@ export default function AgentsPage() {
       </KpiGrid>
 
       <div className="mk-grid">
-        <section className="panel" aria-labelledby="ag-funnel-h">
-          <h2 id="ag-funnel-h" className="panel-title">
-            From lead to partner
-          </h2>
-          <p className="muted panel-sub">Each step out of the one before it</p>
-          <ZPipeline
-            steps={[
-              { k: 'leads', label: 'Leads found', n: SUM.leads, note: 'Google Maps search by area' },
-              { k: 'agents', label: 'Agents and brokers', n: SUM.agents, note: 'Builders, buildings and offices out' },
-              { k: 'phone', label: 'With a phone', n: SUM.agentsWithPhone, note: 'Agents that can be called' },
-              { k: 'called', label: 'Called', n: SUM.called, note: 'On the onboarding list' },
-              { k: 'onb', label: 'Onboarded', n: SUM.onboarded, note: 'Said yes on the call' },
-              { k: 'form', label: 'Form filled', n: formsInHyd, note: 'Intake form, Hyderabad' },
-            ]}
-            changed={[]}
-            label="From lead to partner"
-          />
-          <div className="nextstep">
-            <TriangleAlert size={18} aria-hidden />
-            <p>
-              <strong>Only {SUM.called} of {count(SUM.agentsWithPhone)} callable agents have been called.</strong> Add a status, date and next step to every row, and send the intake form
-              right after each yes.
-            </p>
-          </div>
-          <Src />
-        </section>
-        <aside className="panel">
-          <AlertList alerts={alerts} headingId="ag-alerts-h" />
-        </aside>
-      </div>
-
-      <div className="mk-grid two">
-        <section className="panel" aria-labelledby="ag-kind-h">
-          <h2 id="ag-kind-h" className="panel-title">
-            What kind of business
-          </h2>
-          <p className="muted panel-sub">From the Google Maps category on each lead</p>
-          <Kinds />
-          <p className="tnote">
-            Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are not
-            agents and should leave the call list.
-          </p>
-          <Src />
-        </section>
-        <section className="panel ag-area" aria-labelledby="ag-area-h">
-          <div className="panel-head ag-panel-head">
-            <div>
-              <h2 id="ag-area-h" className="panel-title">
-                Where they are
-              </h2>
-              <p className="muted panel-sub">Top 12 areas by number of leads</p>
+        <div className="stack">
+          <section className="panel" aria-labelledby="ag-funnel-h">
+            <h2 id="ag-funnel-h" className="panel-title">
+              From lead to partner
+            </h2>
+            <p className="muted panel-sub">Each step out of the one before it</p>
+            <ZPipeline
+              steps={[
+                { k: 'leads', label: 'Leads found', n: SUM.leads, note: 'Google Maps search by area' },
+                { k: 'agents', label: 'Agents and brokers', n: SUM.agents, note: 'Builders, buildings and offices out' },
+                { k: 'phone', label: 'With a phone', n: SUM.agentsWithPhone, note: 'Agents that can be called' },
+                { k: 'called', label: 'Called', n: SUM.called, note: 'On the onboarding list' },
+                { k: 'onb', label: 'Onboarded', n: SUM.onboarded, note: 'Said yes on the call' },
+                { k: 'form', label: 'Form filled', n: formsInHyd, note: 'Intake form, Hyderabad' },
+              ]}
+              changed={[]}
+              label="From lead to partner"
+            />
+            <div className="nextstep">
+              <TriangleAlert size={18} aria-hidden />
+              <p>
+                <strong>Only {SUM.called} of {count(SUM.agentsWithPhone)} callable agents have been called.</strong> Add a status, date and next step to every row, and send the intake form
+                right after each yes.
+              </p>
             </div>
-            <a className="btn" href={href.agentMap()}>
-              See the map <ArrowRight size={14} aria-hidden />
-            </a>
-          </div>
-          <RankBars items={topAreas} />
-          <Src detail="area from plus code, sub-area or address; else the area searched" />
-        </section>
+            <Src />
+          </section>
+          <section className="panel ag-area" aria-labelledby="ag-area-h">
+            <div className="panel-head ag-panel-head">
+              <div>
+                <h2 id="ag-area-h" className="panel-title">
+                  Where they are
+                </h2>
+                <p className="muted panel-sub">Top 12 areas by number of leads</p>
+              </div>
+              <a className="btn" href={href.agentMap()}>
+                See the map <ArrowRight size={14} aria-hidden />
+              </a>
+            </div>
+            <RankBars items={topAreas} />
+            <Src detail="area from plus code, sub-area or address; else the area searched" />
+          </section>
+        </div>
+        <div className="stack">
+          <aside className="panel">
+            <AlertList alerts={alerts} headingId="ag-alerts-h" />
+          </aside>
+          <section className="panel" aria-labelledby="ag-kind-h">
+            <h2 id="ag-kind-h" className="panel-title">
+              What kind of business
+            </h2>
+            <p className="muted panel-sub">From the Google Maps category on each lead</p>
+            <Kinds />
+            <p className="tnote">
+              Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are not
+              agents and should leave the call list.
+            </p>
+            <Src />
+          </section>
+        </div>
       </div>
 
       <section className="panel" aria-labelledby="ag-onb-h">

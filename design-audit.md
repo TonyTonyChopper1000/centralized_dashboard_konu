@@ -202,3 +202,18 @@ brokers, 16 onboarded) match the Agents page.
 
 Checks: no overflow or console errors at all six widths, axe 0 violations, Lighthouse
 accessibility 100 on Today, `impeccable detect` 0 findings.
+
+## Follow-up 3: light Today, the circle at the centre, and no white gaps
+
+- **Today is light again**, and the company circle is the centrepiece of the first screen. The six key numbers sit above it. The selected team's card is on the left, Needs attention on the right, and everything fits in the first view at 1440x900.
+- **Side-by-side cards now share one height.** Rows stretch, and each card's source line stays at its foot.
+- **Rows that were badly uneven were rebuilt**, without changing any data:
+  - **Marketing:** "Since 1 Jun" moved under Month by month and shows as one row of four.
+  - **Sales:** "Who holds which leads" moved under Follow-ups, opposite Interns' calling.
+  - **Finance:** Needs attention, Ad budget and Revenue in the pipeline stack beside Closed deals.
+  - **Agents:** two columns. Lead to partner and Where they are on the left; Needs attention and What kind of business on the right.
+- **Denser spacing overall:** smaller page padding, card padding and grid gaps.
+- **Checks:**
+  - No horizontal overflow at 1440, 1240, 1100, 860, 640 or 380.
+  - axe is clean on every route at 1440 and 380.
+  - tsc, the build and oxlint (no errors) pass.

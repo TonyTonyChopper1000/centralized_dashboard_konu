@@ -1870,79 +1870,28 @@ body:has(.theme-data) .subnav-note {
   color: var(--t-data);
 }
 
-/* ---------- Today: the company map ---------- */
+/* ---------- Today: the company map, the page's centre of attraction ---------- */
 
 .hub {
-  --hub-bg: #16150f;
-  --hub-raised: #1f1e18;
-  --hub-ink: #f4f1e9;
-  --hub-ink-2: #d4d0c5;
-  --hub-muted: #a9a498;
-  --hub-line: rgb(255 255 255 / 0.09);
-  --hub-crit: #ff8f80;
-  --hub-warn: #f6bc5c;
-
+  --hub-node: 64px;
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin-bottom: 32px;
-  padding: 32px;
-  border-radius: 20px;
-  background: var(--hub-bg);
-  color: var(--hub-ink);
-  box-shadow: 0 2px 4px rgb(28 27 25 / 0.06), 0 18px 40px rgb(28 27 25 / 0.14);
-}
-
-/* a soft light behind the core, warm to cool */
-.hub::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(38% 52% at 31% 60%, rgb(224 21 79 / 0.16), transparent 70%),
-    radial-gradient(60% 70% at 31% 60%, rgb(147 166 255 / 0.07), transparent 75%);
-}
-
-.hub ::selection {
-  background: rgb(255 110 147 / 0.35);
-  color: #fff;
-}
-
-.hub-head {
-  display: grid;
-  gap: 4px;
-}
-
-.hub-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--hub-ink);
-}
-
-.hub-sub {
-  font-size: 0.875rem;
-  color: var(--hub-muted);
-  max-width: 60ch;
+  margin-top: 16px;
 }
 
 .hub-body {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(0, 520px) minmax(300px, 1fr);
+  grid-template-columns: minmax(270px, 1fr) minmax(0, 560px) minmax(300px, 1fr);
   grid-template-areas: 'peek orbit alerts';
   align-items: stretch;
-  gap: 24px 32px;
-  margin-top: 24px;
+  gap: 16px 24px;
 }
 
 .hub-side {
   grid-area: peek;
 }
 
-.hub-orbit {
-  grid-area: orbit;
-  align-self: center;
+.hub-alerts {
+  grid-area: alerts;
 }
 
 .hub-side > .hub-peek,
@@ -1951,15 +1900,22 @@ body:has(.theme-data) .subnav-note {
   box-sizing: border-box;
 }
 
-.hub-alerts {
-  grid-area: alerts;
-}
-
 .hub-orbit {
+  grid-area: orbit;
+  align-self: center;
   position: relative;
   width: 100%;
   aspect-ratio: 1;
   margin: 0 auto;
+}
+
+/* a faint warm light behind the core */
+.hub-orbit::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(224 21 79 / 0.07), rgb(224 21 79 / 0) 70%);
 }
 
 .hub-lines {
@@ -1972,29 +1928,30 @@ body:has(.theme-data) .subnav-note {
 
 .hub-ring {
   fill: none;
-  stroke: var(--hub-line);
-  stroke-width: 0.25;
+  stroke: var(--line);
+  stroke-width: 0.3;
 }
 
 .hub-ring.is-inner {
   stroke-dasharray: 0.6 1.2;
+  stroke: var(--line-strong);
 }
 
 .hub-arc {
   fill: none;
-  stroke: var(--t-dark);
-  stroke-width: 0.7;
+  stroke: var(--t);
+  stroke-width: 0.8;
   stroke-linecap: round;
-  opacity: 0.4;
+  opacity: 0.35;
   transition: opacity var(--fast) ease;
 }
 
 .hub-arc-label {
-  fill: var(--t-dark);
+  fill: var(--t);
   font-size: 2.2px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.4px;
-  opacity: 0.75;
+  opacity: 0.8;
   transition: opacity var(--fast) ease;
 }
 
@@ -2004,21 +1961,21 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-spoke {
-  stroke: rgb(255 255 255 / 0.12);
+  stroke: var(--line-strong);
   stroke-width: 0.3;
   transition: stroke var(--fast) ease;
 }
 
 .hub-spoke.is-on {
-  stroke: var(--t-dark);
+  stroke: var(--t);
   stroke-width: 0.45;
 }
 
 /* teams that need acting on send a slow signal in to the core */
 .hub-spoke.is-bad {
-  stroke: var(--hub-crit);
+  stroke: var(--critical);
   stroke-dasharray: 0.9 1.6;
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.6;
   animation: hub-flow 1.6s linear infinite;
 }
 
@@ -2040,10 +1997,10 @@ body:has(.theme-data) .subnav-note {
   justify-items: center;
   gap: 2px;
   border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: radial-gradient(circle at 50% 35%, #26241d, #17160f 70%);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
-  color: var(--hub-ink);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 2px 4px rgb(28 27 25 / 0.04), 0 16px 40px rgb(28 27 25 / 0.1);
+  color: var(--ink);
   cursor: pointer;
   transition:
     border-color var(--fast) ease,
@@ -2055,31 +2012,31 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-core-logo {
-  width: 52%;
+  width: 54%;
   height: auto;
   margin-bottom: 6px;
 }
 
 .hub-core-n {
-  font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
   font-weight: 600;
   line-height: 1;
 }
 
 .hub-core-l {
   font-size: 0.75rem;
-  color: var(--hub-muted);
+  color: var(--ink-3);
 }
 
 .hub-core:focus-visible {
-  outline: 2px solid var(--t-today-dark);
+  outline: 2px solid var(--brand);
   outline-offset: 4px;
   border-radius: 50%;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hub-core:hover {
-    border-color: rgb(255 110 147 / 0.6);
+    border-color: var(--brand);
   }
 }
 
@@ -2089,8 +2046,8 @@ body:has(.theme-data) .subnav-note {
   width: 128px;
   display: grid;
   justify-items: center;
-  gap: 8px;
-  transform: translate(-50%, -32px);
+  gap: 6px;
+  transform: translate(-50%, calc(var(--hub-node) / -2));
   text-align: center;
   outline: none;
 }
@@ -2099,13 +2056,13 @@ body:has(.theme-data) .subnav-note {
   position: relative;
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: var(--hub-node);
+  height: var(--hub-node);
   border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--t-dark) 50%, transparent);
-  background: #201f19;
-  color: var(--t-dark);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
+  border: 1.5px solid color-mix(in srgb, var(--t) 40%, var(--line));
+  background: var(--surface);
+  color: var(--t);
+  box-shadow: 0 1px 2px rgb(28 27 25 / 0.05), 0 6px 16px rgb(28 27 25 / 0.08);
   transition:
     transform var(--fast) var(--ease-out),
     background-color var(--fast) ease,
@@ -2113,8 +2070,8 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-node.is-on .hub-dot {
-  border: 2px solid var(--t-dark);
-  background: color-mix(in srgb, var(--t-dark) 18%, #1d1c16);
+  border: 2px solid var(--t);
+  background: var(--t-soft);
 }
 
 .hub-node:active .hub-dot {
@@ -2122,14 +2079,14 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-node:focus-visible .hub-dot {
-  outline: 2px solid var(--hub-ink);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hub-node:hover .hub-dot {
     transform: scale(1.06);
-    border-color: var(--t-dark);
+    border-color: var(--t);
   }
 }
 
@@ -2142,8 +2099,8 @@ body:has(.theme-data) .subnav-note {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid var(--hub-bg);
-  color: var(--hub-bg);
+  border: 2px solid var(--bg);
+  color: #fff;
 }
 
 .hub-flag .st-icon {
@@ -2151,29 +2108,34 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-flag.is-bad {
-  background: var(--hub-crit);
+  background: var(--critical);
 }
 .hub-flag.is-warn {
-  background: var(--hub-warn);
+  background: var(--warning);
 }
 .hub-flag.is-soon {
-  background: var(--hub-muted);
+  background: var(--ink-3);
 }
 
+/* names sit on the page colour so lines pass behind them */
 .hub-name {
-  padding: 2px 8px;
+  padding: 1px 8px;
   border-radius: 999px;
-  background: var(--hub-bg);
+  background: var(--bg);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--hub-ink-2);
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
-/* parts on the lower half carry their name above the dot, inside the ring, clear of the arcs */
+.hub-node.is-on .hub-name {
+  color: var(--ink);
+}
+
+/* the two bottom parts carry their name above the dot, clear of the arcs */
 .hub-node.is-low {
   grid-template-areas: 'name' 'dot';
-  transform: translate(-50%, calc(-100% + 32px));
+  transform: translate(-50%, calc(-100% + var(--hub-node) / 2));
 }
 
 .hub-node.is-low .hub-dot {
@@ -2184,51 +2146,46 @@ body:has(.theme-data) .subnav-note {
   grid-area: name;
 }
 
-.hub-node.is-on .hub-name {
-  color: var(--hub-ink);
-}
-
-/* the panel beside the orbit */
+/* the panel beside the circle */
 .hub-peek {
   display: grid;
   align-content: start;
-  gap: 16px;
-  min-height: 420px;
-  padding: 24px;
-  border-radius: 16px;
-  border: 1px solid var(--hub-line);
-  background: var(--hub-raised);
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .hub-peek-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .hub-peek-icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--t-dark) 16%, transparent);
-  color: var(--t-dark);
+  background: var(--t-soft);
+  color: var(--t);
 }
 
 .hub-peek-title h3 {
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--hub-ink);
 }
 
 .hub-peek-where {
   margin-top: 2px;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--t-dark);
+  color: var(--t);
 }
 
 .hub-peek-state {
@@ -2243,14 +2200,13 @@ body:has(.theme-data) .subnav-note {
   align-items: center;
   gap: 6px;
   font-size: 0.8125rem;
-  color: var(--hub-ink-2);
+  color: var(--ink-2);
 }
 
 .hub-peek-line {
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: var(--hub-ink-2);
-  max-width: 46ch;
+  color: var(--ink-2);
 }
 
 .hub-facts > div {
@@ -2258,19 +2214,18 @@ body:has(.theme-data) .subnav-note {
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0;
-  border-top: 1px solid var(--hub-line);
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
 }
 
 .hub-facts dt {
   font-size: 0.8125rem;
-  color: var(--hub-muted);
+  color: var(--ink-2);
 }
 
 .hub-facts dd {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--hub-ink);
   white-space: nowrap;
 }
 
@@ -2279,12 +2234,12 @@ body:has(.theme-data) .subnav-note {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
+  min-height: 40px;
+  padding: 0 18px;
   border-radius: 999px;
-  background: var(--t-dark);
-  color: var(--hub-bg);
-  font-size: 0.9375rem;
+  background: var(--t);
+  color: #fff;
+  font-size: 0.875rem;
   font-weight: 600;
   transition:
     transform var(--fast) var(--ease-out),
@@ -2299,18 +2254,30 @@ body:has(.theme-data) .subnav-note {
   transform: scale(0.97);
 }
 
-.hub-go:focus-visible {
-  outline: 2px solid var(--hub-ink);
-  outline-offset: 3px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .hub-go:hover {
-    filter: brightness(1.08);
+    filter: brightness(1.1);
   }
   .hub-go:hover svg {
     transform: translateX(3px);
   }
+}
+
+/* Needs attention beside the circle */
+.hub-alerts .alist {
+  padding: 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.hub-alerts .arow-title {
+  font-size: 0.875rem;
+}
+
+.hub-alerts .card-head {
+  margin-bottom: 8px;
 }
 
 /* the grouped list, for narrow screens */
@@ -2319,7 +2286,7 @@ body:has(.theme-data) .subnav-note {
 }
 
 .hub-group + .hub-group {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .hub-group-h {
@@ -2329,7 +2296,7 @@ body:has(.theme-data) .subnav-note {
   margin-bottom: 8px;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--t-dark);
+  color: var(--t);
 }
 
 .hub-group-h::before {
@@ -2337,12 +2304,12 @@ body:has(.theme-data) .subnav-note {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--t-dark);
+  background: var(--t);
 }
 
 .hub-group-h span {
   font-weight: 400;
-  color: var(--hub-muted);
+  color: var(--ink-3);
 }
 
 .hub-group ul {
@@ -2356,22 +2323,17 @@ body:has(.theme-data) .subnav-note {
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  min-height: 64px;
-  padding: 10px 14px 10px 10px;
+  min-height: 60px;
+  padding: 10px 12px 10px 10px;
   border-radius: 12px;
-  border: 1px solid var(--hub-line);
-  background: var(--hub-raised);
-  color: var(--hub-ink);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
   transition: transform var(--fast) var(--ease-out);
 }
 
 .hub-tile:active {
   transform: scale(0.98);
-}
-
-.hub-tile:focus-visible {
-  outline: 2px solid var(--hub-ink);
-  outline-offset: 2px;
 }
 
 .hub-tile-icon {
@@ -2380,8 +2342,8 @@ body:has(.theme-data) .subnav-note {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--t-dark) 16%, transparent);
-  color: var(--t-dark);
+  background: var(--t-soft);
+  color: var(--t);
 }
 
 .hub-tile-text {
@@ -2396,109 +2358,37 @@ body:has(.theme-data) .subnav-note {
 
 .hub-tile-fact {
   font-size: 0.75rem;
-  color: var(--hub-muted);
+  color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Needs attention, set for the dark map */
-.hub-alerts .alist,
-.hub-alerts .alist.is-empty {
-  min-height: 420px;
-  padding: 24px;
-  border-radius: 16px;
-  border: 1px solid var(--hub-line);
-  background: var(--hub-raised);
-}
-
-.hub-alerts .alist.is-empty {
-  min-height: 0;
-}
-
-.hub-alerts .card-title {
-  font-size: 1.125rem;
-  color: var(--hub-ink);
-}
-
-.hub-alerts .count {
-  background: rgb(255 255 255 / 0.08);
-  color: var(--hub-ink);
-}
-
-.hub-alerts .alist-gh {
-  border-bottom-color: var(--hub-line);
-}
-
-.hub-alerts .alist-gh.is-bad,
-.hub-alerts .st-icon.is-bad {
-  color: var(--hub-crit);
-}
-
-.hub-alerts .alist-gh.is-warn,
-.hub-alerts .st-icon.is-warn {
-  color: var(--hub-warn);
-}
-
-.hub-alerts .alist-gn,
-.hub-alerts .arow-meta,
-.hub-alerts .alist-empty {
-  color: var(--hub-muted);
-}
-
-.hub-alerts .arow-title {
-  font-size: 0.875rem;
-  color: var(--hub-ink);
-}
-
-.hub-alerts .alist-rows li + li .arow {
-  border-top-color: var(--hub-line);
-}
-
-.hub-alerts .arow:focus-visible {
-  outline-color: var(--hub-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .hub-alerts .arow.is-link:hover {
-    background: rgb(255 255 255 / 0.05);
-  }
-}
-
-.hub-alerts .alist-more {
-  border-color: rgb(255 255 255 / 0.16);
-  background: transparent;
-  color: var(--hub-ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .hub-alerts .alist-more:hover {
-    background: rgb(255 255 255 / 0.06);
-    border-color: rgb(255 255 255 / 0.28);
-  }
-}
-
 @media (max-width: 1240px) {
+  .hub {
+    --hub-node: 58px;
+  }
   .hub-body {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-    grid-template-areas: 'orbit peek' 'alerts alerts';
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    grid-template-areas: 'orbit peek' 'orbit alerts';
+    align-items: start;
   }
   .hub-orbit {
-    max-width: 540px;
-    justify-self: center;
+    max-width: 600px;
   }
-  .hub-alerts .alist {
-    min-height: 0;
+  .hub-side > .hub-peek,
+  .hub-alerts > .alist {
+    height: auto;
   }
 }
 
 @media (max-width: 1100px) {
   .hub-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'orbit' 'peek' 'alerts';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'orbit orbit' 'peek alerts';
   }
-  .hub-peek {
-    min-height: 0;
+  .hub-orbit {
+    max-width: 560px;
   }
 }
 
@@ -2513,23 +2403,13 @@ body:has(.theme-data) .subnav-note {
   }
   .hub-body {
     order: 2;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'alerts';
+    margin-top: 16px;
   }
   .hub-list {
     display: block;
     order: 1;
-    margin-top: 20px;
-  }
-}
-
-@media (max-width: 640px) {
-  .hub {
-    padding: 20px 16px;
-    border-radius: 16px;
-    margin-bottom: 24px;
-  }
-  .hub-title {
-    font-size: 1.25rem;
   }
 }
 
@@ -2539,16 +2419,59 @@ body:has(.theme-data) .subnav-note {
   }
 }
 
-/* Today: key numbers lead the page */
-.sect.is-first {
-  margin-top: 0;
+/* ---------- Today: key numbers as one compact strip above the circle ---------- */
+
+.today-head {
+  margin-bottom: 16px;
 }
 
-.sect.is-first + .hub {
-  margin-top: 40px;
+.kgrid.is-strip {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
 }
 
-/* sources sit under the map as one compact strip */
+.kgrid.is-strip .kcard {
+  min-height: 0;
+  padding: 14px 16px;
+  gap: 4px;
+}
+
+.kgrid.is-strip .k-label {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 0.75rem;
+}
+
+.kgrid.is-strip .k-label-text {
+  white-space: normal;
+}
+
+.kgrid.is-strip .k-value {
+  font-size: 1.625rem;
+}
+
+.kgrid.is-strip .k-note {
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1240px) {
+  .kgrid.is-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .kgrid.is-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+/* sources sit under the circle as one compact strip */
+.srcs-card {
+  margin-top: 24px;
+}
+
 .srcs-card .srclist {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2558,6 +2481,7 @@ body:has(.theme-data) .subnav-note {
 .srcs-card .srclist li a,
 .srcs-card .srclist li + li a {
   border-top: 1px solid var(--line);
+  padding: 10px 8px;
 }
 
 .srcs-card .srclist li:nth-child(-n + 3) a {
@@ -2582,18 +2506,79 @@ body:has(.theme-data) .subnav-note {
   }
 }
 
-@media (max-width: 1240px) {
-  .hub-side {
-    align-self: center;
-  }
-  .hub-side > .hub-peek,
-  .hub-alerts > .alist {
-    height: auto;
-  }
+/* ---------- density: less empty space on every page ---------- */
+
+.app {
+  padding-top: 24px;
 }
 
-/* phones: key numbers lead Today, so they pack two to a row */
+.ph {
+  margin-bottom: 20px;
+}
+
+.panel,
+.card {
+  padding: 20px;
+}
+
+.card-head,
+.panel-head {
+  margin-bottom: 12px;
+}
+
+.kgrid {
+  gap: 12px;
+}
+
+.kcard {
+  min-height: 96px;
+  padding: 16px 20px;
+  gap: 6px;
+}
+
+.k-value {
+  font-size: 1.75rem;
+}
+
+.mk-grid {
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.mk-grid + .panel,
+.panel + .mk-grid,
+.panel + .panel,
+.kgrid + .mk-grid,
+.kgrid + .panel,
+.changes + .kgrid,
+.notice + .kgrid {
+  margin-top: 16px;
+}
+
+.sect {
+  margin-top: 32px;
+}
+
+.group + .group {
+  margin-top: 32px;
+}
+
+.sub-h {
+  margin: 16px 0 8px;
+}
+
+.arow {
+  padding: 10px 8px;
+}
+
 @media (max-width: 640px) {
+  .app {
+    padding-top: 16px;
+  }
+  .panel,
+  .card {
+    padding: 16px;
+  }
   .kgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -2601,11 +2586,11 @@ body:has(.theme-data) .subnav-note {
   .kcard {
     min-height: 0;
     padding: 14px;
-    gap: 6px;
+    gap: 4px;
   }
   .k-label {
     flex-wrap: wrap;
-    gap: 4px 6px;
+    gap: 2px 6px;
     font-size: 0.75rem;
   }
   .k-label-text {
@@ -2617,8 +2602,116 @@ body:has(.theme-data) .subnav-note {
   .k-note {
     font-size: 0.75rem;
   }
-  .hub-alerts .alist,
-  .hub-alerts .alist.is-empty {
-    padding: 16px;
+}
+
+/* the rest of the section, one click away */
+.hub-more {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.hub-peek {
+  grid-template-rows: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.hub-more-h {
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.hub-more ul {
+  display: grid;
+  gap: 2px;
+}
+
+.hub-more a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  margin: 0 -10px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.hub-more a span {
+  flex: 1;
+}
+
+.hub-more-icon {
+  color: var(--t);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hub-more a:hover {
+    background: var(--t-soft);
   }
+}
+
+.hub-peek .hub-go {
+  align-self: flex-start;
+}
+
+/* ---------- no dead space: side-by-side cards share one height ---------- */
+.mk-grid {
+  align-items: stretch;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mk-grid > .stack > .panel:last-child {
+  flex: 1 1 auto;
+}
+
+/* panels in a row fill their cell; the source line sits at the foot */
+.mk-grid > .panel,
+.mk-grid > aside.panel,
+.mk-grid > .stack > .panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.mk-grid > .panel > .chart-src,
+.mk-grid > .stack > .panel > .chart-src {
+  margin-top: auto;
+}
+
+/* the alerts aside: the list fills, so the card never reads as empty */
+.mk-grid > aside.panel .alist,
+.mk-grid > aside.panel ul {
+  flex: 1 1 auto;
+}
+
+/* Marketing "Since …": one row of four on wide screens, so it sits under Month by month without a hole */
+@media (min-width: 1241px) {
+  .stack .life {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stack .life div {
+    padding: 8px 0 8px 14px;
+    border-bottom: 0;
+    border-left: 1px solid var(--line);
+  }
+  .stack .life div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .stack .life dd {
+    font-size: 1.125rem;
+  }
+}
+
+.stack > * {
+  margin-top: 0;
 }

@@ -7,10 +7,6 @@ teams · Watch
 team · On track
 17
 open alerts
-Key numbers
-
-Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.
-
 Active leads
 Sheets
 312
@@ -36,14 +32,7 @@ Data collected
 Snapshot
 ~30.8 M
 Rows from Telangana property sources, plus 3.8 M parcel outlines
-
-Coming soon
-Verified listings arrive with the listings feed.
-
-Konu at a glance
-
-Every team and tool in one place. Point at one to see where it stands; open it from here.
-
+Konu at a glance: every team and tool
 Needs attention
 17
 Act now
@@ -105,3 +94,6 @@ Data inventory · Data
 Snapshot · 29 Nov, 14:09
 GIS parcel map · GIS
 Snapshot · 29 Nov
+
+Coming soon
+Verified listings arrive with the listings feed.
