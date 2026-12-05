@@ -1,6 +1,7 @@
-import { ArrowLeft, ChevronRight, Database, ExternalLink, Info } from 'lucide-react'
-import { ChartSource, STATUS_WORD, href, useLiveTeams } from './shared'
-import { TeamSwitcher } from './TeamPage'
+import { ChevronRight, Database, ExternalLink, Info } from 'lucide-react'
+import { ChartSource, useLiveTeams } from './shared'
+import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { Nil } from './bits'
 import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
 import {
@@ -84,57 +85,39 @@ export default function DataPage() {
   const parcelPct = (INV.parcelsSaved / INV.parcelsExpected) * 100
 
   const items = [
-    { k: 'rows', label: 'Rows saved', value: `~${millions(INV.csvRows)}`, note: 'Structured rows as CSV', tone: 'muted' },
-    { k: 'links', label: 'Sources collected', value: `${INV.collected} of ${INV.links}`, note: `${INV.captcha} blocked by CAPTCHA`, tone: 'is-warn' },
-    { k: 'parcels', label: 'Parcel outlines', value: pctText(parcelPct), note: `${millions(INV.parcelsSaved)} of ${millions(INV.parcelsExpected)}`, tone: 'is-ok' },
-    { k: 'docs', label: 'Documents', value: count(INV.documents), note: `${INV.documentsGb} GB of PDFs and images`, tone: 'muted' },
-    { k: 'pages', label: 'Web pages read', value: count(INV.pages), note: `${INV.tables} tables pulled out`, tone: 'muted' },
-    { k: 'disk', label: 'On disk', value: `${INV.diskGb} GB`, note: 'Crawled 26–29 Nov', tone: 'muted' },
+    { k: 'rows', label: 'Rows saved', value: `~${millions(INV.csvRows)}`, note: 'Structured rows as CSV' },
+    { k: 'links', label: 'Sources collected', value: `${INV.collected} of ${INV.links}`, note: `${INV.captcha} blocked by CAPTCHA`, tone: 'warn' as const },
+    { k: 'parcels', label: 'Parcel outlines', value: pctText(parcelPct), note: `${millions(INV.parcelsSaved)} of ${millions(INV.parcelsExpected)}` },
+    { k: 'docs', label: 'Documents', value: count(INV.documents), note: `${INV.documentsGb} GB of PDFs and images` },
+    { k: 'pages', label: 'Web pages read', value: count(INV.pages), note: `${INV.tables} tables pulled out` },
+    { k: 'disk', label: 'On disk', value: `${INV.diskGb} GB`, note: 'Crawled 26–29 Nov' },
   ]
 
   return (
     <>
-      <div className="crumbs">
-        <a className="back" href={href.home}>
-          <ArrowLeft size={18} aria-hidden /> Home
-        </a>
-        <TeamSwitcher current="data" />
-      </div>
-
-      <div className="team-head">
-        <span className={`team-disc is-${team.status}`}>
-          <Database size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">Data</h1>
-          <p className={`team-status is-${team.status}`}>
-            <span className={`dot is-${team.status}`} aria-hidden /> {STATUS_WORD[team.status]} · {team.headline}
-          </p>
-        </div>
-        <div className="src-info">
-          <span className="source-line">
-            <span className="sample-tag">Snapshot · {shortDate(DATA_AS_OF)}, 14:09</span>
-          </span>
-          <span className="source-line">
-            <a className="btn-quiet" href={DATA_SOURCE_URL} target="_blank" rel="noreferrer noopener">
+      <PageHeader
+        icon={Database}
+        title="Data"
+        status={team.status}
+        reason={team.headline}
+        fresh={<SnapshotPill date={`${shortDate(DATA_AS_OF)}, 14:09`} />}
+        actions={
+          <>
+            <a className="btn" href={DATA_SOURCE_URL} target="_blank" rel="noreferrer noopener">
               Open the data inventory <ExternalLink size={14} aria-hidden />
             </a>
-            <a className="btn-quiet" href={SCRAPE_DASHBOARD_URL} target="_blank" rel="noreferrer noopener">
+            <a className="btn" href={SCRAPE_DASHBOARD_URL} target="_blank" rel="noreferrer noopener">
               Open the scraping dashboard <ExternalLink size={14} aria-hidden />
             </a>
-          </span>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <section className="figures" aria-label="Data collection numbers">
+      <KpiGrid label="Data collection numbers">
         {items.map((f) => (
-          <div key={f.k} className="figure">
-            <p className="kpi-label">{f.label}</p>
-            <p className="kpi-value">{f.value}</p>
-            <p className={`metric-note ${f.tone}`}>{f.note}</p>
-          </div>
+          <KpiCard key={f.k} label={f.label} value={f.value} note={f.note} tone={f.tone} />
         ))}
-      </section>
+      </KpiGrid>
 
       <div className="mk-grid">
         <section className="panel" aria-labelledby="d-cov-h">
@@ -157,21 +140,8 @@ export default function DataPage() {
           </a>
           <Src />
         </section>
-        <aside className="panel" aria-labelledby="d-alerts-h">
-          <h2 id="d-alerts-h" className="panel-title">
-            Needs attention
-          </h2>
-          <ul className="alerts">
-            {mine.map((a) => (
-              <li key={a.id} className="alert is-static">
-                <span className={`dot is-${a.level}`} aria-hidden />
-                <span className="alert-text">
-                  <span>{a.text}</span>
-                  <span className="muted">{a.ago}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+        <aside className="panel">
+          <AlertList alerts={mine} headingId="d-alerts-h" />
         </aside>
       </div>
 
@@ -189,6 +159,7 @@ export default function DataPage() {
               </span>
               <span className="dsrc-metric">{s.metric}</span>
               <span className={`dstate is-${s.state}`}>
+                <StatusIcon level={s.state === 'done' ? 'ok' : s.state === 'stopped' ? 'bad' : s.state === 'partial' ? 'warn' : 'ok'} size={14} />
                 {STATE_WORD[s.state]}
                 {s.note !== 'Complete' && <span> · {s.note}</span>}
               </span>
@@ -302,7 +273,10 @@ export default function DataPage() {
               <span className="fup-l">Proceedings and plans saved</span>
             </div>
             <div className="fup-tile is-warn">
-              <span className="fup-n">84</span>
+              <span className="fup-n">
+                <StatusIcon level="warn" />
+                84
+              </span>
               <span className="fup-l">Missing on HMDA’s server</span>
             </div>
             <div className="fup-tile is-plain">
@@ -345,13 +319,13 @@ export default function DataPage() {
               <tr key={s.site}>
                 <th scope="row">{s.site}</th>
                 <td className="t-num" data-label="Pages">{count(s.pages)}</td>
-                <td className="t-num" data-label="Tables">{s.tables || '—'}</td>
-                <td className="t-num" data-label="Table rows">{s.rows ? count(s.rows) : '—'}</td>
+                <td className="t-num" data-label="Tables">{s.tables || <Nil />}</td>
+                <td className="t-num" data-label="Table rows">{s.rows ? count(s.rows) : <Nil />}</td>
                 <td className="t-num" data-label="Documents saved">
-                  {s.saved ? count(s.saved) : '—'}
+                  {s.saved ? count(s.saved) : <Nil />}
                   {s.size && <span className="muted"> · {s.size}</span>}
                 </td>
-                <td className={`t-num ${s.missed ? 'is-warn' : 'muted'}`} data-label="Not downloaded">{s.missed || '—'}</td>
+                <td className="t-num" data-label="Not downloaded">{s.missed || <Nil />}</td>
               </tr>
             ))}
           </tbody>
@@ -368,7 +342,7 @@ export default function DataPage() {
           <ul className="dlist">
             {NOT_COLLECTED.map((n) => (
               <li key={n.source}>
-                <span className={`dot is-${n.captcha ? 'bad' : 'soon'}`} aria-hidden />
+                <StatusIcon level={n.captcha ? 'bad' : 'soon'} />
                 <span>
                   <strong>{n.source}</strong>
                   <span className="muted">{n.reason}</span>
@@ -386,7 +360,7 @@ export default function DataPage() {
           <ul className="dlist">
             {UNFINISHED.map((u) => (
               <li key={u.item}>
-                <span className={`dot is-${/running/i.test(u.state) ? 'ok' : /stopped/i.test(u.state) ? 'bad' : 'warn'}`} aria-hidden />
+                <StatusIcon level={/running/i.test(u.state) ? 'ok' : /stopped/i.test(u.state) ? 'bad' : 'warn'} />
                 <span>
                   <strong>
                     {u.item} <span className="dlist-state">· {u.state}</span>

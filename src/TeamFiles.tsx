@@ -8,7 +8,6 @@ import {
   IndianRupee,
   Megaphone,
   PenLine,
-  RefreshCw,
   Search,
   TrendingUp,
   Wallet,
@@ -16,7 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { FileGroup, TeamFile } from '../api/excel'
-import { refreshFiles, useFiles, type FileMark } from './files'
+import { useFiles, type FileMark } from './files'
 import { ago } from './meta'
 
 const SHOW = 5
@@ -72,9 +71,14 @@ function FileRow({ f, mark, q, group }: { f: TeamFile; mark?: FileMark; q: strin
           <span className="fname-text">{highlight(f.name, q)}</span>
           {mark && <span className={`fbadge is-${mark}`}>{mark === 'new' ? 'New' : 'Updated'}</span>}
         </span>
-        <span className="muted fmeta">
-          {highlight(f.owner, q)} · {f.lastModified ? changedLabel(f.lastModified) : 'date unknown'}
-          {f.copies > 1 && ` · ${f.copies} copies, newest shown`}
+        <span className="fmeta">
+          <span>{highlight(f.owner, q)}</span>
+          <span className="fdate">{f.lastModified ? changedLabel(f.lastModified) : 'date unknown'}</span>
+          {f.copies > 1 && (
+            <span className="fcopies" title="Repeated copies of this sheet are folded into one row; the newest is shown">
+              {f.copies} copies
+            </span>
+          )}
         </span>
       </span>
       {group && GIcon && (
@@ -106,8 +110,10 @@ function GroupCard({ group, marks }: { group: FileGroup; marks: Record<string, F
           <Icon size={18} strokeWidth={1.75} />
         </span>
         <div className="fgroup-title">
-          <h3 id={`fg-${group.id}`}>{group.name}</h3>
-          <p className="muted">
+          <h2 id={`fg-${group.id}`}>
+            {group.name} <span className="fgroup-n">{group.files.length}</span>
+          </h2>
+          <p className="meta">
             {group.files.length} sheet{group.files.length === 1 ? '' : 's'}
             {latest && ` · latest ${ago(latest)}`}
           </p>
@@ -180,26 +186,7 @@ export default function TeamFiles() {
   }
 
   return (
-    <section className="team-files" aria-labelledby="files-h">
-      <div className="files-bar">
-        <div>
-          <h2 id="files-h" className="section-title">
-            Team files
-          </h2>
-          <p className="muted panel-sub">
-            {d ? `${d.total} Excel sheets from SharePoint and OneDrive.` : 'Excel sheets from SharePoint and OneDrive.'} Opens with your own Microsoft sign-in.
-          </p>
-        </div>
-        <div className="src-info">
-          <span className="source-line">
-            <span className="muted">{s.checkedAt ? `Checked ${ago(s.checkedAt)}` : 'Checking…'}</span>
-            <button className="btn-quiet" onClick={() => refreshFiles(true)} disabled={s.loading} aria-busy={s.loading}>
-              <RefreshCw size={15} aria-hidden className={s.loading ? 'spin' : ''} /> {s.loading ? 'Checking' : 'Refresh'}
-            </button>
-          </span>
-        </div>
-      </div>
-
+    <section className="team-files" aria-label="Team files">
       {s.error && (
         <div className="notice is-warn" role="alert">
           <strong>Could not load the files.</strong> {s.error}.

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ChartSource } from './shared'
-import { ArrowLeft, Check, Map as MapIcon, Search, TriangleAlert } from 'lucide-react'
-import { STATUS_WORD, href, useLiveTeams } from './shared'
-import { TeamSwitcher } from './TeamPage'
+import { Check, Map as MapIcon, Search, TriangleAlert } from 'lucide-react'
+import { useLiveTeams } from './shared'
+import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { useChartHover } from './hover'
 import { shortDate } from './meta'
 import { DISTRICTS, DONE, GIS_AS_OF, GIS_DETAIL, GIS_SOURCE, GIS_TOTALS as T, MISSING, NAWABPET, ORR_DISTRICTS, SETS, TS_MANDALS } from './gis'
 
@@ -14,10 +15,11 @@ const p2 = (n: number) => `${(Math.floor(n * 100) / 100).toFixed(2)}%`
 const mil = (n: number) => `${(n / 1e6).toFixed(2)} M`
 
 // with a number · mapped, no number · left out (these three add up to every row in the source)
+// category colours, not status: teal for a number, hatched for "no number recorded", slate for left out
 const PART = {
-  num: { label: 'Mapped with a number', color: '#1d7f52' },
-  noNum: { label: 'Mapped, no number', color: '#d9a441' },
-  out: { label: 'Left out', color: '#c03a14' },
+  num: { label: 'Mapped with a number', color: 'var(--cat-3)' },
+  noNum: { label: 'Mapped, no number', color: 'var(--hatch)' },
+  out: { label: 'Left out', color: 'var(--cat-5)' },
 }
 
 function Src() {
@@ -74,9 +76,11 @@ type Sort = 'parcels' | 'gaps'
 
 function DistrictBars() {
   const [sort, setSort] = useState<Sort>('parcels')
-  const [hover, setHover] = useState<string | null>(null)
   const share = (d: (typeof DISTRICTS)[number]) => d.noNumber / d.parcels
   const rows = [...DISTRICTS].sort((a, b) => (sort === 'parcels' ? b.parcels - a.parcels : share(b) - share(a)))
+  const { hover: at, setHover: setAt, keys } = useChartHover(rows.length)
+  const hover = at === null ? null : rows[at]?.name
+  const setHover = (name: string | null) => setAt(name === null ? null : rows.findIndex((r) => r.name === name))
   const peak = Math.max(...DISTRICTS.map((d) => d.parcels))
   const avg = T.noNumber / T.mapped
   return (
@@ -99,7 +103,7 @@ function DistrictBars() {
           </span>
         </p>
       </div>
-      <ul className="vbars">
+      <ul className="vbars" {...keys} aria-label="Districts. Use the arrow keys to read each district.">
         {rows.map((d) => {
           const parts = [
             { k: 'num', n: d.parcels - d.noNumber, label: 'With a number', color: PART.num.color },
@@ -108,7 +112,9 @@ function DistrictBars() {
           const s = share(d)
           return (
             <li key={d.name} className={`vrow ${hover === d.name ? 'is-on' : ''}`} onMouseEnter={() => setHover(d.name)} onMouseLeave={() => setHover(null)}>
-              <span className="vname">{d.name}</span>
+              <span className="vname" title={d.name}>
+                {d.name}
+              </span>
               <span
                 className="vbar"
                 style={{ width: `${(d.parcels / peak) * 100}%` }}
@@ -118,7 +124,10 @@ function DistrictBars() {
                 {parts.map((p) => (p.n ? <span key={p.k} style={{ flexGrow: p.n, background: p.color }} /> : null))}
               </span>
               <span className="vnum">{fmt.format(d.parcels)}</span>
-              <span className={`vpct ${s >= 0.045 ? 'is-low' : s <= 0.025 ? 'is-good' : ''}`}>{p1(s * 100)}</span>
+              <span className={`vpct ${s >= 0.045 ? 'is-low' : ''}`}>
+                {s >= 0.045 && <StatusIcon level="warn" size={13} />}
+                {p1(s * 100)}
+              </span>
               {hover === d.name && (
                 <span className="vtip" role="status">
                   <strong>{d.name}</strong>
@@ -171,51 +180,25 @@ export default function GisPage() {
   const mine = alerts.filter((a) => a.team === 'gis')
   const [tg, ts, orr] = SETS
   const items = [
-    { k: 'mapped', label: 'Parcels mapped', value: mil(T.mapped), note: `${p2(pct(T.mapped, T.source))} of the source`, tone: 'is-ok' },
-    { k: 'tg', label: 'Statewide parcels', value: fmt.format(tg.mapped), note: `${T.districts} districts`, tone: 'muted' },
-    { k: 'villages', label: 'Villages mapped', value: fmt.format(T.villages), note: `Bhu Bharati lists ${fmt.format(T.bhuVillages)}`, tone: 'is-warn' },
-    { k: 'num', label: 'Survey number present', value: p1(pct(T.withNumber, T.mapped)), note: `${fmt.format(T.noNumber)} blank`, tone: 'is-ok' },
-    { k: 'ts', label: 'GHMC town survey', value: fmt.format(ts.mapped), note: '15 mandals', tone: 'muted' },
-    { k: 'orr', label: 'ORR cadastral', value: fmt.format(orr.mapped), note: '279 villages', tone: 'muted' },
+    { k: 'mapped', label: 'Parcels mapped', value: mil(T.mapped), note: `${p2(pct(T.mapped, T.source))} of the source` },
+    { k: 'tg', label: 'Statewide parcels', value: fmt.format(tg.mapped), note: `${T.districts} districts` },
+    { k: 'villages', label: 'Villages mapped', value: fmt.format(T.villages), note: `Bhu Bharati lists ${fmt.format(T.bhuVillages)}`, tone: 'warn' as const },
+    { k: 'num', label: 'Survey number present', value: p1(pct(T.withNumber, T.mapped)), note: `${fmt.format(T.noNumber)} blank` },
+    { k: 'ts', label: 'GHMC town survey', value: fmt.format(ts.mapped), note: '15 mandals' },
+    { k: 'orr', label: 'ORR cadastral', value: fmt.format(orr.mapped), note: '279 villages' },
   ]
   const tsRows = TS_MANDALS.map((m) => ({ name: m.name, parcels: m.parcels, noNumber: m.noNumber }))
   const nb = NAWABPET
 
   return (
     <>
-      <div className="crumbs">
-        <a className="back" href={href.home}>
-          <ArrowLeft size={18} aria-hidden /> Home
-        </a>
-        <TeamSwitcher current="gis" />
-      </div>
+      <PageHeader icon={MapIcon} title="GIS" status={team.status} reason={team.headline} fresh={<SnapshotPill date={shortDate(GIS_AS_OF)} />} />
 
-      <div className="team-head">
-        <span className={`team-disc is-${team.status}`}>
-          <MapIcon size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">GIS</h1>
-          <p className={`team-status is-${team.status}`}>
-            <span className={`dot is-${team.status}`} aria-hidden /> {STATUS_WORD[team.status]} · {team.headline}
-          </p>
-        </div>
-        <div className="src-info">
-          <span className="source-line">
-            <span className="sample-tag">Snapshot · {shortDate(GIS_AS_OF)}</span>
-          </span>
-        </div>
-      </div>
-
-      <section className="figures" aria-label="GIS numbers">
+      <KpiGrid label="GIS numbers">
         {items.map((f) => (
-          <div key={f.k} className="figure">
-            <p className="kpi-label">{f.label}</p>
-            <p className="kpi-value">{f.value}</p>
-            <p className={`metric-note ${f.tone}`}>{f.note}</p>
-          </div>
+          <KpiCard key={f.k} label={f.label} value={f.value} note={f.note} tone={f.tone} />
         ))}
-      </section>
+      </KpiGrid>
 
       <div className="mk-grid">
         <section className="panel" aria-labelledby="sets-h">
@@ -233,21 +216,8 @@ export default function GisPage() {
           </div>
           <Src />
         </section>
-        <aside className="panel" aria-labelledby="g-alerts-h">
-          <h2 id="g-alerts-h" className="panel-title">
-            Needs attention
-          </h2>
-          <ul className="alerts">
-            {mine.map((a) => (
-              <li key={a.id} className="alert is-static">
-                <span className={`dot is-${a.level}`} aria-hidden />
-                <span className="alert-text">
-                  <span>{a.text}</span>
-                  <span className="muted">{a.ago}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+        <aside className="panel">
+          <AlertList alerts={mine} headingId="g-alerts-h" />
         </aside>
       </div>
 
@@ -268,7 +238,7 @@ export default function GisPage() {
           <p className="muted panel-sub">
             {fmt.format(ts.mapped)} parcels in {TS_MANDALS.length} mandals · numbered by TS number
           </p>
-          <CountBars rows={tsRows} color="#4f5bd5" />
+          <CountBars rows={tsRows} color="var(--cat-1)" />
           <p className="muted fine">Tirumalagiri is not covered: the layer stops at about latitude 17.456.</p>
           <Src />
         </section>
@@ -280,7 +250,7 @@ export default function GisPage() {
             <p className="muted panel-sub">
               {fmt.format(orr.mapped)} parcels in 279 villages · about {fmt.format(T.overlap)} are also in the statewide set
             </p>
-            <CountBars rows={ORR_DISTRICTS} color="#c98a1b" />
+            <CountBars rows={ORR_DISTRICTS} color="var(--cat-6)" />
             <p className="muted fine">District names as published (before 2016): Patancheruvu under Medak, Malkajgiri under Rangareddy.</p>
             <Src />
           </section>
@@ -296,7 +266,7 @@ export default function GisPage() {
                   Parcels before · {nb.before.villages} villages, {p1(pct(nb.before.complete, nb.before.parcels))} full outlines
                 </span>
               </div>
-              <div className="fup-tile is-ok">
+              <div className="fup-tile is-plain">
                 <span className="fup-n">{fmt.format(nb.now.parcels)}</span>
                 <span className="fup-l">Parcels now · {nb.now.villages} villages, every outline complete</span>
               </div>

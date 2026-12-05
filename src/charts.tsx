@@ -1,19 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DayPoint, WeekPoint } from '../api/meta'
 import { count, cpl, rupees, shortDate } from './meta'
+import { categoryColors } from './palette'
+import { useChartHover } from './hover'
 
-/* Categorical colours from the dataviz reference palette, validated for colour-blind separation.
-   A project keeps its colour whatever its rank; smaller projects fold into a neutral "Other". */
-const SLOTS = ['#257de0', '#f47230', '#00b894'] // blue, orange, aqua
-const FIXED: Record<string, string> = { 'Rainbow Meadows': SLOTS[0], MySecure: SLOTS[1] }
+/* A project keeps its colour on every chart (src/palette.ts); smaller projects fold into "Other". */
 export const OTHER = 'Other'
-const OTHER_COLOR = '#8f8a80'
 
 export function projectColors(projects: string[]) {
-  const map: Record<string, string> = { [OTHER]: OTHER_COLOR }
-  const free = SLOTS.filter((c) => !projects.some((p) => FIXED[p] === c))
-  for (const p of projects) map[p] = FIXED[p] ?? free.shift() ?? OTHER_COLOR
-  return map
+  return categoryColors([...projects, OTHER])
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -44,11 +39,11 @@ export function ProjectDays({ daily, projects }: { daily: DayPoint[]; projects: 
   const [metric, setMetric] = useState<Metric>('spend')
   const [range, setRange] = useState<(typeof RANGES)[number]>(30)
   const [hidden, setHidden] = useState<string[]>([])
-  const [hover, setHover] = useState<number | null>(null)
 
   const series = [...projects, OTHER]
   const colors = projectColors(projects)
   const days = daily.slice(-range)
+  const { hover, setHover, keys } = useChartHover(days.length)
   const fmt = metric === 'spend' ? rupees : count
 
   // value of one series on one day
@@ -110,9 +105,10 @@ export function ProjectDays({ daily, projects }: { daily: DayPoint[]; projects: 
         </div>
         <div
           className="pbars"
-          onMouseLeave={() => setHover(null)}
-          role="img"
-          aria-label={`${metric === 'spend' ? 'Spend' : 'Business leads'} per day for the last ${range} days, by project. Total ${fmt(grand)}.`}
+          {...keys}
+          role="group"
+          aria-roledescription="chart"
+          aria-label={`${metric === 'spend' ? 'Spend' : 'Business leads'} per day for the last ${range} days, by project. Total ${fmt(grand)}. Use the arrow keys to read each day.`}
         >
           {days.map((d, i) => (
             <div key={d.date} className={`pcol ${hover === i ? 'is-on' : ''}`} onMouseEnter={() => setHover(i)}>
@@ -130,7 +126,7 @@ export function ProjectDays({ daily, projects }: { daily: DayPoint[]; projects: 
           {hover !== null && (
             <div
               className={`ptip ${hover > days.length * 0.6 ? 'is-left' : ''}`}
-              style={{ left: `${((hover + 0.5) / days.length) * 100}%` }}
+              style={{ left: `${((hover + 0.5) / days.length) * 100}%`, top: `clamp(0%, calc(${100 - (totals[hover] / top) * 100}% - 16px), 55%)` }}
               role="status"
             >
               <p className="ptip-date">{shortDate(days[hover].date)}</p>
@@ -171,7 +167,7 @@ export function ProjectDays({ daily, projects }: { daily: DayPoint[]; projects: 
 
 export function WeeklyCpl({ weekly }: { weekly: WeekPoint[] }) {
   const [box, width] = useWidth<HTMLDivElement>()
-  const [hover, setHover] = useState<number | null>(null)
+  const { hover, setHover, keys } = useChartHover(weekly.length)
   const H = 200
   const pad = { l: 56, r: 12, t: 14, b: 26 }
   const pts = weekly.map((w) => ({ ...w, c: cpl(w.spend, w.leads) }))
@@ -207,13 +203,12 @@ export function WeeklyCpl({ weekly }: { weekly: WeekPoint[] }) {
   const h = hover !== null ? pts[hover] : null
 
   return (
-    <div className="lchart" ref={box}>
+    <div className="lchart" ref={box} {...keys} role="group" aria-roledescription="chart" aria-label="Cost per lead by week. Use the arrow keys to read each week.">
       {width > 0 && (
         <svg
           width={width}
           height={H}
           onMouseMove={onMove}
-          onMouseLeave={() => setHover(null)}
           role="img"
           aria-label={`Cost per lead by week: ${pts.map((p) => `${shortDate(p.week)} ${p.c ? rupees(p.c) : 'no leads'}`).join(', ')}`}
         >
@@ -242,7 +237,7 @@ export function WeeklyCpl({ weekly }: { weekly: WeekPoint[] }) {
         </svg>
       )}
       {h && hover !== null && (
-        <div className={`ltip ${hover > pts.length * 0.6 ? 'is-left' : ''}`} style={{ left: x(hover) }} role="status">
+        <div className={`ltip ${hover > pts.length * 0.6 ? 'is-left' : ''}`} style={{ left: x(hover), top: Math.max(0, Math.min(H - 90, (h.c !== null ? y(h.c) : H / 2) - 30)) }} role="status">
           <p className="ptip-date">Week of {shortDate(h.week)}</p>
           <p className="ptip-row">
             <span />

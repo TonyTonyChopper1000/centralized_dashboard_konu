@@ -156,7 +156,8 @@ export const TEAMS: Team[] = [
   },
 ]
 
-export type Alert = { id: string; team: TeamId; level: 'bad' | 'warn'; text: string; ago: string }
+// source and since are display-only extras: where the alert comes from and its exact time, shown on hover
+export type Alert = { id: string; team: TeamId; level: 'bad' | 'warn'; text: string; ago: string; source?: string; since?: string }
 
 export const ALERTS: Alert[] = [
   { id: 'd1', team: 'data', level: 'bad', text: '4 source links blocked by CAPTCHA (Bhu Bharati, eCourts, High Court, RERA search)', ago: 'Data inventory, 29 Nov' },

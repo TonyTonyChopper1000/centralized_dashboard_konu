@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Breakdown } from './breakdown'
+import { StatusIcon } from './ui'
 import { Check, ExternalLink, FileSpreadsheet } from 'lucide-react'
 import type { Count, SourceRef, Stage } from '../api/excel'
 import { ago, compactRupees, count, rupees, shortDate } from './meta'
+import { Nil } from './bits'
 
 /* Pipeline stages are ordered, so they use one blue ramp light → dark (dataviz ordinal ramp, step 250 → 650).
    Lost is a warm grey; "Not mentioned" is a pale outline so gaps in the sheet stay visible. */
@@ -12,8 +15,8 @@ export const STAGE_COLOR: Record<Stage, string> = {
   Negotiation: '#1b64be',
   'On hold': '#cbb27a',
   Closed: '#0f4a96',
-  Lost: '#b9b4aa',
-  'Not mentioned': '#ece8e0',
+  Lost: '#8f897e',
+  'Not mentioned': 'var(--hatch)',
   Other: '#d6d1c7',
 }
 export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not mentioned', 'Other']
@@ -64,22 +67,37 @@ export function StageBars({ stages, raw, total }: { stages: { stage: Stage; coun
 
 export function OwnerStack({ owners }: { owners: { owner: string; total: number; stages: Partial<Record<Stage, number>> }[] }) {
   const [hover, setHover] = useState<string | null>(null)
+  useEffect(() => {
+    if (!hover) return
+    const off = () => setHover(null)
+    window.addEventListener('scroll', off, { passive: true })
+    return () => window.removeEventListener('scroll', off)
+  }, [hover])
   const peak = Math.max(1, ...owners.map((o) => o.total))
   const used = STAGE_ORDER.filter((st) => owners.some((o) => o.stages[st]))
   return (
     <div className="ostack">
       <ul>
         {owners.map((o) => (
-          <li key={o.owner} className={`orow ${hover === o.owner ? 'is-on' : ''}`} onMouseEnter={() => setHover(o.owner)} onMouseLeave={() => setHover(null)}>
+          <li
+            key={o.owner}
+            className={`orow ${hover === o.owner ? 'is-on' : ''}`}
+            tabIndex={0}
+            aria-label={`${o.owner}: ${o.total} leads. ${used.filter((st) => o.stages[st]).map((st) => `${st} ${o.stages[st]}`).join(', ')}`}
+            onMouseEnter={() => setHover(o.owner)}
+            onMouseLeave={() => setHover(null)}
+            onFocus={() => setHover(o.owner)}
+            onBlur={() => setHover(null)}
+          >
             <span className="oname">{o.owner}</span>
-            <span className="obar" style={{ width: `${(o.total / peak) * 100}%` }} aria-label={`${o.owner}: ${used.filter((st) => o.stages[st]).map((st) => `${o.stages[st]} ${st}`).join(', ')}`}>
+            <span className="obar" style={{ width: `${(o.total / peak) * 100}%` }} aria-hidden>
               {used.map((st) =>
                 o.stages[st] ? <span key={st} className="oseg" style={{ flexGrow: o.stages[st], background: STAGE_COLOR[st] }} title={`${st}: ${o.stages[st]}`} /> : null,
               )}
             </span>
             <span className="ototal">{o.total}</span>
             {hover === o.owner && (
-              <span className="otip" role="status">
+              <span className="otip" aria-hidden>
                 {used.filter((st) => o.stages[st]).map((st) => (
                   <span key={st}>
                     <i style={{ background: STAGE_COLOR[st] }} /> {st} {o.stages[st]}
@@ -112,8 +130,8 @@ export function FollowUps({
 }) {
   const peak = Math.max(1, ...calendar.map((c) => c.count))
   const tiles = [
-    { k: 'overdue', label: 'Overdue', n: f.overdue, tone: f.overdue ? 'bad' : 'ok' },
-    { k: 'today', label: 'Due today', n: f.today, tone: 'info' },
+    { k: 'overdue', label: 'Overdue', n: f.overdue, tone: f.overdue ? 'bad' : 'plain' },
+    { k: 'today', label: 'Due today', n: f.today, tone: 'plain' },
     { k: 'next7', label: 'Next 7 days', n: f.next7, tone: 'plain' },
     { k: 'later', label: 'Later', n: f.later, tone: 'plain' },
     { k: 'none', label: 'Date not mentioned', n: f.none, tone: f.none ? 'warn' : 'plain' },
@@ -123,7 +141,10 @@ export function FollowUps({
       <div className="fup-tiles">
         {tiles.map((t) => (
           <div key={t.k} className={`fup-tile is-${t.tone}`}>
-            <span className="fup-n">{t.n}</span>
+            <span className="fup-n">
+              {(t.tone === 'bad' || t.tone === 'warn') && <StatusIcon level={t.tone} size={16} />}
+              {t.n}
+            </span>
             <span className="fup-l">{t.label}</span>
           </div>
         ))}
@@ -215,27 +236,15 @@ export function RankBars({ items }: { items: { label: string; count: number }[] 
 /* ---------- site visits: one split bar ---------- */
 
 export function SiteVisitSplit({ done, pending, rejected }: { done: number; pending: number; rejected: number }) {
-  const total = done + pending + rejected || 1
-  const parts = [
-    { k: 'Done', n: done, c: STAGE_COLOR['Site visit'] },
-    { k: 'Yet to complete', n: pending, c: STAGE_COLOR['In discussion'] },
-    { k: 'Rejected', n: rejected, c: STAGE_COLOR.Lost },
-  ]
   return (
-    <div className="svsplit">
-      <div className="svbar" role="img" aria-label={parts.map((p) => `${p.k} ${p.n}`).join(', ')}>
-        {parts.map((p) => (p.n ? <span key={p.k} style={{ flexGrow: p.n, background: p.c }} /> : null))}
-      </div>
-      <div className="svkeys">
-        {parts.map((p) => (
-          <div key={p.k}>
-            <i style={{ background: p.c }} />
-            <strong>{p.n}</strong> <span className="muted">{p.k}</span>
-            <span className="muted"> · {Math.round((p.n / total) * 100)}%</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <Breakdown
+      label="Site visits"
+      items={[
+        { label: 'Done', count: done, color: STAGE_COLOR['Site visit'] },
+        { label: 'Yet to complete', count: pending, color: STAGE_COLOR['In discussion'] },
+        { label: 'Rejected', count: rejected, color: STAGE_COLOR.Lost },
+      ]}
+    />
   )
 }
 
@@ -265,9 +274,11 @@ export function DealLadder({ items, today }: { items: Deal[]; today: string }) {
         return (
           <li key={d.label} className="lrow">
             <div className="lhead">
-              <span className="lname">{d.label}</span>
-              <span className="lvalue">{d.dealValue !== null ? compactRupees(d.dealValue) : '—'}</span>
-              <span className="muted lcomm">commission {d.commission !== null ? compactRupees(d.commission) : '—'}</span>
+              <span className="lname" title={d.label}>
+                {d.label}
+              </span>
+              <span className="lvalue">{d.dealValue !== null ? compactRupees(d.dealValue) : <Nil />}</span>
+              <span className="muted lcomm">commission {d.commission !== null ? compactRupees(d.commission) : <Nil />}</span>
             </div>
             <ol className="lsteps">
               {steps.map((s, i) => (
@@ -279,6 +290,7 @@ export function DealLadder({ items, today }: { items: Deal[]; today: string }) {
               ))}
             </ol>
             <p className={`lexp ${late ? 'is-bad' : 'muted'}`}>
+              {late && <StatusIcon level="bad" size={14} />}
               {d.paid ? 'Payment received' : d.expectedBy ? `${late ? 'Overdue · expected' : 'Expected by'} ${shortDate(d.expectedBy)}` : d.payment || 'Date not mentioned'}
               {d.token ? ` · token ${rupees(d.token)}` : ''}
             </p>

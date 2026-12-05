@@ -43,7 +43,7 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   })
   const zohoAlerts = [
     ...(zoho.data ? liveZohoAlerts(zoho.data) : []),
-    ...(zoho.error ? [{ id: 'zoho-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Zoho CRM could not load', ago: 'just now' }] : []),
+    ...(zoho.error ? [{ id: 'zoho-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Zoho CRM could not load', ago: 'just now', source: 'Zoho CRM' }] : []),
   ]
   const teams = TEAMS.map((t) => {
     if (t.id === 'sales' && biz.data && zoho.data) return withZoho(liveSalesTeam(t, biz.data), zoho.data, zohoAlerts)
@@ -55,9 +55,9 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   const LIVE: TeamId[] = ['marketing', 'sales', 'finance']
   const alerts = [
     ...(meta.data ? liveMarketingAlerts(meta.data) : []),
-    ...(meta.error ? [{ id: 'meta-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Meta Ads data could not load', ago: 'just now' }] : []),
+    ...(meta.error ? [{ id: 'meta-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Meta Ads data could not load', ago: 'just now', source: 'Meta Ads' }] : []),
     ...(biz.data ? liveBizAlerts(biz.data) : []),
-    ...(biz.error ? [{ id: 'biz-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Sales sheets could not load', ago: 'just now' }] : []),
+    ...(biz.error ? [{ id: 'biz-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Sales sheets could not load', ago: 'just now', source: 'Team sheets' }] : []),
     ...zohoAlerts,
     ...ALERTS.filter((a) => !LIVE.includes(a.team)),
   ]
@@ -82,19 +82,21 @@ export const teamLabel = (t: Team) => (t.group ? `${t.name} (${t.group})` : t.na
 
 export const inr = new Intl.NumberFormat('en-IN')
 
+// One money style everywhere: ₹4.22 Cr · ₹6.40 L · ₹5,274 (same as compactRupees in meta.ts)
 export function formatInr(n: number) {
   if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`
-  if (n >= 1e5) return `₹${(n / 1e5).toFixed(1)} L`
+  if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`
   return `₹${inr.format(Math.round(n))}`
 }
 
 /* ---------- hash router: #/  #/overview  #/team/sales ---------- */
 
-export type Route = { page: 'home' } | { page: 'overview' } | { page: 'agents' } | { page: 'agentmap'; area?: string } | { page: 'team'; id: TeamId }
+export type Route = { page: 'home' } | { page: 'files' } | { page: 'agents' } | { page: 'agentmap'; area?: string } | { page: 'team'; id: TeamId }
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/')
-  if (parts[0] === 'overview') return { page: 'overview' }
+  // the old Overview merged into Today; its links still land there
+  if (parts[0] === 'files') return { page: 'files' }
   if (parts[0] === 'agents' && parts[1] === 'map') return { page: 'agentmap', area: parts[2] ? decodeURIComponent(parts[2]) : undefined }
   if (parts[0] === 'agents') return { page: 'agents' }
   if (parts[0] === 'team' && TEAMS.some((t) => t.id === parts[1])) return { page: 'team', id: parts[1] as TeamId }
@@ -113,7 +115,7 @@ export function useRoute(): Route {
 
 export const href = {
   home: '#/',
-  overview: '#/overview',
+  files: '#/files',
   agents: '#/agents',
   agentMap: (area?: string) => (area ? `#/agents/map/${encodeURIComponent(area)}` : '#/agents/map'),
   team: (id: TeamId) => `#/team/${id}`,
@@ -121,5 +123,4 @@ export const href = {
 
 export function go(to: string) {
   window.location.hash = to.slice(1)
-  window.scrollTo({ top: 0 })
 }

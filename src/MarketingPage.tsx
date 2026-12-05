@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { ChartSource } from './shared'
 import { Funnel, ProjectDays, WeeklyCpl } from './charts'
-import { ArrowLeft, Megaphone, RefreshCw } from 'lucide-react'
-import { STATUS_WORD, href, useLiveTeams } from './shared'
-import { TeamSwitcher } from './TeamPage'
+import { Megaphone, RefreshCw } from 'lucide-react'
+import { useLiveTeams } from './shared'
+import { AlertList, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
+import { colorOf } from './palette'
+import { projectColors } from './charts'
+import { Nil } from './bits'
 import {
   ago,
   compactRupees,
@@ -26,43 +29,35 @@ const monthName = (m: string) =>
 function Figures({ d, changed }: { d: MetaOk; changed: string[] }) {
   const now = leadCost(d.thisMonth)
   const before = leadCost(d.lastMonth)
-  const flash = (k: string) => (changed.includes(k) ? 'is-changed' : '')
-  const items = [
-    { k: 'spend', label: 'Ad spend this month', value: rupees(d.thisMonth.spend), note: `Last month ${rupees(d.lastMonth.spend)}`, tone: 'muted' },
-    { k: 'leads', label: 'Business leads this month', value: count(d.thisMonth.leads), note: `Last month ${count(d.lastMonth.leads)}`, tone: 'muted' },
-    {
-      k: 'cpl',
-      label: 'Cost per lead',
-      value: now ? rupees(now) : '—',
-      note: before ? `Last month ${rupees(before)}` : 'No leads last month',
-      tone: now && before ? (now <= before ? 'is-ok' : 'is-warn') : 'muted',
-    },
-    {
-      k: 'running',
-      label: 'Ads running now',
-      value: `${d.running.campaigns} of ${d.totalCampaigns}`,
-      note: d.running.campaigns === 0 ? (d.lastSpendDate ? `Last spend ${shortDate(d.lastSpendDate)}` : 'None yet') : `${d.running.adSets} ad sets`,
-      tone: d.running.campaigns === 0 ? 'is-warn' : 'is-ok',
-    },
-    {
-      k: 'budget',
-      label: 'Daily budget live',
-      value: rupees(d.running.dailyBudget),
-      note: d.running.campaigns === 0 ? 'All campaigns paused' : `About ${rupees(d.running.dailyBudget * 30)} a month`,
-      tone: d.running.campaigns === 0 ? 'is-warn' : 'muted',
-    },
-    { k: 'hiring', label: 'Hiring applicants', value: count(d.thisMonth.hiring), note: `Last month ${count(d.lastMonth.hiring)}`, tone: 'muted' },
-  ]
+  const paused = d.running.campaigns === 0
   return (
-    <section className="figures" aria-label="Marketing numbers">
-      {items.map((f) => (
-        <div key={f.k} className={`figure ${flash(f.k)}`}>
-          <p className="kpi-label">{f.label}</p>
-          <p className="kpi-value">{f.value}</p>
-          <p className={`metric-note ${f.tone}`}>{f.note}</p>
-        </div>
-      ))}
-    </section>
+    <KpiGrid label="Marketing numbers">
+      <KpiCard changed={changed.includes('spend')} label="Ad spend this month" value={rupees(d.thisMonth.spend)} note={`Last month ${rupees(d.lastMonth.spend)}`} />
+      <KpiCard changed={changed.includes('leads')} label="Business leads this month" value={count(d.thisMonth.leads)} note={`Last month ${count(d.lastMonth.leads)}`} />
+      <KpiCard
+        changed={changed.includes('cpl')}
+        label="Cost per lead"
+        value={now ? rupees(now) : '—'}
+        note={before ? `Last month ${rupees(before)}` : 'No leads last month'}
+        dir={now && before && now !== before ? (now > before ? 'up' : 'down') : undefined}
+        tone={now && before && now > before ? 'warn' : undefined}
+      />
+      <KpiCard
+        changed={changed.includes('running')}
+        label="Ads running now"
+        value={`${d.running.campaigns} of ${d.totalCampaigns}`}
+        note={paused ? (d.lastSpendDate ? `Last spend ${shortDate(d.lastSpendDate)}` : 'None yet') : `${d.running.adSets} ad sets`}
+        tone={paused ? 'warn' : undefined}
+      />
+      <KpiCard
+        changed={changed.includes('budget')}
+        label="Daily budget live"
+        value={rupees(d.running.dailyBudget)}
+        note={paused ? 'All campaigns paused' : `About ${rupees(d.running.dailyBudget * 30)} a month`}
+        tone={paused ? 'warn' : undefined}
+      />
+      <KpiCard changed={changed.includes('hiring')} label="Hiring applicants" value={count(d.thisMonth.hiring)} note={`Last month ${count(d.lastMonth.hiring)}`} />
+    </KpiGrid>
   )
 }
 
@@ -99,17 +94,17 @@ function Monthly({ d }: { d: MetaOk }) {
             return (
               <tr key={m.month}>
                 <th scope="row">{monthName(m.month)}</th>
-                <td className="t-bar">
+                <td className="t-bar" data-label="Spend">
                   <span className="cell-bar">
                     <span className="cell-track" aria-hidden>
                       <span className="cell-fill" style={{ transform: `scaleX(${m.spend / peak})` }} />
                     </span>
-                    <span className="cell-val">{m.spend ? rupees(m.spend) : '—'}</span>
+                    <span className="cell-val">{m.spend ? rupees(m.spend) : <Nil />}</span>
                   </span>
                 </td>
-                <td className="t-num">{m.leads ? count(m.leads) : '—'}</td>
-                <td className="t-num">{c ? rupees(c) : '—'}</td>
-                <td className="t-num muted">{m.hiring ? count(m.hiring) : '—'}</td>
+                <td className="t-num" data-label="Leads">{m.leads ? count(m.leads) : <Nil />}</td>
+                <td className="t-num" data-label="Per lead">{c ? rupees(c) : <Nil />}</td>
+                <td className="t-num muted" data-label="Hiring">{m.hiring ? count(m.hiring) : <Nil />}</td>
               </tr>
             )
           })}
@@ -120,7 +115,14 @@ function Monthly({ d }: { d: MetaOk }) {
   )
 }
 
+// the chart's colours, plus a free slot for rows the chart leaves out (Hiring)
+const swatchOf = (d: MetaOk) => {
+  const pc = projectColors([...d.chartProjects, 'Hiring'])
+  return (name: string) => pc[name] ?? colorOf(name)
+}
+
 function Projects({ d }: { d: MetaOk }) {
+  const sw = swatchOf(d)
   const peak = Math.max(1, ...d.projects.map((p) => p.spend30))
   return (
     <section className="panel" aria-labelledby="proj-h">
@@ -152,13 +154,13 @@ function Projects({ d }: { d: MetaOk }) {
               return (
                 <tr key={p.name}>
                   <th scope="row">
-                    <span className="proj-name">
-                      <span className={`dot ${p.running ? 'is-ok' : 'is-idle'}`} aria-hidden />
+                    <span className="proj-name" title={p.name}>
+                      <span className="swatch" style={{ background: sw(p.name) }} aria-hidden />
                       {p.name}
-                      <span className="sr-only">{p.running ? ', running' : ', paused'}</span>
+                      <span className={`run ${p.running ? 'is-on' : ''}`}>{p.running ? 'Running' : 'Paused'}</span>
                     </span>
                   </th>
-                  <td className="t-bar">
+                  <td className="t-bar" data-label="Spend">
                     <span className="cell-bar">
                       <span className="cell-track" aria-hidden>
                         <span className="cell-fill" style={{ transform: `scaleX(${p.spend30 / peak})` }} />
@@ -166,23 +168,21 @@ function Projects({ d }: { d: MetaOk }) {
                       <span className="cell-val">{rupees(p.spend30)}</span>
                     </span>
                   </td>
-                  <td className="t-num">{p.hiring ? <span className="muted">{count(p.leads30)} applicants</span> : count(p.leads30)}</td>
-                  <td className="t-num">{c && !p.hiring ? rupees(c) : '—'}</td>
+                  <td className="t-num" data-label="Leads">{p.hiring ? <span className="muted">{count(p.leads30)} applicants</span> : count(p.leads30)}</td>
+                  <td className="t-num" data-label="Per lead">{c && !p.hiring ? rupees(c) : <Nil />}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       )}
-      <p className="legend muted">
-        <span className="dot is-ok" aria-hidden /> Running <span className="dot is-idle" aria-hidden /> Paused
-      </p>
       <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
     </section>
   )
 }
 
 function Campaigns({ d }: { d: MetaOk }) {
+  const sw = swatchOf(d)
   const [all, setAll] = useState(false)
   const active = d.campaigns.filter((c) => c.running || c.spend30 > 0)
   const list = all ? d.campaigns : active
@@ -199,7 +199,7 @@ function Campaigns({ d }: { d: MetaOk }) {
           {all ? 'Show recent only' : `Show all ${d.campaigns.length}`}
         </button>
       </div>
-      <div className="table-scroll">
+      <div className="table-wrap">
         <table className="table campaigns">
           <thead>
             <tr>
@@ -229,18 +229,20 @@ function Campaigns({ d }: { d: MetaOk }) {
                   <th scope="row" className="camp-name">
                     {c.name}
                   </th>
-                  <td>{c.project}</td>
-                  <td className="muted">{c.goal}</td>
-                  <td>
-                    <span className={`state ${c.running ? 'is-ok' : 'is-idle'}`}>
-                      <span className="dot" aria-hidden />
-                      {c.running ? 'Running' : 'Paused'}
+                  <td data-label="Project">
+                    <span className="proj-name">
+                      <span className="swatch" style={{ background: sw(c.project) }} aria-hidden />
+                      {c.project}
                     </span>
                   </td>
-                  <td className="t-num">{c.dailyBudget ? rupees(c.dailyBudget) : '—'}</td>
-                  <td className="t-num">{c.spend30 ? rupees(c.spend30) : '—'}</td>
-                  <td className="t-num">{c.leads30 ? count(c.leads30) : '—'}</td>
-                  <td className="t-num">{per && !c.hiring ? rupees(per) : '—'}</td>
+                  <td className="muted" data-label="Goal">{c.goal}</td>
+                  <td data-label="Status">
+                    <span className={`run ${c.running ? 'is-on' : ''}`}>{c.running ? 'Running' : 'Paused'}</span>
+                  </td>
+                  <td className="t-num" data-label="Daily budget">{c.dailyBudget ? rupees(c.dailyBudget) : <Nil />}</td>
+                  <td className="t-num" data-label="Spend, 30 days">{c.spend30 ? rupees(c.spend30) : <Nil />}</td>
+                  <td className="t-num" data-label="Leads">{c.leads30 ? count(c.leads30) : <Nil />}</td>
+                  <td className="t-num" data-label="Per lead">{per && !c.hiring ? rupees(per) : <Nil />}</td>
                 </tr>
               )
             })}
@@ -261,8 +263,10 @@ function Edits({ d, changed }: { d: MetaOk; changed: boolean }) {
       <ul className="edits">
         {d.recentEdits.map((e) => (
           <li key={e.name + e.when} className="edit">
-            <span>{e.name}</span>
-            <span className="muted">
+            <span className="edit-name" title={e.name}>
+              {e.name}
+            </span>
+            <span className="meta nowrap">
               {shortDate(e.when)} · {ago(e.when)}
             </span>
           </li>
@@ -282,40 +286,18 @@ export default function MarketingPage() {
 
   return (
     <>
-      <div className="crumbs">
-        <a className="back" href={href.home}>
-          <ArrowLeft size={18} aria-hidden /> Home
-        </a>
-        <TeamSwitcher current="marketing" />
-      </div>
-
-      <div className="team-head">
-        <span className={`team-disc is-${status?.status ?? 'warn'}`}>
-          <Megaphone size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">Marketing</h1>
-          {status ? (
-            <p className={`team-status is-${status.status}`}>
-              <span className={`dot is-${status.status}`} aria-hidden /> {STATUS_WORD[status.status]} · {status.headline}
-            </p>
-          ) : (
-            <p className="team-status muted">{meta.error ? 'Meta data unavailable' : 'Loading Meta data…'}</p>
-          )}
-        </div>
-        <div className="src-info">
-          <span className="source-line">
-            <span className="live-tag">Meta Ads · live</span>
-            {d && <span className="muted">{d.account.name}</span>}
-          </span>
-          <span className="source-line">
-            <span className="muted">{meta.checkedAt ? `Checked ${ago(meta.checkedAt)}` : 'Checking…'}</span>
-            <button className="btn-quiet" onClick={() => refreshMeta(true)} disabled={meta.loading} aria-busy={meta.loading}>
-              <RefreshCw size={15} aria-hidden className={meta.loading ? 'spin' : ''} /> {meta.loading ? 'Checking' : 'Refresh'}
-            </button>
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        icon={Megaphone}
+        title="Marketing"
+        status={status?.status ?? 'warn'}
+        reason={status ? status.headline : meta.error ? 'Meta data unavailable' : 'Loading Meta data…'}
+        fresh={<LivePill checkedAt={meta.checkedAt} error={meta.error} loading={meta.loading} extra={d ? `Meta Ads · ${d.account.name}` : 'Meta Ads'} />}
+        actions={
+          <button className="btn" onClick={() => refreshMeta(true)} disabled={meta.loading} aria-busy={meta.loading}>
+            <RefreshCw size={15} aria-hidden className={meta.loading ? 'spin' : ''} /> {meta.loading ? 'Checking' : 'Refresh'}
+          </button>
+        }
+      />
 
       {meta.error && (
         <div className="notice is-warn" role="alert">
@@ -352,27 +334,8 @@ export default function MarketingPage() {
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
 
-            <aside className="panel" aria-labelledby="mk-alerts-h">
-              <h2 id="mk-alerts-h" className="panel-title">
-                Needs attention
-              </h2>
-              {mAlerts.length === 0 ? (
-                <p className="empty">
-                  <span className="dot is-ok" aria-hidden /> Nothing needs you here.
-                </p>
-              ) : (
-                <ul className="alerts">
-                  {mAlerts.map((a) => (
-                    <li key={a.id} className="alert is-static">
-                      <span className={`dot is-${a.level}`} aria-hidden />
-                      <span className="alert-text">
-                        <span>{a.text}</span>
-                        <span className="muted">{a.ago}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <aside className="panel">
+              <AlertList alerts={mAlerts} headingId="mk-alerts-h" checked={meta.checkedAt ? ago(meta.checkedAt) : undefined} />
             </aside>
           </div>
 

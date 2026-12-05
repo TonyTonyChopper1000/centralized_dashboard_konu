@@ -18,29 +18,57 @@
 }
 
 :root {
-  /* warm paper, dark ink; Konu pink only from the logo */
-  --bg: #f5f3ee;
+  /* Konu Pulse tokens. Every colour is defined once here so a dark theme can override this block later. */
+  --bg: #f7f5f0;
   --surface: #ffffff;
-  --ink: #17191c;
-  --muted: #5d6168;
-  --line: #e3dfd6;
-  --line-strong: #cfc9bd;
-  --accent: #17191c;
-  --brand: #f4004d;
+  --surface-2: #f1eee7;
+  --line: #e6e1d7;
+  --line-strong: #d0cbc0;
+  --ink: #1c1b19;
+  --ink-2: #5e5a52;
+  --ink-3: #6f6a60; /* meta text: 4.9:1 on --bg, 5.4:1 on white (the brief's #7A756B is 4.3:1 on --bg) */
+  --brand: #e0154f; /* Konu crimson: logo, current-page underline, focus ring on the primary button */
+  --action: #1c1b19;
+  --on-action: #ffffff;
 
-  --ok: #1d7f52;
-  --ok-soft: #e3f2ea;
-  --warn: #a8670f;
-  --warn-soft: #fbf0dc;
-  --bad: #c03a14;
-  --bad-soft: #fbe6de;
+  /* status: only for Act now / Watch / On track, always with an icon and a word */
+  --critical: #b42318;
+  --critical-bg: #fee4e2;
+  --warning: #b54708;
+  --warning-bg: #fef0c7;
+  --ok: #067647;
+  --ok-bg: #dcfae6;
+
+  --live: #2e7cf6; /* the "Live" freshness dot, nothing else */
+
+  /* chart categories: a project or portal keeps its slot on every chart */
+  --cat-1: #2e6fd8;
+  --cat-2: #7a5af8;
+  --cat-3: #0e9384;
+  --cat-4: #c11574;
+  --cat-5: #475467;
+  --cat-6: #8a7a2e;
+  --cat-unknown: #d0cbc0;
+  --hatch: repeating-linear-gradient(135deg, #d0cbc0 0 3px, #e6e1d7 3px 6px);
+
+  /* older names, kept as aliases so existing rules follow the new palette */
+  --muted: var(--ink-2);
+  --accent: var(--action);
+  --ok-soft: var(--ok-bg);
+  --warn: var(--warning);
+  --warn-soft: var(--warning-bg);
+  --bad: var(--critical);
+  --bad-soft: var(--critical-bg);
 
   --radius: 14px;
   --radius-sm: 8px;
-  --shadow: 0 1px 2px rgb(23 25 28 / 0.04), 0 6px 20px -8px rgb(23 25 28 / 0.1);
+  --shadow: 0 1px 2px rgba(28, 27, 25, 0.04), 0 4px 16px rgba(28, 27, 25, 0.04);
+  --header-h: 56px;
+  --subnav-h: 0px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --fast: 150ms;
 
   font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
@@ -94,7 +122,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: 6px;
 }

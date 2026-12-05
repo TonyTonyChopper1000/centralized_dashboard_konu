@@ -1,0 +1,106 @@
+Good morning · Saturday, 5 December
+2
+teams · Act now
+3
+teams · Watch
+1
+team · On track
+17
+open alerts
+Needs attention
+17
+Act now
+5
+Cost per lead is up 22% on last month
+Marketing · Meta Ads · 3 h ago
+26 follow-ups are overdue
+Sales · Team sheets · 4 h ago
+664 enquiries have no status yet
+Sales · Zoho CRM · 1 min ago
+4 source links blocked by CAPTCHA (Bhu Bharati, eCourts, High Court, RERA search)
+Data · Data inventory · 29 Nov
+Same listings scraped many times: 73,698 rows are only 27,848 listings
+Tech (PeopleTech) · Scrape profile · 29 Nov
+Show all 17
+Sources and freshness
+Zoho CRM · Sales
+Live · checked just now
+Team sheets · Sales, Finance
+Live · checked just now · edited 2 h ago
+Meta Ads · Marketing
+Live · checked just now
+Property scrape · Tech
+Snapshot · 29 Nov
+Data inventory · Data
+Snapshot · 29 Nov, 14:09
+GIS parcel map · GIS
+Snapshot · 29 Nov
+Teams
+Sales
+4
+open alerts
+Act now
+Active leads:
+312
+Marketing
+2
+open alerts
+Act now
+Cost per lead:
+₹420
+Finance
+1
+open alert
+Watch
+Closed deal value:
+₹4.22 Cr
+Tech
+3
+open alerts
+Watch
+Rows scraped:
+93,621
+Data
+4
+open alerts
+Watch
+Rows saved:
+~30.8 M
+GIS
+3
+open alerts
+On track
+Parcels mapped:
+4.03 M
+Key numbers
+
+Live from Meta Ads, Zoho CRM and the team’s sheets; data collected is the 29 Nov snapshot. Open a card for its page.
+
+Active leads
+Sheets
+312
+26 follow-ups overdue
+Closed deal value
+Sheets
+₹4.22 Cr
+6 deals
+Konu commission
+Sheets
+₹8.44 L
+₹6.40 L received
+Leads from ads
+Meta
+41
+This month · last month 213
+Cost per lead
+Meta
+₹420
+Down.
+Last month ₹422
+Data collected
+Snapshot
+~30.8 M
+Rows from Telangana property sources, plus 3.8 M parcel outlines
+
+Coming soon
+Verified listings arrive with the listings feed.

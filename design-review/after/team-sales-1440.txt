@@ -1,0 +1,402 @@
+Sales
+
+Act now
+26 follow-ups are overdue
+
+Live · checked just now · Zoho CRM and team sheets
+Refresh
+Zoho CRM
+Last edit in Zoho 25 min ago
+Checked just now
+Pipeline, enquiry to deal
+
+Every step counted live in Zoho · the % is how many made it from the step before
+
+Enquiries
+1,874
+52 this week
+Given a status
+1,210
+Called and rated
+65% of previous
+Warm or hot
+40
+Worth chasing
+3% of previous
+Site visits
+41
+Booked in Zoho
+102% of previous
+Offers
+13
+Made on a listing
+32% of previous
+Deals won
+6
+61 still open
+46% of previous
+
+Source
+Zoho CRM · Enquiries, Site Visits, Offers and Deals modules
+
+Enquiries in, calls out
+
+230 enquiries in 30 days (+25 vs the 30 before) · point at a week
+
+This week
+53 enquiries
+259 calls
+
+22 Sept
+6 Oct
+20 Oct
+3 Nov
+17 Nov
+1 Dec
+
+Source
+Zoho CRM · Enquiries (created time) and Calls (call start time)
+
+How warm the leads are
+
+40 of 1,874 enquiries are warm or hot
+
+Cold 66%
+Warm 21%
+Cold
+99
+· 66%
+Warm
+31
+· 21%
+Hot
+9
+· 6%
+Not interested
+7
+· 5%
+Unknown
+4
+· 3%
+Where they come from
+Meta Ads
+820
+NoBroker
+310
+99acres
+290
+MagicBricks
+160
+Website
+120
+Walk-in
+80
+Agents and brokers
+94
+Ad platform
+Facebook
+520
+Instagram
+300
+NoBroker
+310
+99acres
+290
+Housing.com
+110
+
+Source
+Zoho CRM · Enquiries: Client Status, Lead Source and ad platform fields
+
+Deals by stage
+
+92 deals in Zoho · 5 due to close in the next 30 days · 8 past the closing date
+
+Open 61
+Qualification
++10
+Site visit
++6
+Negotiation
++2
+Booking
+Won 6
+Closed won
+Lost 25
+Closed lost
++13
+
+Open value ₹31.20 Cr · won ₹4.22 Cr
+
+Why deals were lost
+Budget
+9
+Location
+7
+Bought elsewhere
+5
+No response
+4
+
+Source
+Zoho CRM · Deals: Stage, Amount, Closing Date and Reason for Loss
+
+Team activity
+
+Logged in Zoho · team totals, not per person
+
+890
+Calls, 30 days
+940 the 30 before
+3.4 min
+Average call
+6,420 calls in all
+2,210
+Follow-ups logged
+All time
+6
+Meetings, next 7 days
+34 in the last 30
+664
+Enquiries with no status
+Need a first call
+12
+Tasks overdue
+48 open
+Calls, by result
+Connected
+520
+Not reachable
+240
+Busy
+130
+
+Source
+Zoho CRM · Calls, Meetings, Tasks and Follow-Up Logs
+
+Team sheets
+Sheet dated 4 Dec
+Checked just now
+Active leads
+312
+3 people on them
+Site visit or negotiating
+115
+35 closed
+Follow-ups overdue
+26
+7 due today
+Ad leads followed up
+56%
+238 of 422
+Expected revenue
+₹1.27 Cr
+From open leads
+Mandates
+12
+17 inventory requests
+Pipeline by stage
+
+312 active leads · point at a stage to see the sheet’s own wording
+
+New
+80 · 26%
+In discussion
+71 · 23%
+Site visit
+62 · 20%
+Negotiation
+53 · 17%
+On hold
+44 · 14%
+Closed
+35 · 11%
+Lost
+26 · 8%
+Not mentioned
+17 · 5%
+What clients are asking for
+3 BHK
+140
+4 BHK villa
+72
+Commercial
+51
+Plot
+49
+
+Source
+Active Leads Sheet · “Active Leads” tab: Pipeline status and Requirement
+
+Needs attention
+4
+Act now
+2
+26 follow-ups are overdue
+Team sheets · 4 h ago
+664 enquiries have no status yet
+Zoho CRM · 1 min ago
+Watch
+2
+184 ad leads not followed up yet
+Team sheets · yesterday
+8 deals are past their closing date
+Zoho CRM · 1 min ago
+Who holds which leads
+
+Active leads per owner (POC), by stage
+
+Ravi Kumar
+118
+Sneha Reddy
+96
+Arjun Varma
+98
+
+New
+In discussion
+Site visit
+Negotiation
+Closed
+Lost
+
+Source
+Active Leads Sheet · “Active Leads” tab: POC column
+
+Interns’ calling
+
+1480 people called · point at a stage for the sheet’s wording
+
+New
+50 · 3%
+In discussion
+44 · 3%
+Site visit
+38 · 3%
+Negotiation
+32 · 2%
+On hold
+26 · 2%
+Closed
+20 · 1%
+Lost
+14 · 1%
+Not mentioned
+8 · 1%
+
+Source
+Active Leads Sheet · “Calling Sheet Interns” tab
+
+Follow-ups
+
+214 leads with a follow-up date · next 14 days
+
+26
+Overdue
+7
+Due today
+31
+Next 7 days
+40
+Later
+110
+Date not mentioned
+S
+5
+5
+S
+6
+3
+M
+7
+1
+T
+8
+6
+W
+9
+4
+T
+10
+2
+F
+11
+S
+12
+5
+S
+13
+3
+M
+14
+1
+T
+15
+6
+W
+16
+4
+T
+17
+2
+F
+18
+Salesperson	Leads	Overdue	Expected revenue
+Ravi Kumar	88	9	₹64.00 L
+Sneha Reddy	71	4	₹42.00 L
+Arjun Varma	55	13	₹21.00 L
+
+Source
+Active Leads Sheet · “Leads” tab: follow-up date, salesperson, closing revenue
+
+Ad leads followed up
+
+Leads from Meta forms with a status or note written by the team
+
+Sky Villas Kokapet
+64% 140/220
+Aurum Tellapur
+53% 80/150
+Konu Commercial
+35% 18/52
+Ad leads arriving, by month
+90
+Sept
+140
+Oct
+151
+Nov
+41
+Dec
+
+Source
+Leads of Both Campaign and Campaign leads sheets · Meta lead-form tabs
+
+Site visits
+
+64 leads · 22 properties sourced for them
+
+Done 64%
+Yet to complete 27%
+Rejected 9%
+Done
+41
+· 64%
+Yet to complete
+17
+· 27%
+Rejected
+6
+· 9%
+Coming up
+6 Dec
+3 visits
+8 Dec
+2 visits
+
+Source
+Active Leads Sheet · “Inventory bussiness site visit” tab
+
+Where these numbers come from
+
+Read live from SharePoint every few minutes. Only totals are shown here; names and numbers stay in the sheets.

@@ -1,7 +1,7 @@
-import { ArrowLeft, RefreshCw, TrendingUp } from "lucide-react";
-import { ChartSource } from './shared'
-import { STATUS_WORD, href, useLiveTeams } from "./shared";
-import { TeamSwitcher } from "./TeamPage";
+import { RefreshCw, TrendingUp } from "lucide-react";
+import { ChartSource, useLiveTeams } from "./shared";
+import { AlertList, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
+import { Nil } from "./bits";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
 import { ago, compactRupees, count, shortDate } from "./meta";
 import {
@@ -30,26 +30,12 @@ function ZohoSection() {
           Zoho CRM
         </h2>
         <span className="source-line">
-          <span className="live-tag">Live</span>
-          {d?.lastChange && (
+                    {d?.lastChange && (
             <span className="muted">Last edit in Zoho {ago(d.lastChange)}</span>
           )}
           <span className="muted">
             {z.checkedAt ? `Checked ${ago(z.checkedAt)}` : "Checking…"}
           </span>
-          <button
-            className="btn-quiet"
-            onClick={() => refreshZoho(true)}
-            disabled={z.loading}
-            aria-busy={z.loading}
-          >
-            <RefreshCw
-              size={15}
-              aria-hidden
-              className={z.loading ? "spin" : ""}
-            />{" "}
-            {z.loading ? "Checking" : "Refresh"}
-          </button>
         </span>
       </div>
 
@@ -178,7 +164,7 @@ function ZohoSection() {
                 <div className="fup-tile is-plain">
                   <span className="fup-n">
                     {d.activity.calls.avgMinutes === null
-                      ? "—"
+                      ? <Nil />
                       : secs(d.activity.calls.avgMinutes)}
                   </span>
                   <span className="fup-l">Average call</span>
@@ -191,7 +177,7 @@ function ZohoSection() {
                 >
                   <span className="fup-n">
                     {d.activity.followUpLogs === null
-                      ? "—"
+                      ? <Nil />
                       : count(d.activity.followUpLogs)}
                   </span>
                   <span className="fup-l">Follow-ups logged</span>
@@ -205,9 +191,12 @@ function ZohoSection() {
                   </span>
                 </div>
                 <div
-                  className={`fup-tile ${d.enquiries.untouched ? "is-warn" : "is-ok"}`}
+                  className={`fup-tile ${d.enquiries.untouched ? "is-warn" : "is-plain"}`}
                 >
-                  <span className="fup-n">{count(d.enquiries.untouched)}</span>
+                  <span className="fup-n">
+                    {d.enquiries.untouched > 0 && <StatusIcon level="warn" />}
+                    {count(d.enquiries.untouched)}
+                  </span>
                   <span className="fup-l">Enquiries with no status</span>
                   <span className="ztile-note">
                     {d.enquiries.untouched ? "Need a first call" : "All rated"}
@@ -216,7 +205,10 @@ function ZohoSection() {
                 <div
                   className={`fup-tile ${d.activity.tasks.overdue ? "is-bad" : "is-plain"}`}
                 >
-                  <span className="fup-n">{d.activity.tasks.overdue}</span>
+                  <span className="fup-n">
+                    {d.activity.tasks.overdue > 0 && <StatusIcon level="bad" />}
+                    {d.activity.tasks.overdue}
+                  </span>
                   <span className="fup-l">Tasks overdue</span>
                   <span className="ztile-note">
                     {d.activity.tasks.open} open
@@ -246,67 +238,28 @@ function Figures({ d, changed }: { d: BizOk; changed: string[] }) {
   const pct = s.campaigns.total
     ? Math.round((s.campaigns.followedUp / s.campaigns.total) * 100)
     : 0;
-  const flash = (k: string) => (changed.includes(k) ? "is-changed" : "");
-  const items = [
-    {
-      k: "pipeline",
-      valueTone: "",
-      label: "Active leads",
-      value: count(s.pipeline.total),
-      note: `${s.pipeline.byOwner.length} people on them`,
-      tone: "muted",
-    },
-    {
-      k: "stages",
-      label: "Site visit or negotiating",
-      value: count(at("Site visit") + at("Negotiation")),
-      note: `${at("Closed")} closed`,
-      tone: "muted",
-    },
-    {
-      k: "overdue",
-      label: "Follow-ups overdue",
-      value: count(s.leads.followUps.overdue),
-      note: s.leads.followUps.overdue
-        ? `${s.leads.followUps.today} due today`
-        : "All on time",
-      tone: s.leads.followUps.overdue ? "muted" : "is-ok",
-      valueTone: s.leads.followUps.overdue ? "is-bad" : "",
-    },
-    {
-      k: "followed",
-      label: "Ad leads followed up",
-      value: `${pct}%`,
-      note: `${count(s.campaigns.followedUp)} of ${count(s.campaigns.total)}`,
-      tone: pct >= 60 ? "is-ok" : "is-warn",
-    },
-    {
-      k: "revenue",
-      label: "Expected revenue",
-      value: compactRupees(s.leads.expectedRevenue),
-      note: "From open leads",
-      tone: "muted",
-    },
-    {
-      k: "mandates",
-      label: "Mandates",
-      value: count(s.pipeline.mandates),
-      note: `${s.campaigns.inventoryRequests} inventory requests`,
-      tone: "muted",
-    },
-  ];
+  const overdue = s.leads.followUps.overdue;
   return (
-    <section className="figures" aria-label="Sales numbers">
-      {items.map((f) => (
-        <div key={f.k} className={`figure ${flash(f.k)}`}>
-          <p className="kpi-label">{f.label}</p>
-          <p className={`kpi-value ${"valueTone" in f ? f.valueTone : ""}`}>
-            {f.value}
-          </p>
-          <p className={`metric-note ${f.tone}`}>{f.note}</p>
-        </div>
-      ))}
-    </section>
+    <KpiGrid label="Sales numbers">
+      <KpiCard changed={changed.includes("pipeline")} label="Active leads" value={count(s.pipeline.total)} note={`${s.pipeline.byOwner.length} people on them`} />
+      <KpiCard changed={changed.includes("stages")} label="Site visit or negotiating" value={count(at("Site visit") + at("Negotiation"))} note={`${at("Closed")} closed`} />
+      <KpiCard
+        changed={changed.includes("overdue")}
+        label="Follow-ups overdue"
+        value={count(overdue)}
+        note={overdue ? `${s.leads.followUps.today} due today` : "All on time"}
+        tone={overdue ? "bad" : undefined}
+      />
+      <KpiCard
+        changed={changed.includes("followed")}
+        label="Ad leads followed up"
+        value={`${pct}%`}
+        note={`${count(s.campaigns.followedUp)} of ${count(s.campaigns.total)}`}
+        tone={pct >= 60 ? undefined : "warn"}
+      />
+      <KpiCard changed={changed.includes("revenue")} label="Expected revenue" value={compactRupees(s.leads.expectedRevenue)} note="From open leads" />
+      <KpiCard changed={changed.includes("mandates")} label="Mandates" value={count(s.pipeline.mandates)} note={`${s.campaigns.inventoryRequests} inventory requests`} />
+    </KpiGrid>
   );
 }
 
@@ -324,32 +277,26 @@ export default function SalesPage() {
 
   return (
     <>
-      <div className="crumbs">
-        <a className="back" href={href.home}>
-          <ArrowLeft size={18} aria-hidden /> Home
-        </a>
-        <TeamSwitcher current="sales" />
-      </div>
-
-      <div className="team-head">
-        <span className={`team-disc is-${team.status}`}>
-          <TrendingUp size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">Sales</h1>
-          <p className={`team-status is-${team.status}`}>
-            <span className={`dot is-${team.status}`} aria-hidden />{" "}
-            {d
-              ? `${STATUS_WORD[team.status]} · ${team.headline}`
-              : team.headline}
-          </p>
-        </div>
-        <div className="src-info">
-          <span className="live-tag">
-            Live from Zoho CRM and the team sheets
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        icon={TrendingUp}
+        title="Sales"
+        status={team.status}
+        reason={team.headline}
+        fresh={<LivePill checkedAt={z.checkedAt ?? b.checkedAt} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
+        actions={
+          <button
+            className="btn"
+            onClick={() => {
+              refreshZoho(true);
+              refreshBusiness(true);
+            }}
+            disabled={z.loading || b.loading}
+            aria-busy={z.loading || b.loading}
+          >
+            <RefreshCw size={15} aria-hidden className={z.loading || b.loading ? "spin" : ""} /> {z.loading || b.loading ? "Checking" : "Refresh"}
+          </button>
+        }
+      />
 
       {changes.length > 0 && (
         <section
@@ -383,19 +330,6 @@ export default function SalesPage() {
             <span className="muted">
               {b.checkedAt ? `Checked ${ago(b.checkedAt)}` : "Checking…"}
             </span>
-            <button
-              className="btn-quiet"
-              onClick={() => refreshBusiness(true)}
-              disabled={b.loading}
-              aria-busy={b.loading}
-            >
-              <RefreshCw
-                size={15}
-                aria-hidden
-                className={b.loading ? "spin" : ""}
-              />{" "}
-              {b.loading ? "Checking" : "Refresh"}
-            </button>
           </span>
         </div>
 
@@ -438,28 +372,8 @@ export default function SalesPage() {
                 </div>
                 <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: Pipeline status and Requirement" />
               </section>
-              <aside className="panel" aria-labelledby="s-alerts-h">
-                <h3 id="s-alerts-h" className="panel-title">
-                  Needs attention
-                </h3>
-                {mine.length === 0 ? (
-                  <p className="empty">
-                    <span className="dot is-ok" aria-hidden /> Nothing needs you
-                    here.
-                  </p>
-                ) : (
-                  <ul className="alerts">
-                    {mine.map((a) => (
-                      <li key={a.id} className="alert is-static">
-                        <span className={`dot is-${a.level}`} aria-hidden />
-                        <span className="alert-text">
-                          <span>{a.text}</span>
-                          <span className="muted">{a.ago}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              <aside className="panel">
+                <AlertList alerts={mine} headingId="s-alerts-h" checked={b.checkedAt ? ago(b.checkedAt) : undefined} />
               </aside>
             </div>
 
@@ -523,14 +437,12 @@ export default function SalesPage() {
                       {d.sales.leads.bySalesPerson.map((p) => (
                         <tr key={p.name}>
                           <th scope="row">{p.name}</th>
-                          <td className="t-num">{p.total}</td>
-                          <td
-                            className={`t-num ${p.overdue ? "is-bad" : "muted"}`}
-                          >
-                            {p.overdue || "—"}
+                          <td className="t-num" data-label="Leads">{p.total}</td>
+                          <td className="t-num" data-label="Overdue">
+                            {p.overdue || <Nil />}
                           </td>
-                          <td className="t-num">
-                            {p.revenue ? compactRupees(p.revenue) : "—"}
+                          <td className="t-num" data-label="Expected revenue">
+                            {p.revenue ? compactRupees(p.revenue) : <Nil />}
                           </td>
                         </tr>
                       ))}

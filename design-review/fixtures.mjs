@@ -1,0 +1,208 @@
+// Deterministic stand-in API responses for the before/after screenshots.
+// Shapes follow the types in api/meta.ts, api/excel.ts and api/zoho.ts. Numbers are made up
+// but fixed, so the same values render before and after the redesign.
+export const NOW = Date.parse('2026-12-05T09:00:00+05:30')
+const iso = (minsAgo) => new Date(NOW - minsAgo * 60_000).toISOString()
+const day = (d) => new Date(NOW - d * 86_400_000).toISOString().slice(0, 10)
+
+const tot = (spend, hiringSpend, leads, hiring) => ({ spend, hiringSpend, impressions: spend * 52, reach: spend * 31, clicks: Math.round(spend / 9), leads, hiring })
+const PROJ = ['Sky Villas Kokapet', 'Aurum Tellapur', 'Konu Commercial']
+const daily = Array.from({ length: 90 }, (_, i) => {
+  const d = 89 - i
+  const s = 900 + ((i * 37) % 700)
+  const l = (i * 7) % 6
+  return { date: day(d), spend: s, leads: l, hiring: i % 9 === 0 ? 1 : 0, byProject: { [PROJ[0]]: { spend: s * 0.5, leads: Math.ceil(l / 2) }, [PROJ[1]]: { spend: s * 0.3, leads: Math.floor(l / 3) }, [PROJ[2]]: { spend: s * 0.2, leads: 0 } } }
+})
+export const meta = {
+  ok: true,
+  fetchedAt: iso(1),
+  apiVersion: 'v21.0',
+  account: { id: 'act_1', name: 'Konu', currency: 'INR', timezone: 'Asia/Kolkata' },
+  lifetime: { ...tot(684210, 42000, 1290, 88), since: '2025-06-01' },
+  thisMonth: { ...tot(18420, 1200, 41, 3), from: '2026-12-01', to: '2026-12-05' },
+  lastMonth: { ...tot(96310, 6400, 213, 11), from: '2026-11-01', to: '2026-11-30' },
+  last30: tot(91200, 5200, 198, 9),
+  daily,
+  weekly: Array.from({ length: 12 }, (_, i) => ({ week: day(7 * (11 - i) + 4), spend: 14000 + ((i * 1311) % 9000), leads: 20 + ((i * 7) % 30) })),
+  chartProjects: PROJ,
+  funnel: { seen: 2843100, clicks: 31240, leads: 213 },
+  alerts: [
+    { id: 'cpl-up', level: 'bad', text: 'Cost per lead is up 22% on last month', since: iso(180) },
+    { id: 'adset-learning', level: 'warn', text: '4 ad sets are stuck in learning', since: iso(1500) },
+  ],
+  monthly: Array.from({ length: 6 }, (_, i) => ({ month: `2026-${String(7 + i).padStart(2, '0')}`, spend: 60000 + i * 8000, hiringSpend: 3000 + i * 500, leads: 140 + i * 15, hiring: 6 + i })),
+  running: { campaigns: 5, adSets: 4, dailyBudget: 3800 },
+  totalCampaigns: 14,
+  lastSpendDate: day(0),
+  campaigns: [
+    { id: 'c1', name: 'Sky Villas Kokapet | Leads | Nov', project: PROJ[0], goal: 'Leads', hiring: false, running: true, dailyBudget: 1500, spend30: 41200, leads30: 102, updated: iso(600) },
+    { id: 'c2', name: 'Aurum Tellapur | Leads', project: PROJ[1], goal: 'Leads', hiring: false, running: true, dailyBudget: 1000, spend30: 26400, leads30: 61, updated: iso(3000) },
+    { id: 'c3', name: 'Konu Commercial | Awareness', project: PROJ[2], goal: 'Awareness', hiring: false, running: true, dailyBudget: 600, spend30: 14100, leads30: 18, updated: iso(9000) },
+    { id: 'c4', name: 'Hiring | Sales associates Hyderabad', project: 'Hiring', goal: 'Leads', hiring: true, running: true, dailyBudget: 400, spend30: 5200, leads30: 9, updated: iso(20000) },
+    { id: 'c5', name: 'Retargeting | All projects', project: 'Other', goal: 'Leads', hiring: false, running: true, dailyBudget: 300, spend30: 4300, leads30: 8, updated: iso(40000) },
+  ],
+  projects: [
+    { name: PROJ[0], spend30: 41200, leads30: 102, running: true, hiring: false },
+    { name: PROJ[1], spend30: 26400, leads30: 61, running: true, hiring: false },
+    { name: PROJ[2], spend30: 14100, leads30: 18, running: true, hiring: false },
+    { name: 'Other', spend30: 4300, leads30: 8, running: true, hiring: false },
+    { name: 'Hiring', spend30: 5200, leads30: 9, running: true, hiring: true },
+  ],
+  recentEdits: [
+    { name: 'Sky Villas Kokapet | Leads | Nov', when: iso(600) },
+    { name: 'Aurum Tellapur | Leads', when: iso(3000) },
+  ],
+}
+
+const ST = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not mentioned']
+const stages = (base) => ST.map((stage, i) => ({ stage, count: Math.max(0, base - i * Math.ceil(base / 9)) }))
+export const business = {
+  ok: true,
+  checkedAt: iso(2),
+  sales: {
+    pipeline: {
+      total: 312,
+      stages: stages(80),
+      raw: [{ label: 'Interested', count: 120 }, { label: 'Call back', count: 88 }, { label: 'Visited', count: 41 }, { label: 'Not interested', count: 63 }],
+      byOwner: [
+        { owner: 'Ravi Kumar', total: 118, stages: { New: 30, 'In discussion': 40, 'Site visit': 20, Negotiation: 8, Closed: 4 } },
+        { owner: 'Sneha Reddy', total: 96, stages: { New: 22, 'In discussion': 31, 'Site visit': 18, Negotiation: 6, Closed: 3 } },
+        { owner: 'Arjun Varma', total: 98, stages: { New: 40, 'In discussion': 28, 'Site visit': 9, Negotiation: 3, Lost: 5 } },
+      ],
+      byRequirement: [{ label: '3 BHK', count: 140 }, { label: '4 BHK villa', count: 72 }, { label: 'Commercial', count: 51 }, { label: 'Plot', count: 49 }],
+      mandates: 12,
+      kReport: [{ label: 'Hot', count: 24 }, { label: 'Warm', count: 61 }, { label: 'Cold', count: 99 }],
+      asOf: day(1),
+    },
+    leads: {
+      total: 214,
+      stages: stages(60),
+      raw: [{ label: 'Follow up', count: 90 }, { label: 'Site visit planned', count: 30 }],
+      bySalesPerson: [
+        { name: 'Ravi Kumar', total: 88, overdue: 9, revenue: 6400000 },
+        { name: 'Sneha Reddy', total: 71, overdue: 4, revenue: 4200000 },
+        { name: 'Arjun Varma', total: 55, overdue: 13, revenue: 2100000 },
+      ],
+      expectedRevenue: 12700000,
+      followUps: { overdue: 26, today: 7, next7: 31, later: 40, none: 110 },
+      unreadDates: ['next week', 'after diwali'],
+      calendar: Array.from({ length: 14 }, (_, i) => ({ date: day(-i), count: (i * 5) % 7 })),
+    },
+    siteVisits: { leads: 64, done: 41, pending: 17, rejected: 6, sourced: 22, upcoming: [{ date: day(-1), count: 3 }, { date: day(-3), count: 2 }] },
+    calling: { total: 1480, raw: [{ label: 'Connected', count: 620 }, { label: 'Not reachable', count: 540 }, { label: 'Busy', count: 320 }], stages: stages(50) },
+    campaigns: {
+      total: 422,
+      followedUp: 238,
+      projects: [
+        { project: PROJ[0], leads: 220, followedUp: 140, stages: stages(30) },
+        { project: PROJ[1], leads: 150, followedUp: 80, stages: stages(20) },
+        { project: PROJ[2], leads: 52, followedUp: 18, stages: stages(8) },
+      ],
+      byMonth: [{ month: '2026-09', count: 90 }, { month: '2026-10', count: 140 }, { month: '2026-11', count: 151 }, { month: '2026-12', count: 41 }],
+      inventoryRequests: 17,
+    },
+  },
+  finance: {
+    closures: {
+      deals: 6,
+      dealValue: 42200000,
+      commission: 844000,
+      tokens: 300000,
+      received: 640000,
+      invoiced: 5,
+      paid: 4,
+      items: [
+        { label: 'Sky Villas Kokapet · Villa 14', dealValue: 18500000, commission: 370000, token: 100000, invoiced: true, paid: true, expectedBy: null, payment: 'Received' },
+        { label: 'Aurum Tellapur · 3B-1204', dealValue: 9400000, commission: 188000, token: 50000, invoiced: true, paid: true, expectedBy: null, payment: 'Received' },
+        { label: 'Konu Commercial · Unit 3', dealValue: 7200000, commission: 144000, token: 100000, invoiced: true, paid: false, expectedBy: day(-12), payment: 'Pending' },
+        { label: 'Resale · Gachibowli 2BHK', dealValue: 5274000, commission: 105480, token: 50000, invoiced: true, paid: true, expectedBy: null, payment: 'Received' },
+        { label: 'Plot · Shankarpally', dealValue: 1826000, commission: 36520, token: null, invoiced: false, paid: true, expectedBy: null, payment: 'Received' },
+        { label: 'Rental · Kondapur office', dealValue: null, commission: null, token: null, invoiced: false, paid: false, expectedBy: null, payment: '' },
+      ],
+    },
+    pipelineRevenue: { total: 12700000, byStage: [{ stage: 'Negotiation', amount: 6400000, count: 9 }, { stage: 'Site visit', amount: 4200000, count: 18 }, { stage: 'In discussion', amount: 2100000, count: 40 }] },
+    revenuePlan: { total: 2400000, byMonth: [{ month: '2026-12', amount: 640000, count: 3 }, { month: '2027-01', amount: 900000, count: 4 }, { month: '2027-02', amount: 860000, count: 3 }], lastModified: iso(4000) },
+    adPlan: { title: 'December ad budget', projects: [{ project: PROJ[0], daily: 1500, monthly: 45000, gst: 8100, total: 53100 }, { project: PROJ[1], daily: 1000, monthly: 30000, gst: 5400, total: 35400 }, { project: PROJ[2], daily: 600, monthly: 18000, gst: 3240, total: 21240 }], monthly: 93000, total: 109740, lastModified: iso(8000) },
+  },
+  alerts: [
+    { id: 'overdue', team: 'sales', level: 'bad', text: '26 follow-ups are overdue', since: iso(240) },
+    { id: 'adleads', team: 'sales', level: 'warn', text: '184 ad leads not followed up yet', since: iso(2000) },
+    { id: 'collect', team: 'finance', level: 'warn', text: '₹2,04,000 commission still to collect', since: iso(5000) },
+  ],
+  sources: [
+    { key: 'active_leads', name: 'Active leads', url: 'https://example.sharepoint.com/a', lastModified: iso(90), owner: 'Sales', tabs: ['Leads'] },
+    { key: 'targets', name: 'Targets', url: 'https://example.sharepoint.com/b', lastModified: iso(3000), owner: 'Finance', tabs: ['Closures'] },
+    { key: 'campaign_leads', name: 'Campaign leads', url: 'https://example.sharepoint.com/c', lastModified: iso(400), owner: 'Marketing', tabs: ['Sky Villas', 'Aurum'] },
+  ],
+  unmapped: [],
+}
+
+export const files = {
+  ok: true,
+  checkedAt: iso(3),
+  total: 14,
+  hidden: 2,
+  groups: [
+    { id: 'campaign-leads', name: 'Campaign leads', files: [
+      { id: 'f1', name: 'Leads of both campaigns - Sky Villas Kokapet and Aurum Tellapur (final, updated weekly).xlsx', url: 'https://example.sharepoint.com/f1', owner: 'Marketing', lastModified: iso(400), copies: 3 },
+      { id: 'f2', name: 'Campaign leads Nov.xlsx', url: 'https://example.sharepoint.com/f2', owner: 'Marketing', lastModified: iso(9000), copies: 1 },
+    ] },
+    { id: 'sales-leads', name: 'Sales leads & clients', files: [
+      { id: 'f3', name: 'Active leads tracker 2026.xlsx', url: 'https://example.sharepoint.com/f3', owner: 'Sales', lastModified: iso(90), copies: 1 },
+      { id: 'f4', name: 'Agent leads - Hyderabad west zone - Gachibowli, Kondapur, Madhapur.xlsx', url: 'https://example.sharepoint.com/f4', owner: 'Sales', lastModified: iso(20000), copies: 2 },
+      { id: 'f5', name: 'Cold calling list.xlsx', url: 'https://example.sharepoint.com/f5', owner: 'Sales', lastModified: null, copies: 1 },
+    ] },
+    { id: 'finance', name: 'Finance & budgets', files: [
+      { id: 'f6', name: 'Konu budget FY26-27.xlsx', url: 'https://example.sharepoint.com/f6', owner: 'Finance', lastModified: iso(3000), copies: 1 },
+      { id: 'f7', name: 'P&L monthly.xlsx', url: 'https://example.sharepoint.com/f7', owner: 'Finance', lastModified: iso(30000), copies: 1 },
+    ] },
+  ],
+}
+
+const zc = (pairs) => pairs.map(([label, count]) => ({ label, count }))
+export const zoho = {
+  ok: true,
+  checkedAt: iso(1),
+  lastChange: iso(25),
+  enquiries: {
+    total: 1874,
+    converted: 64,
+    new7: 52,
+    new30: 230,
+    prev30: 205,
+    worked: 1210,
+    untouched: 664,
+    quiet14: 118,
+    weekly: Array.from({ length: 12 }, (_, i) => ({ week: day(7 * (11 - i) + 4), count: 30 + ((i * 13) % 40) })),
+    byStatus: zc([['Cold', 99], ['Warm', 31], ['Hot', 9], ['Not interested', 7], ['Unknown', 4]]),
+    bySource: zc([['Meta Ads', 820], ['NoBroker', 310], ['99acres', 290], ['MagicBricks', 160], ['Website', 120], ['Walk-in', 80], ['Agents and brokers', 94]]),
+    byCampaign: zc([['Sky Villas Kokapet Nov', 410], ['Aurum Tellapur', 260], ['Retargeting', 150]]),
+    byInterest: zc([['3 BHK', 700], ['Villa', 420], ['Commercial', 190], ['Plot', 140]]),
+    byPlatform: zc([['Facebook', 520], ['Instagram', 300], ['NoBroker', 310], ['99acres', 290], ['Housing.com', 110]]),
+  },
+  deals: {
+    total: 92, open: 61, openValue: 312000000, weighted: 88000000, won: 6, wonValue: 42200000, lost: 25, lostValue: 61000000, withAmount: 70,
+    stages: [
+      { stage: 'Qualification', count: 22, value: 90000000, kind: 'open' },
+      { stage: 'Site visit', count: 18, value: 82000000, kind: 'open' },
+      { stage: 'Negotiation', count: 14, value: 96000000, kind: 'open' },
+      { stage: 'Booking', count: 7, value: 44000000, kind: 'open' },
+      { stage: 'Closed won', count: 6, value: 42200000, kind: 'won' },
+      { stage: 'Closed lost', count: 25, value: 61000000, kind: 'lost' },
+    ],
+    lossReasons: zc([['Budget', 9], ['Location', 7], ['Bought elsewhere', 5], ['No response', 4]]),
+    closingSoon: 5, pastClose: 8, stuck14: 11,
+  },
+  activity: {
+    calls: { total: 6420, last30: 890, prev30: 940, avgMinutes: 3.4, byResult: zc([['Connected', 520], ['Not reachable', 240], ['Busy', 130]]), byType: zc([['Outbound', 800], ['Inbound', 90]]), weekly: Array.from({ length: 12 }, (_, i) => ({ week: day(7 * (11 - i) + 4), count: 180 + ((i * 29) % 80) })) },
+    meetings: { last30: 34, next7: 6 },
+    tasks: { open: 48, overdue: 12 },
+    siteVisits: 41,
+    offers: 13,
+    followUpLogs: 2210,
+  },
+  alerts: [
+    { id: 'untouched', level: 'bad', text: '664 enquiries have no status yet', },
+    { id: 'pastclose', level: 'warn', text: '8 deals are past their closing date' },
+  ],
+}

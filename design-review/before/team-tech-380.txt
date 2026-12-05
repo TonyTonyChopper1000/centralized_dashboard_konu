@@ -1,0 +1,286 @@
+Home
+Sales
+Marketing
+Finance
+Tech
+Data
+GIS
+Tech (PeopleTech)
+
+Watch · 93,621 listing rows scraped · cleaning needed
+
+Snapshot · 29 Nov
+Open the scrape profile
+
+Rows scraped
+
+93,621
+
+30 columns · 30.4 MB
+
+Portals
+
+4
+
+NoBroker leads with 48%
+
+Unique listings
+
+27,848
+
+From 40,529 links
+
+Clean rows
+
+83%
+
+77,900 usable
+
+In Hyderabad, clean
+
+69,528
+
+74% of all rows
+
+Median price
+
+₹1.25 Cr
+
+₹7,514 per sq ft
+
+From raw scrape to usable rows
+
+Property listings from NoBroker, MagicBricks, SquareYards and 99acres, mostly in Hyderabad
+
+Rows scraped
+93,621
+Nov 2025 to Jun 2026
+83%
+Clean rows
+77,900
+Duplicates and outliers out
+In Hyderabad
+69,528
+Inside the city, by map point
+One listing, many rows
+73,698 rows with a link
+27,848 real listings
+
+Each listing is scraped 2.6 times on average. Keeping one row per listing per month is the first clean-up; until then, counts of “listings” are inflated.
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
+Needs attention
+Same listings scraped many times: 73,698 rows are only 27,848 listings
+Scrape profile, 29 Nov
+7,069 exact duplicate rows in the scrape
+Scrape profile, 29 Nov
+11,093 scraped rows fall outside Hyderabad
+Scrape profile, 29 Nov
+Where the rows come from
+
+Portal read from each row’s link · 93,621 rows
+
+NoBroker
+44,504
+48%
+MagicBricks
+18,818
+20%
+SquareYards
+6,225
+7%
+99acres
+4,149
+4%
+Not mentioned
+19,923
+21%
+When they were listed
+
+87,700 rows fall in Nov 2025 to Jun 2026. May 2026 alone holds 37,895, the biggest month. About 1,345 rows are rentals mixed in with sales.
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
+Price, rate and size
+
+The dark band is the middle half of listings; the line is the median
+
+Price
+₹1.25 Cr
+median
+₹70 L
+₹2.25 Cr
+Price per sq ft
+₹7,514
+median
+₹5,517
+₹10,840
+Size
+1,500 sq ft
+median
+1,090 sq ft
+2,250 sq ft
+Building costs carried on each row
+₹380
+Cement · per 50 kg bag
+Range ₹300 to ₹418
+₹58,000
+Steel (TMT) · per tonne
+Range ₹48,000 to ₹71,000
+
+One monthly price repeated on every row, not a price per listing.
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
+How complete each field is
+
+Share of rows with a value · green 90%+, amber 60–90%, red under 60%
+
+Area (sq ft)
+99%
+Transaction type
+“Immediately” is a possession date, not a type
+31% real
+Year and month
+98%
+Price
+97%
+Bathrooms
+96%
+BHK
+96%
+Construction status
+96%
+Price per sq ft
+Disagrees with price ÷ area in 13,671 rows
+95%
+Latitude and longitude
+Many are locality centres, not exact points
+94%
+Locality
+2,586 names, with repeats
+86%
+Listing link
+79%
+Furnishing
+76%
+Property age
+76%
+Society or project
+75%
+Facing
+74%
+Ownership
+“Ownership Type” placeholder in 36,422 rows
+32% real
+Overlooking
+Mixed with landmark names
+70%
+Car parking
+62%
+Total floors
+60%
+Floor number
+59%
+Balconies
+56%
+PIN code
+26%
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
+What is on the market
+
+Homes by size, stage and finish, as listed
+
+Bedrooms
+6,581
+1 BHK
+27,488
+2 BHK
+32,982
+3 BHK
+17,164
+4 BHK
+Construction stage
+Ready to move
+63,135
+71%
+Under construction
+14,524
+16%
+New launch
+11,722
+13%
+Furnishing
+Unfurnished
+48,357
+Semi-furnished
+11,789
+Furnished
+10,034
+Facing
+East
+35,313
+West
+16,772
+North
+8,218
+Corner
+5,700
+South
+3,170
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
+Clean-up before this feeds the dashboard
+
+The scrape profile’s own list, biggest first. After the first fixes, 77,900 of 93,621 rows remain.
+
+Same listing scraped more than once
+73,698 rows → 27,848 listings
+Strip the #… suffix; keep one row per link per month
+Rows outside Hyderabad
+11,093 rows
+Exclude, or put behind a city filter
+Price and size outliers
+~9,200 rows
+Keep ₹10 L–₹100 Cr, 100–20,000 sq ft, ₹1,000–₹50,000 per sq ft
+Exact duplicate rows
+7,069 rows
+Remove
+Price per sq ft disagrees with price ÷ area
+13,671 rows
+Recompute it
+Placeholder values
+36,422 ownership · 51,888 transaction
+Treat as blank
+Text in number columns
+~7,700 values
+Pull out the number (BHK, balconies, parking)
+Values in the wrong column
+~1,930 rows
+Drop or re-align
+Rent listings mixed with sale
+~1,345 rows
+Flag as rent or leave out
+Mixed date formats
+3 formats
+Rebuild the date from Year + Month
+Same value spelled several ways
+5 columns
+Map to one label each (furnishing, facing, status, age, locality)
+Header row and near-empty rows
+158 rows
+Remove
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
+This page shows the scrape profile of 29 Nov. Connect the cleaned scrape output and it will update by itself.

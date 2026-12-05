@@ -1,0 +1,161 @@
+# Konu Pulse: design audit (before the redesign)
+
+Run with the project's `impeccable` audit playbook (Operate mode: a leadership dashboard) and the
+`design-taste-frontend` anti-slop rules, on every route at 1440px and 380px. Live feeds were replaced by
+fixed stand-in API responses (`design-review/fixtures.mjs`) and a frozen clock, so the before and after
+screenshots in `design-review/` show the same values.
+
+## Audit health score
+
+| # | Dimension | Score | Key finding |
+|---|-----------|-------|-------------|
+| 1 | Accessibility | 2 | Status shown by coloured dot and coloured text only; hover-only chart detail; meta text `#5d6168` passes but chart ticks and "Source" chips are below 4.5:1 |
+| 2 | Performance | 3 | Infinite "pulse" animations on six hub spokes and a breathing live dot run all the time; otherwise lean |
+| 3 | Theming | 2 | Tokens exist, but ~120 hard-coded hex colours in charts; status green/amber/red reused for freshness, categories and decoration |
+| 4 | Responsive design | 2 | Marketing overflows by 8px at 380px; tables scroll sideways inside cards; the 620px hub stacks into a long column on phones |
+| 5 | Implementation integrity | 2 | Six pages each hand-roll their own header, KPI strip and alert list; the same comparison is red on one page and amber on another |
+| **Total** | | **11/20** | **Acceptable: significant work needed** |
+
+## Implementation integrity verdict
+
+**Fail.** The product has a clear voice (short, plain copy, every number sourced), but the visual system
+is assembled page by page. Header, KPI strip and alert list are re-implemented in `SalesPage`,
+`MarketingPage`, `FinancePage`, `TechPage`, `DataPage`, `GisPage` and `AgentsPage` with small
+differences. Colour carries four jobs at once (status, freshness, chart category, decoration), so red and
+green stop meaning anything.
+
+## Findings by severity
+
+### P0 blocking
+
+- **[P0] Alert lists trap page scroll.** `.panel .alerts` (App.css ~4790) has `max-height` + `overflow:auto` +
+  `overscroll-behavior: contain`. With the pointer over "Needs attention" the page stops scrolling; on Home
+  the list is clipped mid-item ("Khata numbers stopped at 49 of…") with a stray horizontal scrollbar.
+  *Fix:* no inner scroll; first 5 rows plus "Show all N". `/impeccable harden`
+- **[P0] The map hijacks the wheel.** `AgentMapPage` creates Leaflet with default `scrollWheelZoom: true`
+  and one-finger drag, so scrolling the page over the 70vh map zooms the map instead.
+  `/impeccable adapt`
+
+### P1 major
+
+- **[P1] Status by colour alone.** Dots + coloured words everywhere (team status, alerts, KPI notes, the
+  Tech clean-up table). WCAG 1.4.1. *Fix:* a shaped 16px icon and a word on every status.
+- **[P1] Colour means too many things.** "Snapshot" pills are amber, "Live" pills green, "77,900 usable"
+  and "From 40,529 links" amber, GIS "Parcels mapped" green, "4 ad sets" green. None of these are status.
+- **[P1] Same comparison, different colour.** Cost per lead vs last month is `is-bad` (red) on Home
+  (`App.tsx` LiveKpis) and `is-warn` (amber) on Marketing (`MarketingPage` Figures).
+- **[P1] Alert badges don't match status pills.** Hub badges are coloured by the team, alert dots by the
+  alert; GIS shows a green badge holding "3" alerts.
+- **[P1] Two nav items look active.** `.tab:active`/hover pill and the `aria-current` underline both
+  show; the grey pill sticks on the last clicked link.
+- **[P1] Pages open half-way down.** `go()` scrolls to top, but plain `<a href="#/…">` links (all nav)
+  don't; the new route renders at the old scroll position.
+- **[P1] Header scrolls away** on 4,000px-tall pages; no way back to navigation without scrolling up.
+- **[P1] The hub promises a preview that never appears** for keyboard or touch users, and on desktop it
+  replaces the alert list, which is the thing a CEO came for. 620px of the first screen is decoration.
+- **[P1] Chart tooltips get stuck.** `ProjectDays`, `ZWeeks`, `OwnerStack`, `DistrictBars` tooltips stay
+  after scroll; hover-only, no keyboard path.
+- **[P1] Category colours collide.** NoBroker (`#257de0`) and 99acres (`#1b64be`-ish) read as one blue;
+  three lead-temperature categories share one grey; the same project is blue in one chart and orange in
+  another because `projectColors` assigns slots by rank.
+
+### P2 minor
+
+- **[P2] Truncation without recourse.** `.kpi-label` ellipsis with no `title`; file names cut to one line;
+  GIS district column too narrow for "Kumurambheem Asifabad"; funnel labels ("Agents and brokers")
+  collide with the "> 12%" chip.
+- **[P2] "> 12%" reads as "greater than".** `ZPipeline` step-rate chips.
+- **[P2] Legend values float ~90px from their labels** in `ZTemperature`/`SplitBar` keys.
+- **[P2] Range bar caption lies.** Tech "Price, rate and size" says "the dark band"; the band is mid-blue.
+- **[P2] Number styles drift.** `₹8.4 L` (1 decimal, `formatInr`) next to `₹6.84 L` (2 decimals,
+  `compactRupees`) next to `₹1.27 Cr`.
+- **[P2] Six different page headers.** Agents has no team switcher; Overview has a ← Home but no title row
+  like the team pages; Tech/Data/GIS put buttons in different places.
+- **[P2] Tables scroll sideways at 380px** (Campaigns, Agents, Data sites) and Marketing overflows the page.
+- **[P2] Empty states shout.** "Nothing needs you here" in green with a green dot.
+
+### P3 polish
+
+- **[P3] Decorative motion everywhere.** Spoke pulses, breathing live dot, view fade on every route.
+- **[P3] Touch targets.** Legend chips, "Open" file links and seg buttons are 32–38px on phones.
+
+## Patterns and systemic issues
+
+- Hard-coded hex in 9 chart files; status tokens double as chart colours (`--ok` for GIS "with a number").
+- Every page repeats ~60 lines of header + figures + alerts markup.
+- `muted` is used for both secondary text and meta text; there is no third ink level.
+
+## What works
+
+- Plain, short copy; every chart names its source; numbers never fall back to sample values on error.
+- Schibsted Grotesk is a good fit: a newspaper grotesk with tabular figures.
+- Warm paper background and white cards are already close to the target.
+- Loading and error states exist for every live source.
+
+## Recommended actions
+
+1. **[P0] `/impeccable harden`**: alert list with "Show all N", no nested scroll; map wheel and touch gating.
+2. **[P1] `/impeccable colorize`**: status-only red/amber/green, neutral freshness pills, fixed category map.
+3. **[P1] `/impeccable layout`**: sticky two-level nav, Today page (alerts first), shared PageHeader/KpiCard/AlertList.
+4. **[P1] `/impeccable adapt`**: bottom tab bar, stacked tables, vertical funnel under 860px.
+5. **[P2] `/impeccable typeset`**: one type scale, tabular numbers, one money format.
+6. **[P3] `/impeccable polish`**: final pass on every route.
+
+---
+
+## After the redesign: polish and audit pass
+
+Checked on 5 Dec 2026 against the fixture data in `design-review/fixtures.mjs` (fixed clock, fixed API
+responses), at 1440, 1240, 1100, 860, 640 and 380 px. Screenshots: `design-review/before/` and
+`design-review/after/`; `shoot.mjs` reproduces them.
+
+### Result
+
+| Check | Before | After |
+|---|---|---|
+| Audit health score | 11/20 | 18/20 |
+| Horizontal overflow (any route, any width) | Marketing at 380 (8 px) | none |
+| Console / page errors | none | none (map tiles are blocked on purpose in the harness) |
+| axe-core (WCAG 2 A/AA + best practice), every route at 1440 and 380, real data | not run | 0 violations |
+| Lighthouse accessibility, every route (live server, empty API) | not run | 96–100; 100 on all after the two fixes below |
+| `impeccable detect` on `src/` | not run | 0 findings |
+| Numbers on the page (before vs after text, every team page) | | identical; only formatting changed (₹8.4 L → ₹8.44 L, ₹70 L → ₹70.00 L) |
+| Nested scroll areas | alerts, map side panel, file filters | none |
+| Map wheel capture | zoomed on every wheel | page scrolls; Ctrl/⌘ + wheel or click-then-wheel zooms, hint shown |
+| Scroll position | kept from the previous page | top on every new page; restored on Back/Forward |
+
+### Fixed during the polish pass
+
+- **Global tabular figures removed.** Schibsted Grotesk's `tnum` feature also gives commas and full stops a
+  digit's width, so "₹4.22 Cr" read as "₹4 . 22 Cr". Figures are proportional everywhere except counters
+  that tick in place (`.num`). This departs from the brief's "tabular figures" for KPI values: one value per
+  card never needs column alignment, and the spaced punctuation hurt legibility.
+- **`--ink-3` darkened from #7A756B to #6F6A60.** The brief's value measures 4.2:1 on `--bg`, below the
+  brief's own 4.5:1 floor.
+- Leftover hub badge styles pushed team-card badges off the right edge (2 px overflow on Today).
+- Marketing's project swatches used a different colour lookup from the chart above them; both now share
+  `projectColors`, so a project keeps one colour across chart, project table and campaign table.
+- Cards in a two-column row stretched to equal height, leaving tall empty cards; they now size to content.
+- The Sales calls chart used an off-palette orange; it is now `--cat-6`.
+- Bar-segment labels: white on teal (3.8:1) and olive (4.3:1) failed; those labels now sit on a dark chip.
+- Team cards had an `aria-label` that hid their visible text; replaced with screen-reader-only text.
+- Files: group headings moved from h3 to h2 (heading order); deal dots got `role="img"`.
+- Follow-up tile notes had 0.8 opacity (3.98:1); now full strength.
+- The campaigns table forced 860 px and overflowed at 860; it now fits and stacks below 640.
+- The map side panel had an empty bordered block left from the moved legend; removed, and grid cards no
+  longer pick up the stacking margin.
+- Owner rows and map toggles are at least 40 px tall on touch screens.
+
+### Left as is
+
+- `oxlint` warnings for `Date.now()` during render (an existing pattern in the age labels) and
+  `only-export-components`: they do not affect output.
+- Status colour on finance path steps (Token / Invoice / Paid): these are states with an icon and a word,
+  which the colour rule allows.
+- Leaflet's own zoom buttons and attribution keep Leaflet's styling.
+
+### Remaining score gaps (18/20)
+
+- Aesthetic (3/4): the system is consistent, but some chart internals (the follow-up calendar, the
+  deal ladder) still use their original layouts inside the new cards.
+- Performance (3/4): the map page bundle is 158 kB (Leaflet); not changed, as it is outside this brief.

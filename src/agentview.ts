@@ -1,5 +1,6 @@
 // Labels and counts shared by the Agents page and the Agent map.
 import { AREAS, LEADS, ONBOARDED, type Group, type LeadStatus, type Located } from './agents'
+import { HEX } from './palette'
 
 export const GROUP_LABEL: Record<Group, string> = {
   agent: 'Agents and brokers',
@@ -10,15 +11,15 @@ export const GROUP_LABEL: Record<Group, string> = {
   other: 'Other',
 }
 
-// Categorical, fixed order (validated: the three hues pass every all-pairs check, so they work on the map too).
-// Offices, untyped and other fold into one neutral grey: a 4th hue would clash with orange.
+// Category slots from src/palette.ts, as hex because the map draws on a canvas.
+// Offices, untyped and other fold into one slate "rest".
 export const GROUP_COLOR: Record<Group, string> = {
-  agent: '#257de0',
-  developer: '#f47230',
-  project: '#00b894',
-  workspace: '#9aa0a6',
-  untyped: '#9aa0a6',
-  other: '#9aa0a6',
+  agent: HEX.blue,
+  developer: HEX.violet,
+  project: HEX.teal,
+  workspace: HEX.slate,
+  untyped: HEX.slate,
+  other: HEX.slate,
 }
 
 /* the kinds as shown in legends: three hues plus one grey "rest" */
@@ -37,7 +38,7 @@ export const AREA_STEPS: { min: number; color: string; label: string }[] = [
   { min: 0, color: '#c7bdf5', label: '1–7' },
 ]
 export const areaColor = (n: number) => AREA_STEPS.find((s) => n >= s.min)!.color
-export const COVER_COLOR = '#008a17'
+export const COVER_COLOR = HEX.magenta
 
 export const STATUS_LABEL: Record<LeadStatus, string> = {
   new: 'No status',

@@ -1,0 +1,280 @@
+Agents and developers
+
+Watch · 16 onboarded from 849 leads in Hyderabad
+
+Snapshot · 30 Nov
+Open the map
+Open the sheet
+
+Leads in the sheet
+
+849
+
+383 repeats removed from 1,232 rows
+
+Agents and brokers
+
+513
+
+60% of leads; the rest are builders, projects, offices
+
+Phone on file
+
+66%
+
+290 leads have no number
+
+Leads with a status
+
+16
+
+833 not yet marked
+
+Agents onboarded
+
+16
+
+Of 21 called · 4 to call back
+
+Intake forms back
+
+2
+
+1 from Hyderabad, vs 16 onboarded
+
+From lead to partner
+
+Each step out of the one before it
+
+Leads found
+849
+Google Maps search by area
+60%
+Agents and brokers
+513
+Builders, buildings and offices out
+66%
+With a phone
+339
+Agents that can be called
+6%
+Called
+21
+On the onboarding list
+76%
+Onboarded
+16
+Said yes on the call
+6%
+Form filled
+1
+Intake form, Hyderabad
+
+Only 21 of 339 callable agents have been called. Add a status, date and next step to every row, and send the intake form right after each yes.
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov
+
+Needs attention
+833 of 849 leads have no status: no call result, date or next step.
+2 intake forms back (1 from Hyderabad) for 16 onboarded agents.
+4 agents said they would call back; 1 declined.
+368 leads have no area of their own; the map places them by the area searched.
+188 leads are buildings, offices or other, not agents.
+What kind of business
+
+From the Google Maps category on each lead
+
+Agents and brokers
+513
+60%
+Developers and builders
+148
+17%
+Projects and buildings
+109
+13%
+Offices, untyped, other
+79
+9%
+
+Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are not agents and should leave the call list.
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov
+
+Where they are
+
+Top 12 areas by number of leads
+
+Map
+Uppal
+83
+Jubilee Hills
+82
+Tellapur
+80
+Miyapur
+78
+Gachibowli
+68
+Hitech City
+64
+Maheshwaram
+54
+LB Nagar
+50
+Film Nagar
+41
+Tukkuguda
+33
+Madhapur
+25
+Uppal Bhagayath
+18
+
+Source
+Hyd Agents & Developers sheet · area from plus code, sub-area or address; else the area searched
+
+Agents on the onboarding list
+
+The “On Boarded (Agents)” tab · status read from the call notes · 16 onboarded, 4 to call back, 1 declined
+
+Agent	Covers	Status
+Sree Lakshmi Real Estate	Boduppal to Ghatkesar	Onboarded
+R.K. Group Real Estate (Pramod)	Chevella, Vikarabad, Shadnagar, Shamshabad	Onboarded
+Siyora Group	Ghatkesar to Yadagirigutta	Onboarded
+V S Realtors	ORR exits 11–16, Maheshwaram plots	Onboarded
+Sri Balaji Real Estate	Shamshabad, Shadnagar, Maheshwaram, Kothur	Onboarded
+Shiva Shankar Real Estate	All of Telangana (rent, buy)	Onboarded
+Peddi Reddy	Has own company; will call back	Call back
+Cherukuri Real Estate and Constructions	Hayathnagar (own projects only)	Onboarded
+KLM Infra Projects	Kondapur; to call back	Call back
+Jai Sri Ram Realtors	Malkajgiri, Alwal, Sainikpuri; not ready to help	Declined
+N N N Real Estate	Shamshabad, and the city	Onboarded
+Shirdi Sai Properties (Krishna)	The whole city	Onboarded
+PR Properties (Pallamraju)	The whole city	Onboarded
+Pradeep	The whole city	Onboarded
+Nandaka Real Asset Advisory	The city, mainly the west (commercial)	Onboarded
+True Vision Property India Pvt Ltd	Shamshabad to Shabad	Onboarded
+JVN Varma Real Estates	Tellapur, Mokila, Shankarpally, Nallagandla	Onboarded
+Urvasi Real Estate	Uppal, Boduppal, Ghatkesar, Pocharam	Onboarded
+SK Real Estate	Bowenpally only	Onboarded
+Aruna Realtors	To call back	Call back
+Real India Infrastructure	To call back	Call back
+
+Source
+Hyd Agents & Developers sheet · phone numbers stay in the sheet
+
+Every lead
+
+Shows agents and brokers first; change “Kind” to see builders and the rest. Phone numbers stay in the sheet.
+
+Kind
+All kinds
+Agents and brokers (513)
+Developers and builders (148)
+Projects and buildings (109)
+Offices and coworking (33)
+Not typed (25)
+Other (21)
+Area
+All areas
+Ameenpur (6)
+Ameerpet (1)
+Attapur / Rajendranagar (3)
+Banjara Hills (15)
+Begumpet / SR Nagar (2)
+Boduppal / Peerzadiguda (8)
+Dilsukhnagar (1)
+Film Nagar (41)
+Future City (2)
+Gachibowli (68)
+Gopanpally (8)
+Hitech City (64)
+Jubilee Hills (82)
+Kavuri Hills (10)
+Khanamet / Hitex (7)
+Kokapet / Gandipet (2)
+Kondapur (13)
+Kukatpally / KPHB (5)
+LB Nagar (50)
+Madhapur (25)
+Madinaguda (3)
+Maheshwaram (54)
+Malkajgiri / Tarnaka (1)
+Manikonda / Puppalaguda (1)
+Mansanpally (6)
+Mehdipatnam / Tolichowki (10)
+Miyapur (78)
+Nagole (10)
+Nallagandla (5)
+Nanakramguda / Financial District (9)
+Nizampet / Bachupally (3)
+Osman Nagar (8)
+Patrika Nagar (9)
+Raidurg (7)
+Ravirala (1)
+Shamshabad (5)
+Tellapur (80)
+Tukkuguda (33)
+Uppal (83)
+Uppal Bhagayath (18)
+Vanasthalipuram (3)
+Status
+Any status
+No status
+Tier-1
+Call back
+Onboarded
+Declined
+
+513 leads
+
+Name	Type	Area	Phone	Status
+Nandaka Real Asset Advisory - Commercial Real Estate Agency	Real estate consultant	Hitech City approx.	On file	Onboarded
+SHIRDI SAI Properties & Real Estates Rental & Sales	Real estate agency	Banjara Hills	On file	Onboarded
+Sri Balaji Realestate	Real estate agency	Uppal Bhagayath	On file	Onboarded
+Real India Infrastructure	Estate Agents For Residential Plots	Madinaguda	On file	Call back
+Dharani Real estate	Real estate agency	Uppal approx.	On file	Tier-1
+G M Reddy Real Estate	Real Estate Agent	Shamshabad	On file	Tier-1
+L V PROPERTIES	Rera Verified	Madhapur	On file	Tier-1
+M S Consultants	Estate Agents For Commercial Rental	Banjara Hills	On file	Tier-1
+Name missing	Estate Agents For Land	Area not known	On file	Tier-1
+Sai Akshay Estates	Real Estate Agent	Jubilee Hills	On file	Tier-1
+Sri Properties	Real Estate Agent	Gachibowli	On file	Tier-1
+Tiktok Real Estates	Estate Agents For Residence	Area not known	None	Tier-1
+369 Realtors	Real estate agency	LB Nagar	None	No status
+3M Estate	Real estate consultant	Film Nagar approx.	On file	No status
+4Th City Real Estate	Real estate consultant	Future City	On file	No status
+A.S INFRA	Real estate consultant	Uppal approx.	None	No status
+Aarnya Estates	Real estate agency	Nizampet / Bachupally	On file	No status
+AD Avenues Realestate consultant	Industrial real estate agency	Miyapur approx.	On file	No status
+AD Realty Properties	Industrial real estate agency	Madhapur	On file	No status
+Address Advisors	Real estate consultant	Hitech City	On file	No status
+Aditya Real Estate	Real estate agency	Maheshwaram approx.	On file	No status
+Agrawal Consultancy	Real estate agency	LB Nagar	On file	No status
+AK Goud Properties	Real estate consultant	Gachibowli approx.	None	No status
+Aliens Group	Real estate agency	Gopanpally	None	No status
+Alishan Realestate(your Deam)	Real estate agency	Maheshwaram approx.	None	No status
+All Rental Properties Services	Property management company	Hitech City approx.	On file	No status
+ALRGROUP	Industrial real estate agency	Uppal	None	No status
+Amazing Cunstruction And Real Estate	Real estate agency	Uppal approx.	On file	No status
+Anandanilayam Developers Miyapur	Real estate consultant	Miyapur	None	No status
+ANAROCK Property Consultants	Industrial real estate agency	Hitech City approx.	On file	No status
+Anil Kollu Realtors & Home Loans	Real estate consultant	Boduppal / Peerzadiguda	On file	No status
+Aniya Realty	Real estate consultant	Film Nagar	None	No status
+APEX PROPERTY CONSULTANCY SERVICES	Real estate agency	Film Nagar approx.	On file	No status
+APS Property Solutions Pvt Ltd	Real estate consultant	Jubilee Hills	On file	No status
+ARAA Properties	Real estate agency	Madinaguda	On file	No status
+Archana Real Estate	Real estate agency	Uppal	On file	No status
+Archar Homes	Industrial real estate agency	Jubilee Hills	On file	No status
+Archirealtor	Real estate consultant	Uppal approx.	On file	No status
+Aspire Realtors	Property management company	Hitech City approx.	On file	No status
+Asset Hub - Real Estate Company in Hyderabad	Property management company	Uppal approx.	On file	No status
+Show 40 more of 473
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov
+
+This page shows the sheet as read on 30 Nov. Repeats were removed by phone number, then by name. Statuses come from the Tier-1 and “On Boarded (Agents)” tabs.

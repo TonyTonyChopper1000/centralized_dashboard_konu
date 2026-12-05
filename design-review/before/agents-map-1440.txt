@@ -1,0 +1,60 @@
+Agent map
+
+513 agents and brokers in 38 areas · 16 onboarded agents
+
+Agents only
+All leads
+Agents page
++
+−
+ Leaflet | © OpenStreetMap contributors
+On the map
+Leads by area
+Exact points (42)
+Where onboarded agents work
+Map style
+Streets
+Light
+
+Leads in an area
+
+1–7
+8–19
+20–49
+50+
+
+Exact points, by kind
+
+Agents and brokers
+
+Bigger and darker bubbles hold more leads. Area centres are approximate; dots are exact.
+
+Areas with the most leads
+
+Pick one, or click a bubble, to list its leads
+
+Uppal
+63
+Miyapur
+55
+Gachibowli
+46
+Maheshwaram
+46
+Jubilee Hills
+42
+Hitech City
+37
+LB Nagar
+29
+Film Nagar
+28
+Tukkuguda
+22
+Tellapur
+16
+
+4 more onboarded agents cover the whole city, so they have no area on the map: Shiva Shankar Real Estate, Shirdi Sai Properties (Krishna), PR Properties (Pallamraju), Pradeep.
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov

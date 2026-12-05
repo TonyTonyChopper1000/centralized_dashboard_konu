@@ -220,5 +220,5 @@ export function liveMarketingTeam(base: Team, d: MetaOk): Team {
 }
 
 export function liveMarketingAlerts(d: MetaOk): Alert[] {
-  return d.alerts.map((a) => ({ id: `meta-${a.id}`, team: 'marketing', level: a.level, text: a.text, ago: ago(a.since) }))
+  return d.alerts.map((a) => ({ id: `meta-${a.id}`, team: 'marketing', level: a.level, text: a.text, ago: ago(a.since), source: 'Meta Ads', since: a.since }))
 }

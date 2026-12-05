@@ -1,83 +1,35 @@
-import { ArrowLeft, Plug, Sparkles } from 'lucide-react'
+import { Plug } from 'lucide-react'
 import type { TeamId } from './data'
-import { ICONS, href, teamLabel, useLiveTeams } from './shared'
-
-export function TeamSwitcher({ current }: { current: TeamId }) {
-  const { teams } = useLiveTeams()
-  return (
-    <nav className="switcher" aria-label="Teams">
-      {teams.map((t) => {
-        const Icon = ICONS[t.id]
-        return (
-          <a key={t.id} href={href.team(t.id)} className={`switch is-${t.status}`} aria-current={t.id === current ? 'page' : undefined}>
-            <span className="switch-disc">
-              <Icon size={18} strokeWidth={1.75} aria-hidden />
-            </span>
-            <span className="switch-name">{t.name}</span>
-          </a>
-        )
-      })}
-    </nav>
-  )
-}
+import { ICONS, teamLabel, useLiveTeams } from './shared'
+import { PageHeader } from './ui'
 
 // What each not-yet-connected team will show, and what it needs.
-export const SOON: Partial<Record<TeamId, { promise: string; shows: string[]; connect: string }>> = {
-}
+export const SOON: Partial<Record<TeamId, { promise: string; shows: string[]; connect: string }>> = {}
 
 export default function ComingSoonPage({ id }: { id: TeamId }) {
   const { teams } = useLiveTeams()
   const team = teams.find((t) => t.id === id)!
-  const Icon = ICONS[id]
   const info = SOON[id]
 
   return (
     <>
-      <div className="crumbs">
-        <a className="back" href={href.home}>
-          <ArrowLeft size={18} aria-hidden /> Home
-        </a>
-        <TeamSwitcher current={id} />
-      </div>
-
-      <div className="team-head">
-        <span className="team-disc is-soon">
-          <Icon size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">{teamLabel(team)}</h1>
-          <p className="team-status is-soon">
-            <span className="dot is-soon" aria-hidden /> Coming soon
-          </p>
-        </div>
-      </div>
-
-      <section className="soon-hero" aria-labelledby="soon-h">
-        <div className="soon-ghost" aria-hidden>
-          {[46, 72, 38, 88, 60, 94, 54, 78, 66, 100, 70, 84].map((h, i) => (
-            <span key={i} style={{ height: `${h}%` }} />
-          ))}
-        </div>
-        <div className="soon-copy">
-          <span className="soon-badge">
-            <Sparkles size={14} aria-hidden /> Coming soon
-          </span>
-          <h2 id="soon-h" className="soon-title">
-            {info?.promise ?? 'Live numbers for this team are on the way.'}
-          </h2>
-          {info && (
-            <>
-              <ul className="soon-list">
-                {info.shows.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-              <p className="soon-connect">
-                <Plug size={16} aria-hidden /> <span>Switches on when we connect {info.connect}.</span>
-              </p>
-            </>
-          )}
-        </div>
+      <PageHeader icon={ICONS[id]} title={teamLabel(team)} status="soon" reason="Live numbers for this team are on the way." />
+      <section className="card soon-card" aria-labelledby="soon-h">
+        <h2 id="soon-h" className="card-title">
+          {info?.promise ?? 'Nothing is connected for this team yet.'}
+        </h2>
+        {info && (
+          <>
+            <ul className="soon-list">
+              {info.shows.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+            <p className="soon-connect">
+              <Plug size={16} aria-hidden /> <span>Switches on when we connect {info.connect}.</span>
+            </p>
+          </>
+        )}
       </section>
     </>
   )

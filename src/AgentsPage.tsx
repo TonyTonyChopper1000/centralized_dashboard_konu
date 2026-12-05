@@ -1,5 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { ArrowRight, ExternalLink, MapPin, Search, TriangleAlert, X } from 'lucide-react'
+import type { Alert } from './data'
+import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill } from './ui'
+import { Breakdown } from './breakdown'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
@@ -16,26 +19,8 @@ const PAGE = 40
 /* ---------- kind of business, one bar ---------- */
 
 function Kinds() {
-  const items = KIND_KEYS.map((k) => ({ ...k, n: k.groups.reduce((t, g) => t + (BY_GROUP.get(g) ?? 0), 0) })).filter((i) => i.n)
-  return (
-    <div className="ztemp">
-      <div className="ztemp-bar tsplit" role="img" aria-label={items.map((i) => `${i.label} ${i.n}`).join(', ')}>
-        {items.map((i) => (
-          <span key={i.label} style={{ flexGrow: i.n, background: i.color }} title={`${i.label}: ${i.n}`} />
-        ))}
-      </div>
-      <ul className="ztemp-keys">
-        {items.map((i) => (
-          <li key={i.label}>
-            <i style={{ background: i.color }} />
-            <span>{i.label}</span>
-            <strong>{count(i.n)}</strong>
-            <span className="muted">{pct(i.n, SUM.leads)}%</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+  const items = KIND_KEYS.map((k) => ({ label: k.label, color: k.color, count: k.groups.reduce((t, g) => t + (BY_GROUP.get(g) ?? 0), 0) })).filter((i) => i.count)
+  return <Breakdown items={items} label="Kind of business" />
 }
 
 /* ---------- every lead, searchable ---------- */
@@ -122,7 +107,7 @@ function LeadTable() {
           </>
         )}
       </p>
-      <div className="table-scroll">
+      <div className="table-wrap">
         <table className="table ag-table">
           <thead>
             <tr>
@@ -139,13 +124,15 @@ function LeadTable() {
                 <th scope="row" className="ag-name">
                   {l.name}
                 </th>
-                <td className="muted">{l.type || GROUP_LABEL[l.group]}</td>
-                <td>
+                <td className="muted" data-label="Type">
+                  {l.type || GROUP_LABEL[l.group]}
+                </td>
+                <td data-label="Area">
                   {areaName(l.area)}
                   {l.located === 'search' && <span className="ag-approx" title="Placed only by the area the tab searched for"> approx.</span>}
                 </td>
-                <td>{l.phone ? 'On file' : <span className="muted">None</span>}</td>
-                <td>
+                <td data-label="Phone">{l.phone ? 'On file' : <span className="muted">None</span>}</td>
+                <td data-label="Status">
                   <span className={`ag-status ${STATUS_TONE[l.status]}`}>{STATUS_LABEL[l.status]}</span>
                 </td>
               </tr>
@@ -161,7 +148,7 @@ function LeadTable() {
         </table>
       </div>
       {rows.length > shown && (
-        <button className="btn-quiet ag-more" onClick={() => setShown((n) => n + PAGE)}>
+        <button className="btn ag-more" onClick={() => setShown((n) => n + PAGE)}>
           Show {Math.min(PAGE, rows.length - shown)} more of {count(rows.length - shown)}
         </button>
       )}
@@ -174,62 +161,47 @@ function LeadTable() {
 export default function AgentsPage() {
   const formsInHyd = FORM.inHyderabad
   const items = [
-    { k: 'leads', label: 'Leads in the sheet', value: count(SUM.leads), note: `${count(RAW_ROWS - SUM.leads)} repeats removed from ${count(RAW_ROWS)} rows`, tone: 'muted' },
-    { k: 'agents', label: 'Agents and brokers', value: count(SUM.agents), note: `${pct(SUM.agents, SUM.leads)}% of leads; the rest are builders, projects, offices`, tone: 'muted' },
-    { k: 'phone', label: 'Phone on file', value: `${pct(SUM.withPhone, SUM.leads)}%`, note: `${count(SUM.leads - SUM.withPhone)} leads have no number`, tone: 'is-warn' },
-    { k: 'worked', label: 'Leads with a status', value: count(SUM.leads - SUM.noStatus), note: `${count(SUM.noStatus)} not yet marked`, tone: 'is-bad' },
-    { k: 'onb', label: 'Agents onboarded', value: count(SUM.onboarded), note: `Of ${SUM.called} called · ${SUM.callback} to call back`, tone: 'is-ok' },
-    { k: 'form', label: 'Intake forms back', value: count(FORM.replies), note: `${formsInHyd} from Hyderabad, vs ${SUM.onboarded} onboarded`, tone: 'is-bad' },
+    { k: 'leads', label: 'Leads in the sheet', value: count(SUM.leads), note: `${count(RAW_ROWS - SUM.leads)} repeats removed from ${count(RAW_ROWS)} rows` },
+    { k: 'agents', label: 'Agents and brokers', value: count(SUM.agents), note: `${pct(SUM.agents, SUM.leads)}% of leads; the rest are builders, projects, offices` },
+    { k: 'phone', label: 'Phone on file', value: `${pct(SUM.withPhone, SUM.leads)}%`, note: `${count(SUM.leads - SUM.withPhone)} leads have no number`, tone: 'warn' as const },
+    { k: 'worked', label: 'Leads with a status', value: count(SUM.leads - SUM.noStatus), note: `${count(SUM.noStatus)} not yet marked`, tone: 'bad' as const },
+    { k: 'onb', label: 'Agents onboarded', value: count(SUM.onboarded), note: `Of ${SUM.called} called · ${SUM.callback} to call back` },
+    { k: 'form', label: 'Intake forms back', value: count(FORM.replies), note: `${formsInHyd} from Hyderabad, vs ${SUM.onboarded} onboarded`, tone: 'bad' as const },
   ]
   const topAreas = [...BY_AREA.entries()]
     .filter(([id]) => id !== 'unknown')
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12)
     .map(([id, n]) => ({ label: areaName(id), count: n }))
-  const alerts = [
+  const read = `read ${shortDate(AGENTS_AS_OF)}`
+  const alerts: Alert[] = [
     { id: 'status', level: 'bad', text: `${count(SUM.noStatus)} of ${count(SUM.leads)} leads have no status: no call result, date or next step.` },
     { id: 'form', level: 'bad', text: `${FORM.replies} intake forms back (${formsInHyd} from Hyderabad) for ${SUM.onboarded} onboarded agents.` },
     { id: 'cb', level: 'warn', text: `${SUM.callback} agents said they would call back; 1 declined.` },
     { id: 'approx', level: 'warn', text: `${count(SUM.approx)} leads have no area of their own; the map places them by the area searched.` },
     { id: 'kind', level: 'warn', text: `${count(SUM.leads - SUM.agents - (BY_GROUP.get('developer') ?? 0))} leads are buildings, offices or other, not agents.` },
-  ]
+  ].map((a) => ({ ...a, level: a.level as Alert['level'], team: 'sales' as const, source: 'Agents sheet', ago: read }))
 
   return (
     <>
-      <div className="team-head ag-head">
-        <span className="team-disc is-warn">
-          <MapPin size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">Agents and developers</h1>
-          <p className="team-status is-warn">
-            <span className="dot is-warn" aria-hidden /> Watch · {SUM.onboarded} onboarded from {count(SUM.leads)} leads in Hyderabad
-          </p>
-        </div>
-        <div className="src-info">
-          <span className="source-line">
-            <span className="sample-tag">Snapshot · {shortDate(AGENTS_AS_OF)}</span>
-          </span>
-          <span className="source-line ag-links">
-            <a className="btn-quiet" href={href.agentMap()}>
-              Open the map <ArrowRight size={14} aria-hidden />
-            </a>
-            <a className="btn-quiet" href={AGENTS_SHEET_URL} target="_blank" rel="noreferrer noopener">
-              Open the sheet <ExternalLink size={14} aria-hidden />
-            </a>
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        icon={MapPin}
+        title="Agents and developers"
+        status="warn"
+        reason={`${SUM.onboarded} onboarded from ${count(SUM.leads)} leads in Hyderabad`}
+        fresh={<SnapshotPill date={shortDate(AGENTS_AS_OF)} />}
+        actions={
+          <a className="btn" href={AGENTS_SHEET_URL} target="_blank" rel="noreferrer noopener">
+            Open the sheet <ExternalLink size={14} aria-hidden />
+          </a>
+        }
+      />
 
-      <section className="figures" aria-label="Agent numbers">
+      <KpiGrid label="Agent numbers">
         {items.map((f) => (
-          <div key={f.k} className="figure">
-            <p className="kpi-label">{f.label}</p>
-            <p className="kpi-value">{f.value}</p>
-            <p className={`metric-note ${f.tone}`}>{f.note}</p>
-          </div>
+          <KpiCard key={f.k} label={f.label} value={f.value} note={f.note} tone={f.tone} />
         ))}
-      </section>
+      </KpiGrid>
 
       <div className="mk-grid">
         <section className="panel" aria-labelledby="ag-funnel-h">
@@ -258,20 +230,8 @@ export default function AgentsPage() {
           </div>
           <Src />
         </section>
-        <aside className="panel" aria-labelledby="ag-alerts-h">
-          <h2 id="ag-alerts-h" className="panel-title">
-            Needs attention
-          </h2>
-          <ul className="alerts">
-            {alerts.map((a) => (
-              <li key={a.id} className="alert is-static">
-                <span className={`dot is-${a.level}`} aria-hidden />
-                <span className="alert-text">
-                  <span>{a.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+        <aside className="panel">
+          <AlertList alerts={alerts} headingId="ag-alerts-h" />
         </aside>
       </div>
 
@@ -296,8 +256,8 @@ export default function AgentsPage() {
               </h2>
               <p className="muted panel-sub">Top 12 areas by number of leads</p>
             </div>
-            <a className="btn-quiet" href={href.agentMap()}>
-              Map <ArrowRight size={14} aria-hidden />
+            <a className="btn" href={href.agentMap()}>
+              See the map <ArrowRight size={14} aria-hidden />
             </a>
           </div>
           <RankBars items={topAreas} />
@@ -312,7 +272,7 @@ export default function AgentsPage() {
         <p className="muted panel-sub">
           The “On Boarded (Agents)” tab · status read from the call notes · {SUM.onboarded} onboarded, {SUM.callback} to call back, {SUM.declined} declined
         </p>
-        <div className="table-scroll">
+        <div className="table-wrap">
           <table className="table ag-table">
             <thead>
               <tr>
@@ -327,8 +287,10 @@ export default function AgentsPage() {
                   <th scope="row" className="ag-name">
                     {o.name}
                   </th>
-                  <td className="muted">{o.covers}</td>
-                  <td>
+                  <td className="muted" data-label="Covers">
+                    {o.covers}
+                  </td>
+                  <td data-label="Status">
                     <span className={`ag-status ${STATUS_TONE[o.status]}`}>{STATUS_LABEL[o.status]}</span>
                   </td>
                 </tr>
