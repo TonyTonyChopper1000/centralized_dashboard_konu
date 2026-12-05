@@ -1,9 +1,13 @@
-import { StrictMode, useEffect, useState } from 'react'
+import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
 import Login from './Login.tsx'
 import { SIGN_OUT_EVENT, hasSession, watchSession } from './session'
+
+// the dashboard's code loads only after sign-in, so the front door appears fast
+const App = lazy(() => import('./App.tsx'))
+// fetch it in the background once the login has painted, so it is ready by the time sign-in finishes
+window.setTimeout(() => void import('./App.tsx'), 1200)
 
 // the dashboard mounts (and starts reading its sources) only after the front door
 function Root() {
@@ -40,12 +44,16 @@ function Root() {
         }}
       />
     )
-  return fresh ? (
-    <div className="app-enter">
-      <App />
-    </div>
-  ) : (
-    <App />
+  return (
+    <Suspense fallback={null}>
+      {fresh ? (
+        <div className="app-enter">
+          <App />
+        </div>
+      ) : (
+        <App />
+      )}
+    </Suspense>
   )
 }
 
