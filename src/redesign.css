@@ -4243,3 +4243,54 @@ body:has(.theme-data) .subnav-note {
 .mk-grid > .panel {
   margin-top: 0;
 }
+
+/* sign out: a quiet pill beside All files; on phones just the icon */
+.top-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: 8px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--fast) var(--ease-out),
+    border-color var(--fast) ease,
+    background-color var(--fast) ease,
+    color var(--fast) ease;
+}
+
+@media (hover: hover) {
+  .top-logout:hover {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+
+.top-logout:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 640px) {
+  .top-logout {
+    min-height: 36px;
+    min-width: 36px;
+    margin-left: 4px;
+    padding: 0;
+    justify-content: center;
+    border-color: var(--line);
+    background: var(--surface);
+  }
+  .top-logout span {
+    display: none;
+  }
+}

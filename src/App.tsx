@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Briefcase, Database, FolderOpen, House, MapPin, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
+import { Briefcase, Database, FolderOpen, House, LogOut, MapPin, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
 import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
@@ -13,6 +13,7 @@ import TechPage from './TechPage'
 import DataPage, { millions } from './DataPage'
 import FilesPage from './FilesPage'
 import Hub from './Hub'
+import { signOut } from './session'
 import { INV } from './datainv'
 import { useBusiness } from './business'
 import { useZoho } from './zoho'
@@ -110,6 +111,10 @@ function Header({ route }: { route: Route }) {
             <FolderOpen size={18} strokeWidth={1.75} aria-hidden />
             <span>All files</span>
           </a>
+          <button type="button" className="top-logout" onClick={signOut} aria-label="Sign out">
+            <LogOut size={18} strokeWidth={1.75} aria-hidden />
+            <span>Sign out</span>
+          </button>
         </div>
         {current.subs && (
           <div className="sub-row">

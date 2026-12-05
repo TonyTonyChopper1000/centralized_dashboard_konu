@@ -328,3 +328,9 @@ Every number is computed from the data each card already shows:
 - **Checked** at 1440×900, 1366×768, 1280×720, 1024×768, 820×1180, 390×844, 375×667 and 360×640:
   - No scroll, and nothing cut off: the footer line, the button, the brand copy and the orbit nodes are all on screen, before and after pressing Enter Pulse.
   - The sign-in flow and axe (signed out) pass.
+
+### Follow-up 10: sign out in the top bar
+
+- A quiet "Sign out" pill sits after "All files" in the top bar; on phones (≤640px) it becomes a 36px icon-only button with an accessible name.
+- Session helpers moved to `src/session.ts`. Signing out clears the session flag, returns to the login screen at `#/` and stays signed out after a reload.
+- Checked at 1440 and 380: no console errors, axe clean, build passes.

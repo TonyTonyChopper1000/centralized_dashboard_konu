@@ -5,17 +5,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { LOGO_SRC } from './shared'
+import { markSignedIn } from './session'
 import './login.css'
-
-const KEY = 'konu.session.v1'
-
-export function isSignedIn() {
-  try {
-    return sessionStorage.getItem(KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 const WAKE = ['Checking your sign-in', 'Waking up the pulse', 'Reading six live sources', 'Lining up what needs attention']
 const TEAMS = ['Sales', 'Marketing', 'Finance', 'Tech', 'Data', 'GIS', 'Agents']
@@ -40,11 +31,7 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
       () => {
         if (step < WAKE.length - 1) setStep(step + 1)
         else {
-          try {
-            sessionStorage.setItem(KEY, '1')
-          } catch {
-            /* private mode: still let them in for this view */
-          }
+          markSignedIn()
           onEnter()
         }
       },
