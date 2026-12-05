@@ -3,7 +3,7 @@ import { ChartSource } from './shared'
 import { Funnel, ProjectDays, WeeklyCpl } from './charts'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
-import { AlertList, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
+import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
 import { colorOf } from './palette'
 import { projectColors } from './charts'
 import { Nil } from './bits'
@@ -64,12 +64,25 @@ function Figures({ d, changed }: { d: MetaOk; changed: string[] }) {
 function Monthly({ d }: { d: MetaOk }) {
   const peak = Math.max(1, ...d.monthly.map((m) => m.spend))
   const rows = [...d.monthly].reverse()
+  const first = d.monthly[0]
+  const last = d.monthly[d.monthly.length - 1]
   return (
     <section className="panel" aria-labelledby="mon-h">
       <h2 id="mon-h" className="panel-title">
         Month by month
       </h2>
       <p className="muted panel-sub">Hiring applicants are kept out of leads and cost per lead</p>
+      {first && last && first !== last && (
+        <InShort>
+          Spend went from <strong>{rupees(first.spend)}</strong> in {monthName(first.month)} to <strong>{rupees(last.spend)}</strong> in {monthName(last.month)}
+          {leadCost(first) && leadCost(last) ? (
+            <>
+              ; cost per lead from {rupees(leadCost(first)!)} to <strong>{rupees(leadCost(last)!)}</strong>
+            </>
+          ) : null}
+          .
+        </InShort>
+      )}
       <table className="table">
         <thead>
           <tr>
@@ -130,6 +143,11 @@ function Projects({ d }: { d: MetaOk }) {
     biz.reduce((t, p) => t + p.spend30, 0),
     biz.reduce((t, p) => t + p.leads30, 0),
   )
+  // business projects with a cost per lead, cheapest first
+  const ranked = biz
+    .map((p) => ({ p, c: cpl(p.spend30, p.leads30) }))
+    .filter((x): x is { p: (typeof biz)[number]; c: number } => x.c !== null)
+    .sort((a, b) => a.c - b.c)
   return (
     <section className="proj-cards-wrap" aria-labelledby="proj-h">
       <div className="proj-cards-head">
@@ -138,6 +156,12 @@ function Projects({ d }: { d: MetaOk }) {
         </h2>
         <p className="muted">Last 30 days{avg ? ` · average ${rupees(avg)} per lead` : ''}</p>
       </div>
+      {ranked.length > 1 && (
+        <InShort>
+          <strong>{ranked[0].p.name}</strong> gets leads cheapest ({rupees(ranked[0].c)} each); <strong>{ranked[ranked.length - 1].p.name}</strong> costs the most (
+          {rupees(ranked[ranked.length - 1].c)}).
+        </InShort>
+      )}
       {d.projects.length === 0 ? (
         <p className="empty muted">No spend in the last 30 days.</p>
       ) : (
@@ -188,6 +212,8 @@ function Campaigns({ d }: { d: MetaOk }) {
   const [all, setAll] = useState(false)
   const active = d.campaigns.filter((c) => c.running || c.spend30 > 0)
   const list = all ? d.campaigns : active
+  const running = d.campaigns.filter((c) => c.running).length
+  const topCamp = d.campaigns.filter((c) => c.spend30 > 0).sort((a, b) => b.spend30 - a.spend30)[0]
   return (
     <section className="panel" aria-labelledby="camp-h">
       <div className="panel-head">
@@ -201,6 +227,11 @@ function Campaigns({ d }: { d: MetaOk }) {
           {all ? 'Show recent only' : `Show all ${d.campaigns.length}`}
         </button>
       </div>
+      {topCamp && (
+        <InShort>
+          <strong>{running}</strong> of {d.campaigns.length} campaigns are running. <strong>“{topCamp.name}”</strong> spent the most in 30 days ({rupees(topCamp.spend30)}).
+        </InShort>
+      )}
       <div className="table-wrap">
         <table className="table campaigns">
           <thead>
@@ -285,6 +316,9 @@ export default function MarketingPage() {
   const d = meta.data
   const status = d ? marketingStatus(d) : null
   const mAlerts = alerts.filter((a) => a.team === 'marketing')
+  // weeks that had leads, with their cost per lead, oldest first
+  const weeks = (d?.weekly ?? []).map((w) => ({ week: w.week, c: cpl(w.spend, w.leads) })).filter((w): w is { week: string; c: number } => w.c !== null)
+  const cheapWeek = weeks.reduce((a, b) => (b.c < a.c ? b : a), weeks[0])
 
   return (
     <>
@@ -349,6 +383,12 @@ export default function MarketingPage() {
                 Cost per lead, week by week
               </h2>
               <p className="muted panel-sub">All ad spend except hiring, divided by business leads. Gaps are weeks with no leads.</p>
+              {weeks.length > 1 && (
+                <InShort>
+                  The week of {shortDate(weeks[weeks.length - 1].week)} cost <strong>{rupees(weeks[weeks.length - 1].c)}</strong> per lead. The cheapest week was{' '}
+                  {shortDate(cheapWeek.week)} at <strong>{rupees(cheapWeek.c)}</strong>.
+                </InShort>
+              )}
               <WeeklyCpl weekly={d.weekly} />
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
@@ -357,6 +397,11 @@ export default function MarketingPage() {
                 From seen to lead
               </h2>
               <p className="muted panel-sub">This month</p>
+              {d.funnel.leads > 0 && (
+                <InShort>
+                  <strong>{count(d.funnel.seen)}</strong> views brought <strong>{count(d.funnel.leads)}</strong> business leads: about 1 in {count(d.funnel.clicks / d.funnel.leads)} clicks.
+                </InShort>
+              )}
               <Funnel seen={d.funnel.seen} clicks={d.funnel.clicks} leads={d.funnel.leads} spend={d.thisMonth.spend - d.thisMonth.hiringSpend} />
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>

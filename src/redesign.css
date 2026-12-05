@@ -4238,3 +4238,8 @@ body:has(.theme-data) .subnav-note {
 .mk-grid.three > .panel {
   margin-top: 0;
 }
+
+/* cards side by side in a grid start on the same line */
+.mk-grid > .panel {
+  margin-top: 0;
+}

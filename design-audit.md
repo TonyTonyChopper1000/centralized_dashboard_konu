@@ -301,3 +301,21 @@ By page:
   - Every Details panel opens from the keyboard at 1440 and 380, with no sideways scroll.
   - axe is clean at 1440 and 380, and ovf is clean at 1440, 860 and 380.
   - tsc, oxlint (no new warnings) and build pass.
+
+## Follow-up 8: In short on Marketing and Finance
+
+Every number is computed from the data each card already shows:
+- **Marketing:**
+  - By project: the cheapest and the dearest cost per lead.
+  - Cost per lead, week by week: the latest week and the cheapest week.
+  - From seen to lead: views to leads.
+  - Month by month: spend and cost per lead, first month to last.
+  - Campaigns: how many are running, and which spent the most.
+- **Finance:**
+  - Closed deals: count, value, how many are paid, and the commission still to collect.
+  - Pipeline: the total and the biggest stage. The note no longer repeats the total.
+  - Ad budget: spent against plan, as a percentage.
+- **Grid alignment:** cards side by side in a grid now start on the same line (`.mk-grid > .panel { margin-top: 0 }`).
+- **Checked:**
+  - No card gaps on Marketing, Finance, Sales or Today at 1440 and 1240, except 60px on Finance closed deals at 1240.
+  - axe, overflow, tsc, oxlint (no new warnings) and the build pass.

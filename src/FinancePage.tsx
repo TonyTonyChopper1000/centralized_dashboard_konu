@@ -1,6 +1,6 @@
 import { RefreshCw, Wallet } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
-import { AlertList, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
+import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
 import { refreshBusiness, useBusiness, type BizOk } from './business'
 import { ago, compactRupees, shortDate, useMeta, type MetaOk } from './meta'
 import { BudgetBullets, DealLadder, MiniBars, Sources, STAGE_COLOR } from './bizcharts'
@@ -50,6 +50,8 @@ export default function FinancePage() {
   const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
   const spentBy = metaSpendByProject(meta.data)
   const metaSpent = spentBy ? Object.values(spentBy).reduce((a, v) => a + v, 0) : null
+  const cl = d?.finance.closures
+  const topStage = d ? [...d.finance.pipelineRevenue.byStage].filter((s) => s.amount > 0).sort((a, b) => b.amount - a.amount)[0] : undefined
 
   return (
     <>
@@ -103,6 +105,14 @@ export default function FinancePage() {
                 Closed deals: path to cash
               </h2>
               <p className="muted panel-sub">Token, invoice and payment for each closure. Client names stay in the sheet.</p>
+              {cl && cl.deals > 0 && (
+                <InShort>
+                  <strong>
+                    {cl.deals} deal{cl.deals === 1 ? '' : 's'} closed
+                  </strong>{' '}
+                  worth {compactRupees(cl.dealValue)}; {cl.paid} paid in full. <strong>{compactRupees(cl.commission - cl.received)}</strong> commission still to collect.
+                </InShort>
+              )}
               {d.finance.closures.items.length ? <DealLadder items={d.finance.closures.items} today={today} /> : <p className="muted">No closures in the sheet yet.</p>}
               <ChartSource from="Active Leads Sheet" detail="“Closure Leads” tab: token, invoice and payment" />
             </section>
@@ -110,7 +120,13 @@ export default function FinancePage() {
               <h2 id="pipe-rev-h" className="panel-title">
                 Revenue still in the pipeline
               </h2>
-              <p className="muted panel-sub">“Closing revenue” on open leads, by stage · {compactRupees(d.finance.pipelineRevenue.total)} in total</p>
+              <p className="muted panel-sub">“Closing revenue” on open leads, by stage</p>
+              {topStage && (
+                <InShort>
+                  <strong>{compactRupees(d.finance.pipelineRevenue.total)}</strong> is still in open leads. <strong>{topStage.stage}</strong> holds the most ({compactRupees(topStage.amount)}
+                  , {topStage.count} {topStage.count === 1 ? 'lead' : 'leads'}).
+                </InShort>
+              )}
               <ul className="revstages">
                 {d.finance.pipelineRevenue.byStage.map((s) => {
                   const peak = Math.max(1, ...d.finance.pipelineRevenue.byStage.map((x) => x.amount))
@@ -147,6 +163,12 @@ export default function FinancePage() {
               <p className="muted panel-sub">
                 Pale bar: planned in “{d.finance.adPlan.title}”. Solid bar: spent on Meta so far{meta.data ? '' : ' (loading)'}.
               </p>
+              {metaSpent !== null && d.finance.adPlan.monthly > 0 && (
+                <InShort>
+                  <strong>{compactRupees(metaSpent)}</strong> spent of {compactRupees(d.finance.adPlan.monthly)} planned so far this month (
+                  {Math.round((metaSpent / d.finance.adPlan.monthly) * 100)}%).
+                </InShort>
+              )}
               {d.finance.adPlan.projects.length ? (
                 <BudgetBullets
                   rows={d.finance.adPlan.projects.map((p) => ({ project: p.project, plan: p.monthly, actual: spentBy ? Math.round(spentBy[p.project] ?? 0) : null }))}

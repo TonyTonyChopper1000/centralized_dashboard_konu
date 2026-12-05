@@ -28,6 +28,9 @@ By project
 
 Last 30 days · average ₹455 per lead
 
+IN SHORT
+Sky Villas Kokapet gets leads cheapest (₹404 each); Konu Commercial costs the most (₹783).
+
 Sky Villas Kokapet
 Running
 Spend
@@ -115,6 +118,9 @@ Cost per lead, week by week
 
 All ad spend except hiring, divided by business leads. Gaps are weeks with no leads.
 
+IN SHORT
+The week of 1 Dec cost ₹525 per lead. The cheapest week was 10 Nov at ₹337.
+
 ₹0
 ₹500
 ₹1,000
@@ -138,6 +144,9 @@ From seen to lead
 
 This month
 
+IN SHORT
+28,43,100 views brought 213 business leads: about 1 in 147 clicks.
+
 Times seen
 28,43,100
 ₹6 per 1,000 views
@@ -154,6 +163,9 @@ Meta Ads · ad account Konu Proptech Active
 Month by month
 
 Hiring applicants are kept out of leads and cost per lead
+
+IN SHORT
+Spend went from ₹60,000 in Jul 2026 to ₹1,00,000 in Dec 2026; cost per lead from ₹407 to ₹440.
 
 Month	Spend	Leads	Per lead	Hiring
 Dec 2026	
@@ -196,6 +208,10 @@ Campaigns
 Running or spent in the last 30 days
 
 Show all 5
+
+IN SHORT
+5 of 5 campaigns are running. “Sky Villas Kokapet | Leads | Nov” spent the most in 30 days (₹41,200).
+
 Campaign	Project	Goal	Status	Daily budget	Spend, 30 days	Leads	Per lead
 Sky Villas Kokapet | Leads | Nov	
 Sky Villas Kokapet	Leads	Running	₹1,500	₹41,200	102	₹404

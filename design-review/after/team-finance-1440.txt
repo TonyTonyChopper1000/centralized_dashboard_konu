@@ -33,6 +33,9 @@ Closed deals: path to cash
 
 Token, invoice and payment for each closure. Client names stay in the sheet.
 
+IN SHORT
+6 deals closed worth ₹4.22 Cr; 4 paid in full. ₹2.04 L commission still to collect.
+
 Deal	Value	Commission	Token	Invoice	Paid	Payment
 Sky Villas Kokapet · Villa 14	₹1.85 Cr	₹3.70 L	
 done
@@ -92,7 +95,10 @@ Active Leads Sheet · “Closure Leads” tab: token, invoice and payment
 
 Revenue still in the pipeline
 
-“Closing revenue” on open leads, by stage · ₹1.27 Cr in total
+“Closing revenue” on open leads, by stage
+
+IN SHORT
+₹1.27 Cr is still in open leads. Negotiation holds the most (₹64.00 L, 9 leads).
 
 Negotiation
 ₹64.00 L · 9
@@ -114,6 +120,9 @@ Active Leads Sheet and KONU BUDGET · “Leads” tab: Closing revenue; month pl
 Ad budget vs actual, this month
 
 Pale bar: planned in “December ad budget”. Solid bar: spent on Meta so far.
+
+IN SHORT
+₹6,595 spent of ₹93,000 planned so far this month (7%).
 
 Sky Villas Kokapet
 ₹3,298 of ₹45,0007%
