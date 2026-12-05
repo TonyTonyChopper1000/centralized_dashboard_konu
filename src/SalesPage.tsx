@@ -65,161 +65,162 @@ function ZohoSection() {
           </section>
 
           <div className="mk-grid two">
-            <section className="panel" aria-labelledby="zweek-h">
-              <h3 id="zweek-h" className="panel-title">
-                Enquiries in, calls out
-              </h3>
-              <p className="muted panel-sub">
-                {count(d.enquiries.new30)} enquiries in 30 days (
-                {d.enquiries.new30 >= d.enquiries.prev30 ? "+" : "−"}
-                {count(Math.abs(d.enquiries.new30 - d.enquiries.prev30))} vs the
-                30 before) · point at a week
-              </p>
-              <ZWeeks
-                enquiries={d.enquiries.weekly}
-                calls={d.activity.calls.weekly}
-              />
-              <ChartSource from="Zoho CRM" detail="Enquiries (created time) and Calls (call start time)" />
-            </section>
-            <section className="panel" aria-labelledby="ztemp-h">
-              <h3 id="ztemp-h" className="panel-title">
-                How warm the leads are
-              </h3>
-              <p className="muted panel-sub">
-                {count(statusCount(d, "Warm", "Hot"))} of{" "}
-                {count(d.enquiries.total)} enquiries are warm or hot
-              </p>
-              <ZTemperature items={d.enquiries.byStatus} />
-              <div className="zsrc">
-                <div>
-                  <h4 className="sub-h">Where they come from</h4>
-                  <RankBars
-                    items={d.enquiries.bySource}
-                  />
-                </div>
-                {d.enquiries.byPlatform.length > 0 && (
-                  <div>
-                    <h4 className="sub-h">Ad platform</h4>
-                    <RankBars items={d.enquiries.byPlatform} />
-                  </div>
+            <div className="stack">
+              <section className="panel" aria-labelledby="zweek-h">
+                <h3 id="zweek-h" className="panel-title">
+                  Enquiries in, calls out
+                </h3>
+                <p className="muted panel-sub">
+                  {count(d.enquiries.new30)} enquiries in 30 days (
+                  {d.enquiries.new30 >= d.enquiries.prev30 ? "+" : "−"}
+                  {count(Math.abs(d.enquiries.new30 - d.enquiries.prev30))} vs the
+                  30 before) · point at a week
+                </p>
+                <ZWeeks
+                  enquiries={d.enquiries.weekly}
+                  calls={d.activity.calls.weekly}
+                />
+                <ChartSource from="Zoho CRM" detail="Enquiries (created time) and Calls (call start time)" />
+              </section>
+              <section
+                className={`panel ${z.changedKeys.includes("deals") ? "is-changed" : ""}`}
+                aria-labelledby="zdeal-h"
+              >
+                <h3 id="zdeal-h" className="panel-title">
+                  Deals by stage
+                </h3>
+                <p className="muted panel-sub">
+                  {d.deals.total} deal{d.deals.total === 1 ? "" : "s"} in Zoho
+                  {d.deals.closingSoon > 0 &&
+                    ` · ${d.deals.closingSoon} due to close in the next 30 days`}
+                  {d.deals.pastClose > 0 &&
+                    ` · ${d.deals.pastClose} past the closing date`}
+                </p>
+                <ZDeals stages={d.deals.stages} />
+                {d.deals.withAmount === 0 ? (
+                  <p className="zhint">
+                    No deal amounts are filled in Zoho yet. Add them and the
+                    pipeline value shows here.
+                  </p>
+                ) : (
+                  <p className="zhint">
+                    Open value {compactRupees(d.deals.openValue)} · won{" "}
+                    {compactRupees(d.deals.wonValue)}
+                  </p>
                 )}
-              </div>
-              <ChartSource from="Zoho CRM" detail="Enquiries: Client Status, Lead Source and ad platform fields" />
-            </section>
-          </div>
-
-          <div className="mk-grid two">
-            <section
-              className={`panel ${z.changedKeys.includes("deals") ? "is-changed" : ""}`}
-              aria-labelledby="zdeal-h"
-            >
-              <h3 id="zdeal-h" className="panel-title">
-                Deals by stage
-              </h3>
-              <p className="muted panel-sub">
-                {d.deals.total} deal{d.deals.total === 1 ? "" : "s"} in Zoho
-                {d.deals.closingSoon > 0 &&
-                  ` · ${d.deals.closingSoon} due to close in the next 30 days`}
-                {d.deals.pastClose > 0 &&
-                  ` · ${d.deals.pastClose} past the closing date`}
-              </p>
-              <ZDeals stages={d.deals.stages} />
-              {d.deals.withAmount === 0 ? (
-                <p className="zhint">
-                  No deal amounts are filled in Zoho yet. Add them and the
-                  pipeline value shows here.
+                {d.deals.lost > 0 && (
+                  <>
+                    <h4 className="sub-h">Why deals were lost</h4>
+                    <RankBars items={d.deals.lossReasons} />
+                  </>
+                )}
+                <ChartSource from="Zoho CRM" detail="Deals: Stage, Amount, Closing Date and Reason for Loss" />
+              </section>
+            </div>
+            <div className="stack">
+              <section className="panel is-spread" aria-labelledby="ztemp-h">
+                <h3 id="ztemp-h" className="panel-title">
+                  How warm the leads are
+                </h3>
+                <p className="muted panel-sub">
+                  {count(statusCount(d, "Warm", "Hot"))} of{" "}
+                  {count(d.enquiries.total)} enquiries are warm or hot
                 </p>
-              ) : (
-                <p className="zhint">
-                  Open value {compactRupees(d.deals.openValue)} · won{" "}
-                  {compactRupees(d.deals.wonValue)}
+                <ZTemperature items={d.enquiries.byStatus} />
+                <div className="zsrc">
+                  <div>
+                    <h4 className="sub-h">Where they come from</h4>
+                    <RankBars
+                      items={d.enquiries.bySource}
+                    />
+                  </div>
+                  {d.enquiries.byPlatform.length > 0 && (
+                    <div>
+                      <h4 className="sub-h">Ad platform</h4>
+                      <RankBars items={d.enquiries.byPlatform} />
+                    </div>
+                  )}
+                </div>
+                <ChartSource from="Zoho CRM" detail="Enquiries: Client Status, Lead Source and ad platform fields" />
+              </section>
+              <section className="panel is-fill" aria-labelledby="zact-h">
+                <h3 id="zact-h" className="panel-title">
+                  Team activity
+                </h3>
+                <p className="muted panel-sub">
+                  Logged in Zoho · team totals, not per person
                 </p>
-              )}
-              {d.deals.lost > 0 && (
-                <>
-                  <h4 className="sub-h">Why deals were lost</h4>
-                  <RankBars items={d.deals.lossReasons} />
-                </>
-              )}
-              <ChartSource from="Zoho CRM" detail="Deals: Stage, Amount, Closing Date and Reason for Loss" />
-            </section>
-            <section className="panel" aria-labelledby="zact-h">
-              <h3 id="zact-h" className="panel-title">
-                Team activity
-              </h3>
-              <p className="muted panel-sub">
-                Logged in Zoho · team totals, not per person
-              </p>
-              <div className="fup-tiles ztiles">
-                <div
-                  className={`fup-tile is-plain ${z.changedKeys.includes("calls") ? "is-changed" : ""}`}
-                >
-                  <span className="fup-n">
-                    {count(d.activity.calls.last30)}
-                  </span>
-                  <span className="fup-l">Calls, 30 days</span>
-                  <span className="ztile-note">
-                    {count(d.activity.calls.prev30)} the 30 before
-                  </span>
+                <div className="fup-tiles ztiles">
+                  <div
+                    className={`fup-tile is-plain ${z.changedKeys.includes("calls") ? "is-changed" : ""}`}
+                  >
+                    <span className="fup-n">
+                      {count(d.activity.calls.last30)}
+                    </span>
+                    <span className="fup-l">Calls, 30 days</span>
+                    <span className="ztile-note">
+                      {count(d.activity.calls.prev30)} the 30 before
+                    </span>
+                  </div>
+                  <div className="fup-tile is-plain">
+                    <span className="fup-n">
+                      {d.activity.calls.avgMinutes === null
+                        ? <Nil />
+                        : secs(d.activity.calls.avgMinutes)}
+                    </span>
+                    <span className="fup-l">Average call</span>
+                    <span className="ztile-note">
+                      {count(d.activity.calls.total)} calls in all
+                    </span>
+                  </div>
+                  <div
+                    className={`fup-tile is-plain ${z.changedKeys.includes("logs") ? "is-changed" : ""}`}
+                  >
+                    <span className="fup-n">
+                      {d.activity.followUpLogs === null
+                        ? <Nil />
+                        : count(d.activity.followUpLogs)}
+                    </span>
+                    <span className="fup-l">Follow-ups logged</span>
+                    <span className="ztile-note">All time</span>
+                  </div>
+                  <div className="fup-tile is-plain">
+                    <span className="fup-n">{d.activity.meetings.next7}</span>
+                    <span className="fup-l">Meetings, next 7 days</span>
+                    <span className="ztile-note">
+                      {d.activity.meetings.last30} in the last 30
+                    </span>
+                  </div>
+                  <div
+                    className={`fup-tile ${d.enquiries.untouched ? "is-warn" : "is-plain"}`}
+                  >
+                    <span className="fup-n">
+                      {d.enquiries.untouched > 0 && <StatusIcon level="warn" />}
+                      {count(d.enquiries.untouched)}
+                    </span>
+                    <span className="fup-l">Enquiries with no status</span>
+                    <span className="ztile-note">
+                      {d.enquiries.untouched ? "Need a first call" : "All rated"}
+                    </span>
+                  </div>
+                  <div
+                    className={`fup-tile ${d.activity.tasks.overdue ? "is-bad" : "is-plain"}`}
+                  >
+                    <span className="fup-n">
+                      {d.activity.tasks.overdue > 0 && <StatusIcon level="bad" />}
+                      {d.activity.tasks.overdue}
+                    </span>
+                    <span className="fup-l">Tasks overdue</span>
+                    <span className="ztile-note">
+                      {d.activity.tasks.open} open
+                    </span>
+                  </div>
                 </div>
-                <div className="fup-tile is-plain">
-                  <span className="fup-n">
-                    {d.activity.calls.avgMinutes === null
-                      ? <Nil />
-                      : secs(d.activity.calls.avgMinutes)}
-                  </span>
-                  <span className="fup-l">Average call</span>
-                  <span className="ztile-note">
-                    {count(d.activity.calls.total)} calls in all
-                  </span>
-                </div>
-                <div
-                  className={`fup-tile is-plain ${z.changedKeys.includes("logs") ? "is-changed" : ""}`}
-                >
-                  <span className="fup-n">
-                    {d.activity.followUpLogs === null
-                      ? <Nil />
-                      : count(d.activity.followUpLogs)}
-                  </span>
-                  <span className="fup-l">Follow-ups logged</span>
-                  <span className="ztile-note">All time</span>
-                </div>
-                <div className="fup-tile is-plain">
-                  <span className="fup-n">{d.activity.meetings.next7}</span>
-                  <span className="fup-l">Meetings, next 7 days</span>
-                  <span className="ztile-note">
-                    {d.activity.meetings.last30} in the last 30
-                  </span>
-                </div>
-                <div
-                  className={`fup-tile ${d.enquiries.untouched ? "is-warn" : "is-plain"}`}
-                >
-                  <span className="fup-n">
-                    {d.enquiries.untouched > 0 && <StatusIcon level="warn" />}
-                    {count(d.enquiries.untouched)}
-                  </span>
-                  <span className="fup-l">Enquiries with no status</span>
-                  <span className="ztile-note">
-                    {d.enquiries.untouched ? "Need a first call" : "All rated"}
-                  </span>
-                </div>
-                <div
-                  className={`fup-tile ${d.activity.tasks.overdue ? "is-bad" : "is-plain"}`}
-                >
-                  <span className="fup-n">
-                    {d.activity.tasks.overdue > 0 && <StatusIcon level="bad" />}
-                    {d.activity.tasks.overdue}
-                  </span>
-                  <span className="fup-l">Tasks overdue</span>
-                  <span className="ztile-note">
-                    {d.activity.tasks.open} open
-                  </span>
-                </div>
-              </div>
-              <h4 className="sub-h">Calls, by result</h4>
-              <RankBars items={d.activity.calls.byResult} />
-              <ChartSource from="Zoho CRM" detail="Calls, Meetings, Tasks and Follow-Up Logs" />
-            </section>
+                <h4 className="sub-h">Calls, by result</h4>
+                <RankBars items={d.activity.calls.byResult} />
+                <ChartSource from="Zoho CRM" detail="Calls, Meetings, Tasks and Follow-Up Logs" />
+              </section>
+            </div>
           </div>
         </>
       )}

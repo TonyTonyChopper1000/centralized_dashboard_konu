@@ -223,26 +223,6 @@ About 53 days for the whole state at 5 requests a second
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09
 
-Parcel outlines for GIS
-
-Survey parcels as map shapes, ready for the GIS work
-
-99.99%
-38,23,192 of 38,23,475 statewide parcels on the map
-33
-Districts, 10,852 villages
-96.6%
-Have a survey number
-WGS 84
-Longitude / latitude
-
-Plus GHMC: 1,47,250 town survey parcels inside the city and 63,686 ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
-
-Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
 TGRAC map service
 
 7,966,654 rows downloaded from 193 layers · by folder
@@ -285,6 +265,26 @@ Wells and contours
 6.7 K
 
 124 layers have personal-looking columns (21 named for Aadhaar); those columns were left out.
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+Parcel outlines for GIS
+
+Survey parcels as map shapes, ready for the GIS work
+
+99.99%
+38,23,192 of 38,23,475 statewide parcels on the map
+33
+Districts, 10,852 villages
+96.6%
+Have a survey number
+WGS 84
+Longitude / latitude
+
+Plus GHMC: 1,47,250 town survey parcels inside the city and 63,686 ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
+
+Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.
 
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09

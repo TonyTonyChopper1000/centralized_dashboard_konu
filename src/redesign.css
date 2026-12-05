@@ -3721,3 +3721,183 @@ body:has(.theme-data) .subnav-note {
     animation-play-state: paused;
   }
 }
+
+/* ---------- no holes: spare height is shared, not dumped at the foot of one card ---------- */
+
+/* every card in a stacked column takes its share of the row's height */
+.mk-grid > .stack > .panel {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 1101px) {
+  /* a list that must fill its card spreads its rows evenly instead of leaving a hole below */
+  .panel.is-fill > .rbars,
+  .life-panel .life {
+    flex: 1 1 auto;
+    align-content: space-between;
+  }
+  .panel.is-fill > .rbars {
+    display: grid;
+  }
+
+  /* Tech readiness chips: two to a row, so the card reads as a list and fills its column */
+  .tchips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1101px) {
+  .panel.is-fill > .dwide {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+  .panel.is-fill > .dwide > .rbars {
+    display: grid;
+    flex: 1 1 auto;
+    align-content: space-between;
+  }
+  /* Tech: the three readiness groups share the card's height */
+  .tbands {
+    flex: 1 1 auto;
+    align-content: space-between;
+  }
+}
+
+@media (min-width: 1101px) {
+  /* Agent map: the area list spreads down the side card instead of stopping short */
+  .am-side > .am-detail {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+  .am-side > .am-detail > .am-rank {
+    flex: 1 1 auto;
+    align-content: space-between;
+  }
+}
+
+/* phones: the freshness pill wraps instead of pushing the page sideways (live error text can be long) */
+@media (max-width: 640px) {
+  .fresh {
+    white-space: normal;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 4px;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* stacked table cells: the label holds the left, everything in the cell sits together on the right */
+  .table td[data-label] {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0 0.35em;
+  }
+  .table td[data-label]::before {
+    margin-right: auto;
+    padding-right: 16px;
+  }
+
+  /* every lead: a two-line card (kind and status, then area and phone) instead of four labelled rows */
+  .ag-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 10px 0;
+  }
+  .ag-table tbody tr > th {
+    grid-column: 1 / -1;
+    padding-bottom: 2px;
+  }
+  .ag-table td[data-label='Type'],
+  .ag-table td[data-label='Area'] {
+    grid-column: 1;
+    display: block;
+    font-size: 0.8125rem;
+  }
+  .ag-table td[data-label='Type'] {
+    grid-row: 2;
+  }
+  .ag-table td[data-label='Area'] {
+    grid-row: 3;
+  }
+  .ag-table td[data-label='Type']::before,
+  .ag-table td[data-label='Area']::before,
+  .ag-table td[data-label='Status']::before {
+    content: none;
+  }
+  .ag-table td[data-label='Status'] {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+  .ag-table td[data-label='Phone'] {
+    grid-column: 2;
+    grid-row: 3;
+    justify-content: flex-end;
+    font-size: 0.8125rem;
+  }
+  .ag-table td[data-label='Phone']::before {
+    margin-right: 0;
+    padding-right: 0;
+    content: 'Phone';
+  }
+  .ag-table .ag-empty {
+    grid-column: 1 / -1;
+  }
+
+  /* the price and size axes: keep the middle-half ticks, drop the scale ends that collide with them */
+  .tspread-end {
+    display: none;
+  }
+
+  /* files: the four time filters as a tidy two by two block, not a pill that breaks onto a second line */
+  .fwhen {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: 14px;
+  }
+  .fwhen .seg-btn {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  /* a long area name must not widen the filter past the card */
+  .ag-select {
+    min-width: 0;
+  }
+  .ag-select select {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 0;
+    text-align-last: right;
+  }
+  .ag-table td[data-label='Status'],
+  .ag-table td[data-label='Phone'] {
+    align-self: start;
+  }
+  .ag-table .ag-status {
+    white-space: nowrap;
+  }
+}
+
+/* a short panel beside a taller one: share the spare height between its blocks instead of leaving it above the source line */
+@media (min-width: 1101px) {
+  .panel.is-spread {
+    justify-content: space-between;
+  }
+  .mk-grid .panel.is-spread > .chart-src {
+    margin-top: 0;
+  }
+  /* the heading and its note stay together */
+  .panel.is-spread > .panel-title + .panel-sub {
+    margin-top: -6px;
+  }
+}

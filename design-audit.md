@@ -260,3 +260,15 @@ The user approved each layout below after seeing options with reasons. Only the 
   - axe is clean on the login screen and every route at 1440 and 380.
   - The sign-in flow was tested, and the password does not appear in sessionStorage or localStorage.
   - tsc, the build and oxlint pass.
+
+## Follow-up 6: remaining gaps and the phone pass
+
+- **Gaps:** two-column rows on Sales (Zoho) and Data are now two stacks, so the short panels share the spare height. Five short panels beside taller ones (Sales "How warm", Data "The big jobs" and "Parcel outlines", GIS "ORR cadastral" and "Nawabpet") use `is-spread` at ≥1101px. The spare height is spread between their blocks instead of pooling above the source line. No panel has an inner gap over 56px at 1440, 1240 or 1100.
+- **Phones (≤640):**
+  - The freshness pill now wraps. With the live check failing, its long text had pushed Sales to 445px wide on a 380px phone.
+  - Stacked table cells keep the label on the left and the whole value on the right. Before, "approx." and "· 1.0 GB" floated mid-row.
+  - "Every lead" rows are two-line cards: kind and status, then area and phone. Before, each row had four labelled lines.
+  - The Area filter can no longer push past the card.
+  - The Tech price and size axes drop the scale-end labels that collided with the middle-half ticks.
+  - The Files time filter is a 2×2 block instead of a pill that broke onto a second line.
+- **Checked:** document width equals the viewport on every route at 380 and 640, with and without fixture data; ovf, axe (clean at 1440 and 380), touch targets, hub keyboard and the login flow; tsc, oxlint (no new warnings) and build.

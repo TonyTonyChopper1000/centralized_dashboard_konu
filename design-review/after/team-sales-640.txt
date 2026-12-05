@@ -73,6 +73,39 @@ This week
 Source
 Zoho CRM · Enquiries (created time) and Calls (call start time)
 
+Deals by stage
+
+92 deals in Zoho · 5 due to close in the next 30 days · 8 past the closing date
+
+Open 61
+Qualification
++10
+Site visit
++6
+Negotiation
++2
+Booking
+Won 6
+Closed won
+Lost 25
+Closed lost
++13
+
+Open value ₹31.20 Cr · won ₹4.22 Cr
+
+Why deals were lost
+Budget
+9
+Location
+7
+Bought elsewhere
+5
+No response
+4
+
+Source
+Zoho CRM · Deals: Stage, Amount, Closing Date and Reason for Loss
+
 How warm the leads are
 
 40 of 1,874 enquiries are warm or hot
@@ -123,39 +156,6 @@ Housing.com
 
 Source
 Zoho CRM · Enquiries: Client Status, Lead Source and ad platform fields
-
-Deals by stage
-
-92 deals in Zoho · 5 due to close in the next 30 days · 8 past the closing date
-
-Open 61
-Qualification
-+10
-Site visit
-+6
-Negotiation
-+2
-Booking
-Won 6
-Closed won
-Lost 25
-Closed lost
-+13
-
-Open value ₹31.20 Cr · won ₹4.22 Cr
-
-Why deals were lost
-Budget
-9
-Location
-7
-Bought elsewhere
-5
-No response
-4
-
-Source
-Zoho CRM · Deals: Stage, Amount, Closing Date and Reason for Loss
 
 Team activity
 

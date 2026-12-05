@@ -252,7 +252,7 @@ export default function GisPage() {
           <Src />
         </section>
         <div className="stack">
-          <section className="panel" aria-labelledby="orr-h">
+          <section className="panel is-spread" aria-labelledby="orr-h">
             <h2 id="orr-h" className="panel-title">
               ORR cadastral by district
             </h2>
@@ -263,7 +263,7 @@ export default function GisPage() {
             <p className="muted fine">District names as published (before 2016): Patancheruvu under Medak, Malkajgiri under Rangareddy.</p>
             <Src />
           </section>
-          <section className="panel" aria-labelledby="nb-h">
+          <section className="panel is-spread" aria-labelledby="nb-h">
             <h2 id="nb-h" className="panel-title">
               Nawabpet, then and now
             </h2>

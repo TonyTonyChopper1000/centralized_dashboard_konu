@@ -94,24 +94,18 @@ The band is the middle half of listings, the line is the median, and the axis ma
 Price
 ₹1.25 Cr
 median
-₹0
 ₹70.00 L
 ₹2.25 Cr
-₹3.00 Cr
 Price per sq ft
 ₹7,514
 median
-₹0
 ₹5,517
 ₹10,840
-₹14,000
 Size
 1,500 sq ft
 median
-0 sq ft
 1,090 sq ft
 2,250 sq ft
-3,000 sq ft
 Building costs carried on each row
 ₹380
 Cement · per 50 kg bag

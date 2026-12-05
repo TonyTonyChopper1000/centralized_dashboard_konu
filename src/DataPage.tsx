@@ -175,7 +175,7 @@ export default function DataPage() {
       </section>
 
       <div className="mk-grid two">
-        <section className="panel" aria-labelledby="d-cov-h">
+        <section className="panel is-spread" aria-labelledby="d-cov-h">
           <h2 id="d-cov-h" className="panel-title">
             The big jobs
           </h2>
@@ -217,122 +217,123 @@ export default function DataPage() {
       </div>
 
       <div className="mk-grid two">
-        <section className="panel" aria-labelledby="d-bhu-h">
-          <h2 id="d-bhu-h" className="panel-title">
-            Bhu Bharati land records index
-          </h2>
-          <p className="muted panel-sub">Every survey number in the state, district by district</p>
-          <ol className="ddrill" aria-label="Districts to survey numbers">
-            {BHU.map((b, i) => (
-              <li key={b.label}>
-                {i > 0 && <ChevronRight size={16} className="ddrill-arrow" aria-hidden />}
-                <span className="ddrill-n">{b.n >= 1e6 ? millions(b.n) : count(b.n)}</span>
-                <span className="ddrill-l">{b.label}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="tnote">
-            Plus <strong>605</strong> registrar offices. <strong>169</strong> villages returned no survey numbers. Ownership and registered documents are not collected.
-          </p>
-          <h3 className="sub-h">Khata numbers</h3>
-          <Progress label={`${count(KHATA.rows)} rows so far`} done={KHATA.villagesDone} total={KHATA.villages} note={`About ${KHATA.daysLeft} days for the whole state at 5 requests a second`} tone="bad" />
-          <Src />
-        </section>
-        <section className="panel" aria-labelledby="d-wkt-h">
-          <h2 id="d-wkt-h" className="panel-title">
-            Parcel outlines for GIS
-          </h2>
-          <p className="muted panel-sub">Survey parcels as map shapes, ready for the GIS work</p>
-          <div className="dbig">
-            <span className="dbig-n">{pctText(parcelPct)}</span>
-            <span className="muted">
-              {count(INV.parcelsSaved)} of {count(INV.parcelsExpected)} statewide parcels on the map
-            </span>
-          </div>
-          <span className="dprog-t is-big" aria-hidden>
-            <span className="is-ok" style={{ width: `${parcelPct}%` }} />
-          </span>
-          <div className="fup-tiles dtiles">
-            <div className="fup-tile is-plain">
-              <span className="fup-n">33</span>
-              <span className="fup-l">Districts, 10,852 villages</span>
+        <div className="stack">
+          <section className="panel" aria-labelledby="d-bhu-h">
+            <h2 id="d-bhu-h" className="panel-title">
+              Bhu Bharati land records index
+            </h2>
+            <p className="muted panel-sub">Every survey number in the state, district by district</p>
+            <ol className="ddrill" aria-label="Districts to survey numbers">
+              {BHU.map((b, i) => (
+                <li key={b.label}>
+                  {i > 0 && <ChevronRight size={16} className="ddrill-arrow" aria-hidden />}
+                  <span className="ddrill-n">{b.n >= 1e6 ? millions(b.n) : count(b.n)}</span>
+                  <span className="ddrill-l">{b.label}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="tnote">
+              Plus <strong>605</strong> registrar offices. <strong>169</strong> villages returned no survey numbers. Ownership and registered documents are not collected.
+            </p>
+            <h3 className="sub-h">Khata numbers</h3>
+            <Progress label={`${count(KHATA.rows)} rows so far`} done={KHATA.villagesDone} total={KHATA.villages} note={`About ${KHATA.daysLeft} days for the whole state at 5 requests a second`} tone="bad" />
+            <Src />
+          </section>
+          <section className="panel" aria-labelledby="d-tg-h">
+            <h2 id="d-tg-h" className="panel-title">
+              TGRAC map service
+            </h2>
+            <p className="muted panel-sub">7,966,654 rows downloaded from 193 layers · by folder</p>
+            <div className="fup-tiles dcat">
+              {TGRAC_CATALOGUE.map((c) => (
+                <div key={c.label} className="fup-tile is-plain">
+                  <span className="fup-n">{c.value}</span>
+                  <span className="fup-l">{c.label} in the catalogue</span>
+                </div>
+              ))}
             </div>
-            <div className="fup-tile is-plain">
-              <span className="fup-n">96.6%</span>
-              <span className="fup-l">Have a survey number</span>
-            </div>
-            <div className="fup-tile is-plain">
-              <span className="fup-n">WGS 84</span>
-              <span className="fup-l">Longitude / latitude</span>
-            </div>
-          </div>
-          <p className="tnote">
-            Plus GHMC: <strong>{count(INV.ghmcTownSurvey)}</strong> town survey parcels inside the city and <strong>{count(INV.ghmcOrr)}</strong> ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
-          </p>
-          <p className="muted fine">Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.</p>
-          <Src />
-        </section>
-      </div>
-
-      <div className="mk-grid two">
-        <section className="panel" aria-labelledby="d-tg-h">
-          <h2 id="d-tg-h" className="panel-title">
-            TGRAC map service
-          </h2>
-          <p className="muted panel-sub">7,966,654 rows downloaded from 193 layers · by folder</p>
-          <div className="fup-tiles dcat">
-            {TGRAC_CATALOGUE.map((c) => (
-              <div key={c.label} className="fup-tile is-plain">
-                <span className="fup-n">{c.value}</span>
-                <span className="fup-l">{c.label} in the catalogue</span>
-              </div>
-            ))}
-          </div>
-          <h3 className="sub-h">Rows downloaded, by folder</h3>
-          <ul className="rbars dfolders">
-            {TGRAC_FOLDERS.map((f) => (
-              <li key={f.label} title={`${f.holds} · ${f.layers} layers`}>
-                <span className="rb-l">
-                  {f.label}
-                  <span className="muted dfold-holds">{f.holds}</span>
-                </span>
-                <span className="rb-t" aria-hidden>
-                  <span style={{ width: `${Math.max(0.8, (f.count / TGRAC_FOLDERS[0].count) * 100)}%` }} />
-                </span>
-                <span className="rb-v" title={count(f.count)}>{short(f.count)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="muted fine">124 layers have personal-looking columns (21 named for Aadhaar); those columns were left out.</p>
-          <Src />
-        </section>
-        <section className="panel" aria-labelledby="d-hmda-h">
-          <h2 id="d-hmda-h" className="panel-title">
-            HMDA permissions
-          </h2>
-          <p className="muted panel-sub">7,833 rows in 10 planning reports · by type</p>
-          <div className="dwide">
-            <RankBars items={HMDA} />
-          </div>
-          <div className="fup-tiles dtiles">
-            <div className="fup-tile is-plain">
-              <span className="fup-n">1,150</span>
-              <span className="fup-l">Proceedings and plans saved</span>
-            </div>
-            <div className="fup-tile is-warn">
-              <span className="fup-n">
-                <StatusIcon level="warn" />
-                84
+            <h3 className="sub-h">Rows downloaded, by folder</h3>
+            <ul className="rbars dfolders">
+              {TGRAC_FOLDERS.map((f) => (
+                <li key={f.label} title={`${f.holds} · ${f.layers} layers`}>
+                  <span className="rb-l">
+                    {f.label}
+                    <span className="muted dfold-holds">{f.holds}</span>
+                  </span>
+                  <span className="rb-t" aria-hidden>
+                    <span style={{ width: `${Math.max(0.8, (f.count / TGRAC_FOLDERS[0].count) * 100)}%` }} />
+                  </span>
+                  <span className="rb-v" title={count(f.count)}>{short(f.count)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted fine">124 layers have personal-looking columns (21 named for Aadhaar); those columns were left out.</p>
+            <Src />
+          </section>
+        </div>
+        <div className="stack">
+          <section className="panel is-spread" aria-labelledby="d-wkt-h">
+            <h2 id="d-wkt-h" className="panel-title">
+              Parcel outlines for GIS
+            </h2>
+            <p className="muted panel-sub">Survey parcels as map shapes, ready for the GIS work</p>
+            <div className="dbig">
+              <span className="dbig-n">{pctText(parcelPct)}</span>
+              <span className="muted">
+                {count(INV.parcelsSaved)} of {count(INV.parcelsExpected)} statewide parcels on the map
               </span>
-              <span className="fup-l">Missing on HMDA’s server</span>
             </div>
-            <div className="fup-tile is-plain">
-              <span className="fup-n">1,993</span>
-              <span className="fup-l">Website files saved</span>
+            <span className="dprog-t is-big" aria-hidden>
+              <span className="is-ok" style={{ width: `${parcelPct}%` }} />
+            </span>
+            <div className="fup-tiles dtiles">
+              <div className="fup-tile is-plain">
+                <span className="fup-n">33</span>
+                <span className="fup-l">Districts, 10,852 villages</span>
+              </div>
+              <div className="fup-tile is-plain">
+                <span className="fup-n">96.6%</span>
+                <span className="fup-l">Have a survey number</span>
+              </div>
+              <div className="fup-tile is-plain">
+                <span className="fup-n">WGS 84</span>
+                <span className="fup-l">Longitude / latitude</span>
+              </div>
             </div>
-          </div>
-          <Src />
-        </section>
+            <p className="tnote">
+              Plus GHMC: <strong>{count(INV.ghmcTownSurvey)}</strong> town survey parcels inside the city and <strong>{count(INV.ghmcOrr)}</strong> ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
+            </p>
+            <p className="muted fine">Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.</p>
+            <Src />
+          </section>
+          <section className="panel is-fill" aria-labelledby="d-hmda-h">
+            <h2 id="d-hmda-h" className="panel-title">
+              HMDA permissions
+            </h2>
+            <p className="muted panel-sub">7,833 rows in 10 planning reports · by type</p>
+            <div className="dwide">
+              <RankBars items={HMDA} />
+            </div>
+            <div className="fup-tiles dtiles">
+              <div className="fup-tile is-plain">
+                <span className="fup-n">1,150</span>
+                <span className="fup-l">Proceedings and plans saved</span>
+              </div>
+              <div className="fup-tile is-warn">
+                <span className="fup-n">
+                  <StatusIcon level="warn" />
+                  84
+                </span>
+                <span className="fup-l">Missing on HMDA’s server</span>
+              </div>
+              <div className="fup-tile is-plain">
+                <span className="fup-n">1,993</span>
+                <span className="fup-l">Website files saved</span>
+              </div>
+            </div>
+            <Src />
+          </section>
+        </div>
       </div>
 
       <section className="panel dsites-panel" aria-labelledby="d-sites-h">
