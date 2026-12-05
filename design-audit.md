@@ -334,3 +334,23 @@ Every number is computed from the data each card already shows:
 - A quiet "Sign out" pill sits after "All files" in the top bar; on phones (≤640px) it becomes a 36px icon-only button with an accessible name.
 - Session helpers moved to `src/session.ts`. Signing out clears the session flag, returns to the login screen at `#/` and stays signed out after a reload.
 - Checked at 1440 and 380: no console errors, axe clean, build passes.
+
+### Follow-up 11: the login's left panel, "the heartbeat"
+
+- **Polish:**
+  - The orbit's centre is now a pulse icon, so the Konu logo appears only once, above the form.
+  - The footer reads "Live data from Zoho, Meta and SharePoint".
+  - The button is flat brand pink with a small shadow.
+  - An ECG line fills the gap between the orbit and the headline.
+- **Motion (`src/LoginHero.tsx`, `src/login-hero.css`):** one 1.6s clock drives everything.
+  - The core does a lub-dub beat with two ripples.
+  - The ECG trace is drawn with stroke-dashoffset, with a fading trail; each R spike lands on the core's first beat (checked in a browser).
+  - The team nodes turn once a minute and their labels counter-turn to stay upright. The dashed ring turns the other way over 150s.
+  - Packets (Web Animations API, transform and opacity) fly from a team into the core, two or three at a time. The team's dot flashes as a packet leaves, and the core glows as it arrives.
+  - The background has a diagonal light band that sweeps over the grid (a sliding window with a counter-slid grid, so the lines stay put) and two drifting glows.
+  - The entrance plays once: the rings draw, the core appears, the nodes come in a quickening stagger, then the headline lines and the subtext rise.
+  - On desktop, hovering a team holds the orbit still, enlarges the node and lights its path to the core.
+- **Guards:**
+  - Reduced motion turns every animation off and keeps a still core with a soft glow.
+  - Everything pauses while the tab is hidden.
+  - At ≤960px only the core's beat and the ECG line remain.

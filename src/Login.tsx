@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { LOGO_SRC } from './shared'
 import { markSignedIn } from './session'
+import LoginHero from './LoginHero'
 import './login.css'
 
 const WAKE = ['Checking your sign-in', 'Waking up the pulse', 'Reading six live sources', 'Lining up what needs attention']
@@ -56,31 +57,7 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
 
   return (
     <main className="login">
-      <div className="login-stage" aria-hidden>
-        <div className="login-orbit">
-          <span className="login-ring is-1" />
-          <span className="login-ring is-2" />
-          <span className="login-ring is-3" />
-          {TEAMS.map((t, i) => (
-            <span key={t} className="login-node" style={{ '--a': `${(360 / TEAMS.length) * i - 90}deg`, '--d': `${i * 90}ms` } as React.CSSProperties}>
-              <i />
-              <b>{t}</b>
-            </span>
-          ))}
-          <span className="login-core">
-            <img src={LOGO_SRC} alt="" />
-          </span>
-        </div>
-        <div className="login-pitch">
-          <p className="login-kicker">Konu Pulse</p>
-          <p className="login-big">
-            Every team.
-            <br />
-            One heartbeat.
-          </p>
-          <p className="login-small">Leads, ads, deals, data and maps, read live from where your teams already work.</p>
-        </div>
-      </div>
+      <LoginHero teams={TEAMS} />
 
       <section className="login-panel">
         <div className="login-card">
@@ -137,7 +114,7 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
               </button>
             </form>
           )}
-          <p className="login-foot">Seven teams · live from Zoho, Meta, SharePoint and the data crawls</p>
+          <p className="login-foot">Live data from Zoho, Meta and SharePoint</p>
         </div>
       </section>
     </main>

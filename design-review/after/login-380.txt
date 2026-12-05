@@ -13,4 +13,4 @@ Work email
 Password
 Enter Pulse
 
-Seven teams · live from Zoho, Meta, SharePoint and the data crawls
+Live data from Zoho, Meta and SharePoint

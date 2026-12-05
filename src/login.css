@@ -42,93 +42,6 @@
   mask-image: radial-gradient(80% 70% at 60% 40%, #000 30%, transparent 80%);
 }
 
-.login-orbit {
-  /* the orbit takes whatever height the words leave, between a small and a full size */
-  --r: clamp(70px, min(17vw, calc((100dvh - 520px) / 2)), 210px);
-  position: relative;
-  align-self: center;
-  width: calc(var(--r) * 2 + 120px);
-  aspect-ratio: 1;
-  margin-top: 8px;
-}
-
-.login-ring {
-  position: absolute;
-  inset: 60px;
-  border-radius: 50%;
-  border: 1px solid rgb(255 255 255 / 0.28);
-}
-
-.login-ring.is-2 {
-  inset: calc(60px + var(--r) * 0.36);
-  border-style: dashed;
-  border-color: rgb(255 255 255 / 0.22);
-  animation: login-spin 60s linear infinite;
-}
-
-.login-ring.is-3 {
-  inset: 20px;
-  border-color: rgb(255 255 255 / 0.1);
-}
-
-.login-node {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  transform: translate(-50%, -50%) rotate(var(--a)) translateX(var(--r)) rotate(calc(var(--a) * -1));
-  animation: login-in 600ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
-  animation-delay: calc(200ms + var(--d));
-}
-
-.login-node i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 0 0 5px rgb(255 255 255 / 0.16),
-    0 0 18px rgb(255 255 255 / 0.5);
-}
-
-.login-node b {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: rgb(255 255 255 / 0.9);
-}
-
-.login-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  width: calc(var(--r) * 0.62);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 20px 60px rgb(60 0 18 / 0.45);
-  transform: translate(-50%, -50%);
-}
-
-/* the heartbeat: one ring leaves the core every few seconds */
-.login-core::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid rgb(255 255 255 / 0.7);
-  animation: login-beat 2.8s var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) infinite;
-}
-
-.login-core img {
-  width: 62%;
-  height: auto;
-}
-
 .login-pitch {
   max-width: 34rem;
 }
@@ -280,18 +193,16 @@
   margin-top: 8px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(180deg, #e8205a, #c80f45);
+  background: var(--brand, #e0154f);
   color: #fff;
   font: inherit;
   font-size: 1.0625rem;
   font-weight: 650;
   cursor: pointer;
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 10px 24px rgb(224 21 79 / 0.28);
+  box-shadow: 0 2px 8px rgb(224 21 79 / 0.18);
   transition:
     transform 160ms var(--ease-out, ease),
-    box-shadow 200ms ease;
+    background-color 200ms ease;
 }
 
 .login-go svg {
@@ -300,9 +211,7 @@
 
 @media (hover: hover) {
   .login-go:hover {
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.25) inset,
-      0 14px 30px rgb(224 21 79 / 0.36);
+    background: #c8114a;
   }
   .login-go:hover svg {
     transform: translateX(3px);
@@ -377,12 +286,6 @@
   font-size: 0.8125rem;
 }
 
-@keyframes login-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes login-beat {
   from {
     transform: scale(1);
@@ -391,13 +294,6 @@
   to {
     transform: scale(1.7);
     opacity: 0;
-  }
-}
-
-@keyframes login-in {
-  from {
-    opacity: 0;
-    filter: blur(4px);
   }
 }
 
@@ -420,9 +316,6 @@
   }
   .login-stage {
     padding: clamp(18px, 3.5dvh, 32px) 24px;
-  }
-  .login-orbit {
-    display: none;
   }
   .login-big {
     font-size: clamp(1.875rem, min(9vw, 5.5dvh), 3rem);
@@ -469,10 +362,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-ring.is-2,
-  .login-core::after,
   .login-pulse::after,
-  .login-node,
   .app-enter {
     animation: none;
   }

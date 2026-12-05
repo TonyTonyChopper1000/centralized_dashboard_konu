@@ -1,0 +1,540 @@
+/* ---------- the login's left panel: "the heartbeat" ----------
+   Only transform, opacity and (for the ECG) stroke-dashoffset animate. One clock: --beat. */
+
+.hero {
+  --beat: 1.6s;
+  --beat-at: 1.3s; /* the first beat, once the entrance has landed */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --pad-x: clamp(32px, 5vw, 72px);
+  padding-inline: var(--pad-x);
+}
+
+.hero.is-paused *,
+.hero.is-paused *::before,
+.hero.is-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* 1. ground: drifting glows and a diagonal light band over the grid */
+.hero-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.11), transparent);
+  animation: hero-drift 22s ease-in-out infinite alternate;
+}
+
+.hero-glow.is-a {
+  top: -25%;
+  right: -20%;
+}
+
+.hero-glow.is-b {
+  bottom: -30%;
+  left: -25%;
+  background: radial-gradient(closest-side, rgb(255 120 160 / 0.16), transparent);
+  animation-duration: 28s;
+  animation-direction: alternate-reverse;
+}
+
+/* the band is a window (40% wide) that slides across; the brighter grid inside slides back by the same
+   distance so its lines stay locked to the grid underneath */
+.hero-sweep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  overflow: hidden;
+  mask-image: linear-gradient(105deg, transparent 0%, #000 50%, transparent 100%);
+  animation: hero-sweep 8s linear infinite;
+}
+
+.hero-sweep-grid {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 250%; /* = the whole panel */
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.16) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(80% 70% at 60% 40%, #000 30%, transparent 80%);
+  animation: hero-sweep-back 8s linear infinite;
+}
+
+/* 2. orbit */
+.hero-orbit {
+  --s: clamp(200px, min(36vw, calc(100dvh - 440px)), 520px);
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: var(--s);
+  aspect-ratio: 1;
+  margin-top: clamp(16px, 4dvh, 40px);
+}
+
+.hero-rings,
+.hero-dash,
+.hero-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.hero-ring {
+  stroke: rgb(255 255 255 / 0.3);
+  stroke-width: 0.28;
+  stroke-dasharray: 1;
+  animation: hero-draw 1100ms var(--ease-out) both;
+}
+
+.hero-ring.is-outer {
+  stroke: rgb(255 255 255 / 0.12);
+  animation-delay: 120ms;
+}
+
+.hero-dash {
+  stroke: rgb(255 255 255 / 0.24);
+  stroke-width: 0.28;
+  stroke-dasharray: 1 1.6;
+  animation:
+    hero-fade 700ms var(--ease-out) 200ms both,
+    hero-turn 150s linear infinite reverse;
+}
+
+.hero-spin {
+  position: absolute;
+  inset: 0;
+  animation: hero-turn 60s linear infinite;
+}
+
+.hero-paths path {
+  stroke: #fff;
+  stroke-width: 0.3;
+  stroke-linecap: round;
+  opacity: 0.07;
+  transition: opacity 200ms ease;
+}
+
+.hero-paths path.is-hot {
+  opacity: 0.55;
+}
+
+.hero-packets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* a packet is a full-size layer so translate(%) maps straight onto orbit coordinates */
+.hero-packet {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.hero-packet i {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.65);
+}
+
+.hero-node {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+
+/* counter-turn on the same clock as .hero-spin, so labels stay upright */
+.hero-node-turn {
+  position: absolute;
+  inset: 0;
+  animation: hero-turn 60s linear infinite reverse;
+}
+
+.hero-node-pop {
+  position: absolute;
+  inset: 0;
+  animation: hero-pop 450ms var(--ease-out) both;
+  animation-delay: var(--d);
+}
+
+.hero-dot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.9;
+  box-shadow:
+    0 0 0 5px rgb(255 255 255 / 0.14),
+    0 0 16px rgb(255 255 255 / 0.45);
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 200ms ease;
+}
+
+.hero-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.9);
+  opacity: 0;
+}
+
+.hero-node b {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgb(255 255 255 / 0.85);
+  transition: color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* a still target is easier to point at: the orbit holds while the pointer is on it */
+  .hero-orbit:hover .hero-spin,
+  .hero-orbit:hover .hero-node-turn {
+    animation-play-state: paused;
+  }
+  .hero-node:hover .hero-dot {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+  .hero-node:hover b {
+    color: #fff;
+  }
+}
+
+/* 4. core */
+.hero-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: hero-core-in 600ms var(--ease-out) 100ms both;
+}
+
+.hero-core-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--brand, #e0154f);
+  box-shadow: 0 20px 60px rgb(60 0 18 / 0.45);
+  animation: hero-lubdub var(--beat) cubic-bezier(0.3, 0, 0.3, 1) var(--beat-at) infinite;
+}
+
+.hero-core-face svg {
+  width: 44%;
+  height: 44%;
+}
+
+.hero-core-glow {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), transparent);
+  opacity: 0;
+}
+
+.hero-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.6);
+  opacity: 0;
+  animation: hero-ripple var(--beat) var(--ease-out) var(--beat-at) infinite;
+}
+
+.hero-ripple.is-dub {
+  border-color: rgb(255 255 255 / 0.4);
+  animation-delay: calc(var(--beat-at) + var(--beat) * 0.2);
+}
+
+/* 5. ECG: fills the gap between the orbit and the words, edge to edge */
+.hero-ecg {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-inline: calc(var(--pad-x) * -1);
+  animation: hero-fade 600ms ease 700ms both;
+}
+
+.hero-ecg svg {
+  display: block;
+  width: 100%;
+  height: clamp(40px, 9dvh, 84px);
+  overflow: visible;
+  fill: none;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.hero-ecg path {
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.hero-ecg-base {
+  opacity: 0.14;
+}
+
+/* the head runs 126.5 units per three beats; dash L ends at the head, so the layers make a fading trail */
+.hero-ecg-trace {
+  stroke-dasharray: 3 300;
+  stroke-dashoffset: 3;
+  animation: hero-trace-head calc(var(--beat) * 3) linear calc(var(--beat-at) - 0.926s) infinite both;
+}
+
+.hero-ecg-trace.is-head {
+  opacity: 0.9;
+}
+
+.hero-ecg-trace.is-mid {
+  stroke-dasharray: 10 300;
+  stroke-dashoffset: 10;
+  animation-name: hero-trace-mid;
+  opacity: 0.45;
+}
+
+.hero-ecg-trace.is-tail {
+  stroke-dasharray: 22 300;
+  stroke-dashoffset: 22;
+  animation-name: hero-trace-tail;
+  opacity: 0.2;
+}
+
+/* 6. words rise once */
+.hero-line {
+  display: block;
+  animation: hero-rise 700ms var(--ease-out) both;
+  animation-delay: var(--d);
+}
+
+.hero-in {
+  animation: hero-rise-sm 600ms var(--ease-out) both;
+  animation-delay: var(--d);
+}
+
+/* ---------- keyframes ---------- */
+@keyframes hero-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-drift {
+  to {
+    transform: translate(-12%, 10%) scale(1.08);
+  }
+}
+
+@keyframes hero-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes hero-sweep-back {
+  from {
+    transform: translateX(40%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes hero-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes hero-core-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes hero-lubdub {
+  0%,
+  42%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.08);
+  }
+  20% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes hero-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+/* offset = L - head, head 0 → 126.5 */
+@keyframes hero-trace-head {
+  from {
+    stroke-dashoffset: 3;
+  }
+  to {
+    stroke-dashoffset: -123.5;
+  }
+}
+
+@keyframes hero-trace-mid {
+  from {
+    stroke-dashoffset: 10;
+  }
+  to {
+    stroke-dashoffset: -116.5;
+  }
+}
+
+@keyframes hero-trace-tail {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: -104.5;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes hero-rise-sm {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- stacked (≤960): a crimson band on top; only the core's beat and the ECG stay ---------- */
+@media (max-width: 960px) {
+  .hero {
+    --pad-x: 24px;
+  }
+  .hero-orbit {
+    position: absolute;
+    top: 50%;
+    right: 24px;
+    width: 56px;
+    margin: -28px 0 0;
+  }
+  .hero-rings,
+  .hero-dash,
+  .hero-spin {
+    display: none;
+  }
+  .hero-core {
+    width: 100%;
+  }
+  .hero-ecg {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    pointer-events: none;
+    /* only to the right of the words, leading into the core */
+    mask-image: linear-gradient(90deg, transparent 52%, #000 78%, transparent calc(100% - 52px));
+  }
+  .hero-ecg svg {
+    height: 36px;
+    mask-image: none;
+  }
+  .hero-ecg path {
+    stroke-width: 2.4;
+  }
+  .hero-sweep {
+    display: none;
+  }
+}
+
+/* ---------- reduced motion: no turning, packets or ECG; a still core with a soft glow ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hero *,
+  .hero *::before,
+  .hero *::after {
+    animation: none !important;
+  }
+  .hero-ecg,
+  .hero-packets,
+  .hero-sweep,
+  .hero-ripple {
+    display: none;
+  }
+  .hero-ring {
+    stroke-dasharray: none;
+  }
+  .hero-core-glow {
+    opacity: 0.35;
+  }
+  .hero-paths path,
+  .hero-dot,
+  .hero-node b {
+    transition: none;
+  }
+}
