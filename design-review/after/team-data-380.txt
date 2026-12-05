@@ -38,132 +38,100 @@ TGRAC map data: only 9 of 49 folders downloaded
 Data inventory · 29 Nov
 84 HMDA permission files missing on HMDA’s server
 Data inventory · 29 Nov
-Every source in the brief
-
-11 of 20 brief links collected · biggest first · what each source gave and where it stands
-
-All
-23
-Complete
-13
-Partial
 1
-Stopped
-1
-Blocked by CAPTCHA
-5
-Not collected
-3
-Bhu Bharati location lists
-Districts, mandals, villages, survey numbers
-22,784,794 survey numbers
-Complete
-TGRAC map service: layer data
-Attribute records of map layers
-7,966,654 rows in 193 layers
-Partial
-· 9 of 49 folders
-TGRAC parcel outlines
-Survey parcels as map shapes
-3,823,475 parcels
-Complete
-· Complete · 283 without a usable outline
-TGRAC GHMC and ORR parcels
-Town survey and ORR cadastral map shapes
-210,936 parcels
-Complete
-· Complete · 36 without a usable outline
-TGRAC map service: catalogue
-List of every map layer
-2,038 layers, ~81.4 M records listed
-Complete
-HMDA planning reports
-Building, layout and NOC permissions
-7,833 rows in 10 reports
-Complete
-Telangana RERA
-Orders, circulars, cause lists, notices
-2,072 table rows, 2,032 documents
-Complete
-· Complete for open pages
-HMDA proceedings and plans
-Permission documents
-1,150 files (4.4 GB)
-Complete
-· 84 missing on the server
-HMDA website
-Pages, tables, PDFs, images
-187 pages, 1,993 files (4.9 GB)
-Complete
-· 43 dead links
-GHMC
-Municipal pages, tables, documents
-1,060 table rows, 322 documents
-Complete
-· Complete for linked pages
-CGWB
-Groundwater notices, reports
-622 table rows, 1,105 documents
-Complete
-· Complete within page limit
-Bhu Bharati khata numbers
-Khata number per survey number
-60,317 rows
-Stopped
-· 49 of 10,889 villages
-TGRAC website
-Project pages, newsletters
-199 table rows, 178 documents
-Complete
-TG-bPASS
-Public pages only
-3 pages, 1 document
-Complete
-· Little is public
-MeeSeva FAQ
-Questions and answers
-1 page
-Complete
-Bhu Bharati land status
-CAPTCHA on every search
-Nothing saved
-Blocked
-· CAPTCHA
-Bhu Bharati registered documents
-CAPTCHA on every search
-Nothing saved
-Blocked
-· CAPTCHA
-eCourts case status
-CAPTCHA on the search
-Nothing saved
-Blocked
-· CAPTCHA
-Telangana High Court case status
-CAPTCHA on the search
-Nothing saved
-Blocked
-· CAPTCHA
-RERA project and agent search
-CAPTCHA on the search (11,457 projects and 5,441 agents listed)
-Nothing saved
-Blocked
-· CAPTCHA
-Telangana Ground Water Department
-Site did not respond
-Nothing saved
-Not collected
-ISRO Bhuvan 2D and Bhuvan Lite
-Map viewers; an open map service with 6,678 layers exists, nothing collected yet
-Nothing saved
-Not collected
-Google Earth, Mappls
-Terms of use do not allow scraping
-Nothing saved
-Not collected
+What we have
+
+~30.8 M rows and 6,781 documents from 11 of 20 sources. The statewide parcel map is complete at 99.99%.
+
+Parcel outlines for GIS
+
+Survey parcels as map shapes, ready for the GIS work
+
+99.99%
+38,23,192 of 38,23,475 statewide parcels on the map
+33
+Districts, 10,852 villages
+96.6%
+Have a survey number
+WGS 84
+Longitude / latitude
+
+Plus GHMC: 1,47,250 town survey parcels inside the city and 63,686 ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
+
+Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.
 
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+Bhu Bharati land records index
+
+Every survey number in the state, district by district
+
+32
+Districts
+606
+Mandals
+10,889
+Villages
+22.8 M
+Survey numbers
+
+Plus 605 registrar offices. 169 villages returned no survey numbers. Ownership and registered documents are not collected.
+
+Khata numbers
+60,317 rows so far
+0.45%
+About 53 days for the whole state at 5 requests a second
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+TGRAC map service
+
+Government map layers for Telangana
+
+IN SHORT
+7,966,654 rows downloaded from 193 layers. Bhunaksha is the biggest folder at 5.1 M rows.
+
+Show all 9 folders
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+HMDA permissions
+
+Planning permissions from HMDA’s reports
+
+IN SHORT
+7,833 rows in 10 report types. Building permissions are the biggest at 4,849.
+
+1,150
+Proceedings and plans saved
+84
+Missing on HMDA’s server
+1,993
+Website files saved
+Show all 10 report types
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+Government websites read
+
+Pages, tables and documents from 6 sites
+
+IN SHORT
+485 pages, 168 tables and 3,638 documents saved. RERA gave the most documents (2,032).
+
+Show all 6 sites
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+2
+What is stuck and why
+
+9 of 20 sources are not in yet; 4 of them are blocked by CAPTCHA. Khata numbers stopped and would take about 53 days for the whole state.
 
 The big jobs
 
@@ -200,184 +168,29 @@ Choose from the catalogue
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09
 
-Bhu Bharati land records index
+Every source in the brief
 
-Every survey number in the state, district by district
+What each source gave and where it stands, biggest first
 
-32
-Districts
-606
-Mandals
-10,889
-Villages
-22.8 M
-Survey numbers
-
-Plus 605 registrar offices. 169 villages returned no survey numbers. Ownership and registered documents are not collected.
-
-Khata numbers
-60,317 rows so far
-0.45%
-About 53 days for the whole state at 5 requests a second
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
-TGRAC map service
-
-7,966,654 rows downloaded from 193 layers · by folder
-
-49
-Folders in the catalogue
-154
-Services in the catalogue
-2,038
-Layers in the catalogue
-~81.4 M
-Records listed in the catalogue
-Rows downloaded, by folder
-Bhunaksha
-Survey parcels and urban cadastral layers
-5.1 M
-Tanks and water bodies
-Tanks, lakes, water-body change
-1.3 M
-Base layers (TGIIC)
-Boundaries, roads, lakes, power, industrial parks
-736 K
-Groundwater potential
-Groundwater prospect zones
-631 K
-Stamps and Registrations
-Registration circles, buildings with a price field
-81 K
-Hydra
-Tank levels and parcels inside the ORR
-78 K
-HMDA
-Zones, villages, cadastral and industrial parcels
-19 K
-Bhu Bharati resurvey pilot
-Field boundaries of one village
-19 K
-Groundwater wells
-Wells and contours
-6.7 K
-
-124 layers have personal-looking columns (21 named for Aadhaar); those columns were left out.
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
-Parcel outlines for GIS
-
-Survey parcels as map shapes, ready for the GIS work
-
-99.99%
-38,23,192 of 38,23,475 statewide parcels on the map
-33
-Districts, 10,852 villages
-96.6%
-Have a survey number
-WGS 84
-Longitude / latitude
-
-Plus GHMC: 1,47,250 town survey parcels inside the city and 63,686 ORR cadastral parcels out to the Outer Ring Road, kept as their own layers.
-
-Columns: shape, state, district, mandal, village, survey number. Details on the GIS page.
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
-HMDA permissions
-
-7,833 rows in 10 planning reports · by type
-
-Building permissions
-4,849
-Layout permissions
-1,943
-Change of land use
-322
-Extended area layouts
-298
-Single window permissions
-254
-NOCs
-100
-Extended area NOCs
-24
-Extended area building permissions
-21
-HADA layouts
-19
-HADA building permissions
-3
-1,150
-Proceedings and plans saved
-84
-Missing on HMDA’s server
-1,993
-Website files saved
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
-Government websites read
-
-485 pages, 168 tables and 3,638 documents saved
-
-RERA
-200
-21
-2,072
-2,032
-· 1.0 GB
-—
-Not recorded
-GHMC
-84
-74
-1,060
-322
-· 839 MB
-31
-CGWB
-132
-58
-622
-1,105
-· 2.8 GB
+13
+complete
+1
+partial
+1
+stopped
 5
-TGRAC website
-65
-15
-199
-178
-· 750 MB
+blocked by CAPTCHA
 3
-TG-bPASS
-3
-—
-Not recorded
-—
-Not recorded
-1
-—
-Not recorded
-MeeSeva FAQ
-1
-—
-Not recorded
-—
-Not recorded
-—
-Not recorded
-—
-Not recorded
+not collected
+Show all 23 sources
 
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+3
+What the numbers mean
+
+6 things to keep in mind before quoting these numbers.
 
 Reading these numbers
 Double counting in TGRAC. Many layers are published twice (a display copy and a query copy), so row totals overstate the distinct data.

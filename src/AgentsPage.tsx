@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { ArrowRight, ExternalLink, MapPin, Search, TriangleAlert, X } from 'lucide-react'
 import type { Alert } from './data'
-import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
 import { Breakdown } from './breakdown'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
@@ -136,7 +136,12 @@ function LeadTable() {
                 </td>
                 <td data-label="Area">
                   {areaName(l.area)}
-                  {l.located === 'search' && <span className="ag-approx" title="Placed only by the area the tab searched for"> approx.</span>}
+                  {l.located === 'search' && (
+                    <span className="ag-approx" title="Placed only by the area the tab searched for">
+                      {' '}
+                      approx.
+                    </span>
+                  )}
                 </td>
                 <td data-label="Phone">{l.phone ? 'On file' : <span className="muted">None</span>}</td>
                 <td data-label="Status">
@@ -217,6 +222,10 @@ export default function AgentsPage() {
               From lead to partner
             </h2>
             <p className="muted panel-sub">Each step out of the one before it</p>
+            <InShort>
+              Of <strong>{count(SUM.agentsWithPhone)}</strong> agents we can call, <strong>{SUM.called}</strong> have been called and <strong>{SUM.onboarded}</strong> said yes.{' '}
+              {formsInHyd} {formsInHyd === 1 ? 'has' : 'have'} sent the intake form.
+            </InShort>
             <ZPipeline
               steps={[
                 { k: 'leads', label: 'Leads found', n: SUM.leads, note: 'Google Maps search by area' },
@@ -232,8 +241,7 @@ export default function AgentsPage() {
             <div className="nextstep">
               <TriangleAlert size={18} aria-hidden />
               <p>
-                <strong>Only {SUM.called} of {count(SUM.agentsWithPhone)} callable agents have been called.</strong> Add a status, date and next step to every row, and send the intake form
-                right after each yes.
+                <strong>Next:</strong> add a status, date and next step to every row, and send the intake form right after each yes.
               </p>
             </div>
             <Src />
@@ -258,15 +266,17 @@ export default function AgentsPage() {
           <aside className="panel">
             <AlertList alerts={alerts} headingId="ag-alerts-h" />
           </aside>
-          <section className="panel" aria-labelledby="ag-kind-h">
-            <h2 id="ag-kind-h" className="panel-title">
-              What kind of business
-            </h2>
-            <p className="muted panel-sub">From the Google Maps category on each lead</p>
+          <section className="panel is-spread" aria-labelledby="ag-kind-h">
+            <div className="panel-hd">
+              <h2 id="ag-kind-h" className="panel-title">
+                What kind of business
+              </h2>
+              <p className="muted panel-sub">From the Google Maps category on each lead</p>
+            </div>
             <Kinds />
             <p className="tnote">
-              Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are not
-              agents and should leave the call list.
+              Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are
+              not agents and should leave the call list.
             </p>
             <Src />
           </section>
@@ -278,8 +288,11 @@ export default function AgentsPage() {
           Agents on the onboarding list
         </h2>
         <p className="muted panel-sub">
-          The “On Boarded (Agents)” tab · status read from the call notes · {SUM.onboarded} onboarded, {SUM.callback} to call back, {SUM.declined} declined
+          The “On Boarded (Agents)” tab · status read from the call notes
         </p>
+        <InShort>
+          <strong>{SUM.onboarded} said yes</strong>, {SUM.callback} will call back and {SUM.declined} declined.
+        </InShort>
         <div className="ag-board">
           {BOARD.map((col) => {
             const rows = ONBOARDED.filter((o) => o.status === col.status)
@@ -313,7 +326,13 @@ export default function AgentsPage() {
           Every lead
         </h2>
         <p className="muted panel-sub">Shows agents and brokers first; change “Kind” to see builders and the rest. Phone numbers stay in the sheet.</p>
-        <LeadTable />
+        <InShort>
+          <strong>{count(SUM.leads)} leads</strong> in the sheet; <strong>{count(SUM.agents)}</strong> are agents or brokers. <strong>{count(SUM.noStatus)}</strong> have no status
+          yet.
+        </InShort>
+        <Details label="Search and filter every lead" openLabel="Hide the lead list">
+          <LeadTable />
+        </Details>
         <Src />
       </section>
 

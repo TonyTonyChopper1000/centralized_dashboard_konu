@@ -26,6 +26,9 @@ What is mapped, by data set
 
 Every row in each source file: mapped with a number, mapped without one, or left out
 
+IN SHORT
+4.03 M parcels are on the map from 3 data sets, 99.99% of the source rows. 96.5% have a survey number.
+
 Mapped with a number
 Mapped, no number
 Left out
@@ -63,9 +66,24 @@ GIS map data · 29 Nov
 GIS map data · 29 Nov
 Tirumalagiri missing from the GHMC town survey layer
 GIS map data · 29 Nov
+Nawabpet, then and now
+
+The one mandal the earlier check covered (Vikarabad district)
+
+4,750
+Parcels before · 18 villages, 18.8% full outlines
+5,091
+Parcels now · 21 villages, every outline complete
+
+Source
+GIS check of 29 Nov, and Konu GIS map data
+
 District by district
 
 Statewide parcels in each district, split by whether they have a survey number · point at a district for its numbers
+
+IN SHORT
+Nizamabad has the most parcels (2,39,006). 6 of 32 districts have 4.5% or more without a survey number; the state average is 3.5%.
 
 By size
 Most without a number
@@ -114,6 +132,9 @@ GHMC town survey by mandal
 
 1,47,217 parcels in 15 mandals · numbered by TS number
 
+IN SHORT
+Bahadurpura has the most town survey parcels (21,219); Tirumalagiri is not covered yet.
+
 Bahadurpura
 21,219 · 5.6% blank
 Nampally
@@ -124,26 +145,7 @@ Musheerabad
 13,166 · 0.5% blank
 Secunderabad
 11,398 · 0.2% blank
-Charminar
-9,549 · 9.5% blank
-Himayatnagar
-9,013 · 5.9% blank
-Bandlaguda
-8,888 · 3.0% blank
-Amberpet
-8,347 · 4.0% blank
-Khairatabad
-8,072 · 1.5% blank
-Marredpally
-6,413 · 0.0% blank
-Saidabad
-4,327 · 6.3% blank
-Golconda
-3,325 · 0.0% blank
-Shaikpet
-2,997 · 0.2% blank
-Ameerpet
-2,409 · 0.0% blank
+Show all 15 mandals
 
 Tirumalagiri is not covered: the layer stops at about latitude 17.456.
 
@@ -153,6 +155,9 @@ Konu GIS map data · counted 29 Nov
 ORR cadastral by district
 
 63,683 parcels in 279 villages · about 33,200 are also in the statewide set
+
+IN SHORT
+Rangareddy holds most of the ORR parcels (50,267 of 63,683).
 
 Rangareddy
 50,267 · 5.3% blank
@@ -165,18 +170,6 @@ District names as published (before 2016): Patancheruvu under Medak, Malkajgiri 
 
 Source
 Konu GIS map data · counted 29 Nov
-
-Nawabpet, then and now
-
-The one mandal the earlier check covered (Vikarabad district)
-
-4,750
-Parcels before · 18 villages, 18.8% full outlines
-5,091
-Parcels now · 21 villages, every outline complete
-
-Source
-GIS check of 29 Nov, and Konu GIS map data
 
 Done and missing
 Every district of the statewide map: 3,823,192 parcels in 10,852 villages

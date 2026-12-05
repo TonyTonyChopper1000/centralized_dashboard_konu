@@ -1,7 +1,7 @@
 /* The shared building blocks every page uses: status pill, freshness pill, page header,
    KPI card and the alert list. Display only: they never compute a business number. */
-import { useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, CircleCheck, CircleDashed, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, CircleCheck, CircleDashed, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { Alert, Status, TeamId } from './data'
 import { ago } from './meta'
 import { STATUS_WORD, href, teamById, teamLabel } from './shared'
@@ -149,7 +149,9 @@ export function KpiCard({ label, value, source, note, dir, tone, href: to, chang
 /* ---------- alerts: Act now first, then Watch; 5 rows, then "Show all N" ---------- */
 
 const fullDate = (iso?: string) =>
-  iso ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso)) : undefined
+  iso
+    ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
+    : undefined
 
 // static alerts carry "Source, date" in `ago`; live ones carry source and since
 function metaOf(a: Alert) {
@@ -178,7 +180,9 @@ export function AlertList({
   const [all, setAll] = useState(false)
   const sorted = [...alerts.filter((a) => a.level === 'bad'), ...alerts.filter((a) => a.level === 'warn')]
   const shown = all ? sorted : sorted.slice(0, limit)
-  const groups = (['bad', 'warn'] as const).map((lv) => ({ lv, rows: shown.filter((a) => a.level === lv), total: sorted.filter((a) => a.level === lv).length })).filter((g) => g.rows.length)
+  const groups = (['bad', 'warn'] as const)
+    .map((lv) => ({ lv, rows: shown.filter((a) => a.level === lv), total: sorted.filter((a) => a.level === lv).length }))
+    .filter((g) => g.rows.length)
 
   if (sorted.length === 0)
     return (
@@ -186,9 +190,7 @@ export function AlertList({
         <h2 id={headingId} className="card-title">
           {title}
         </h2>
-        <p className="alist-empty">
-          Nothing needs attention{checked ? ` · checked ${checked}` : ''}
-        </p>
+        <p className="alist-empty">Nothing needs attention{checked ? ` · checked ${checked}` : ''}</p>
       </section>
     )
 
@@ -260,7 +262,21 @@ export function MidTrunc({ text, keep = 14 }: { text: string; keep?: number }) {
 
 /* ---------- source chip used in KPI labels ---------- */
 
-export function Section({ title, id, children, actions, sub, className }: { title: string; id: string; children: ReactNode; actions?: ReactNode; sub?: ReactNode; className?: string }) {
+export function Section({
+  title,
+  id,
+  children,
+  actions,
+  sub,
+  className,
+}: {
+  title: string
+  id: string
+  children: ReactNode
+  actions?: ReactNode
+  sub?: ReactNode
+  className?: string
+}) {
   return (
     <section className={`sect ${className ?? ''}`} aria-labelledby={id}>
       <div className="sect-head">
@@ -272,6 +288,55 @@ export function Section({ title, id, children, actions, sub, className }: { titl
         </div>
         {actions && <div className="sect-actions">{actions}</div>}
       </div>
+      {children}
+    </section>
+  )
+}
+
+/* ---------- simple first, everything on request ---------- */
+
+// one plain sentence a founder can read in five seconds; the numbers in it come from the page's own data
+export function InShort({ children }: { children: ReactNode }) {
+  return (
+    <p className="inshort">
+      <span className="inshort-k">In short</span>
+      <span className="inshort-t">{children}</span>
+    </p>
+  )
+}
+
+// the full detail, one press away; nothing is removed, only folded
+export function Details({ label = 'Show details', openLabel = 'Hide details', children }: { label?: string; openLabel?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className={`details ${open ? 'is-open' : ''}`}>
+      <button type="button" className="details-btn" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
+        {open ? openLabel : label}
+        <ChevronDown size={16} className="details-chev" aria-hidden />
+      </button>
+      <div id={id} className="details-body" hidden={!open}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// a page part that answers one founder question: a heading, its plain answer, then the cards
+export function Group({ id, n, title, summary, children }: { id: string; n: number; title: string; summary: ReactNode; children: ReactNode }) {
+  return (
+    <section className="qgroup" aria-labelledby={id}>
+      <header className="qgroup-head">
+        <span className="qgroup-n" aria-hidden>
+          {n}
+        </span>
+        <div>
+          <h2 id={id} className="qgroup-title">
+            {title}
+          </h2>
+          <p className="qgroup-sum">{summary}</p>
+        </div>
+      </header>
       {children}
     </section>
   )

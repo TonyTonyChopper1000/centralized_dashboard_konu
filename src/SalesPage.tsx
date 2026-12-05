@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { ChartSource, useLiveTeams } from "./shared";
-import { AlertList, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
+import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
 import { Nil } from "./bits";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
 import { ago, compactRupees, count, shortDate } from "./meta";
@@ -17,6 +17,11 @@ import {
 } from "./bizcharts";
 import { pipelineSteps, refreshZoho, statusCount, useZoho } from "./zoho";
 import { ZDeals, ZPipeline, ZTemperature, ZWeeks } from "./zohocharts";
+
+// biggest first, for the plain one-line summaries
+const bySize = <T extends { count: number }>(xs: T[]) => [...xs].sort((a, b) => b.count - a.count);
+const lc = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+const topOf = <T extends { count: number }>(xs: T[]) => bySize(xs)[0];
 
 const secs = (min: number) =>
   min < 1 ? `${Math.round(min * 60)} s` : `${min.toFixed(1)} min`;
@@ -96,6 +101,12 @@ function ZohoSection() {
                   {d.deals.pastClose > 0 &&
                     ` · ${d.deals.pastClose} past the closing date`}
                 </p>
+                {d.deals.lost > 0 && d.deals.lossReasons.length > 0 && (
+                  <InShort>
+                    {d.deals.lost} deal{d.deals.lost === 1 ? "" : "s"} lost; the top reason is{" "}
+                    <strong>{lc(topOf(d.deals.lossReasons).label)}</strong> ({topOf(d.deals.lossReasons).count}).
+                  </InShort>
+                )}
                 <ZDeals stages={d.deals.stages} />
                 {d.deals.withAmount === 0 ? (
                   <p className="zhint">
@@ -119,13 +130,21 @@ function ZohoSection() {
             </div>
             <div className="stack">
               <section className="panel is-spread" aria-labelledby="ztemp-h">
-                <h3 id="ztemp-h" className="panel-title">
-                  How warm the leads are
-                </h3>
-                <p className="muted panel-sub">
-                  {count(statusCount(d, "Warm", "Hot"))} of{" "}
-                  {count(d.enquiries.total)} enquiries are warm or hot
-                </p>
+                <div className="panel-hd">
+                  <h3 id="ztemp-h" className="panel-title">
+                    How warm the leads are
+                  </h3>
+                  <p className="muted panel-sub">
+                    {count(statusCount(d, "Warm", "Hot"))} of{" "}
+                    {count(d.enquiries.total)} enquiries are warm or hot
+                  </p>
+                </div>
+                {d.enquiries.bySource.length > 1 && (
+                  <InShort>
+                    Most enquiries come from <strong>{bySize(d.enquiries.bySource)[0].label}</strong> ({count(bySize(d.enquiries.bySource)[0].count)}), then{" "}
+                    {bySize(d.enquiries.bySource)[1].label} ({count(bySize(d.enquiries.bySource)[1].count)}).
+                  </InShort>
+                )}
                 <ZTemperature items={d.enquiries.byStatus} />
                 <div className="zsrc">
                   <div>

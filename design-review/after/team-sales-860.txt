@@ -78,6 +78,9 @@ Deals by stage
 
 92 deals in Zoho · 5 due to close in the next 30 days · 8 past the closing date
 
+IN SHORT
+25 deals lost; the top reason is budget (9).
+
 Open 61
 Qualification
 +10
@@ -110,6 +113,9 @@ Zoho CRM · Deals: Stage, Amount, Closing Date and Reason for Loss
 How warm the leads are
 
 40 of 1,874 enquiries are warm or hot
+
+IN SHORT
+Most enquiries come from Meta Ads (820), then NoBroker (310).
 
 Cold 66%
 Warm 21%

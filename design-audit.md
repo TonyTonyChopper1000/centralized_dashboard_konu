@@ -272,3 +272,32 @@ The user approved each layout below after seeing options with reasons. Only the 
   - The Tech price and size axes drop the scale-end labels that collided with the middle-half ticks.
   - The Files time filter is a 2×2 block instead of a pill that broke onto a second line.
 - **Checked:** document width equals the viewport on every route at 380 and 640, with and without fixture data; ovf, axe (clean at 1440 and 380), touch targets, hub keyboard and the login flow; tsc, oxlint (no new warnings) and build.
+
+## Follow-up 7: simple first, full detail on request
+
+The approved recommendations, built as three shared pieces in `src/ui.tsx`:
+- `InShort` is a one-sentence plain answer. Every number in it is computed from the page's own data; no new figures.
+- `Details` is a "Show details" button with `aria-expanded` and `aria-controls`. It folds content away without removing it. On opening, the content fades in (220ms, opacity and a 4px lift, off with reduced motion).
+- `Group` is a numbered founder question with its answer.
+
+By page:
+- **Data:** grouped into 1 "What we have", 2 "What is stuck and why" and 3 "What the numbers mean". The TGRAC folders, HMDA report types, the 6 websites and the 23 sources are folded; the sources show a one-line count by state first. On a phone the page is 5,803px tall, down from 9,917px.
+- **Tech:**
+  - Field fill becomes "8 ready, 9 usable, 5 need work" with the weak fields named; the bars are folded.
+  - The 12 clean-up fixes are in three groups: Remove repeats, Leave out what does not belong, and Fix wrong values. Each shows a count and its first fix, and the full table is grouped the same way.
+  - "What is on the market" gets an In short line.
+- **Agents:**
+  - In short lines on the funnel, the onboarding board and the lead list.
+  - The 849-lead table is behind "Search and filter every lead".
+  - Repeated text was trimmed.
+- **GIS:**
+  - In short lines on the data sets, districts, GHMC mandals and ORR.
+  - The GHMC mandals show the top 5 first.
+  - Nawabpet moved under the alerts to balance the rows.
+- **Sales:** In short lines on "Deals by stage" (top loss reason) and "How warm the leads are" (top two sources).
+- **Spread cards:** cards that spread their spare height keep the title and its note together (`.panel-hd`).
+- **Checked:**
+  - No inner card gap over 56px at 1440 and 1240, except one 59px gap on Agents at 1440.
+  - Every Details panel opens from the keyboard at 1440 and 380, with no sideways scroll.
+  - axe is clean at 1440 and 380, and ovf is clean at 1440, 860 and 380.
+  - tsc, oxlint (no new warnings) and build pass.

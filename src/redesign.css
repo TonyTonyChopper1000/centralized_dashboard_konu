@@ -3896,8 +3896,345 @@ body:has(.theme-data) .subnav-note {
   .mk-grid .panel.is-spread > .chart-src {
     margin-top: 0;
   }
-  /* the heading and its note stay together */
-  .panel.is-spread > .panel-title + .panel-sub {
-    margin-top: -6px;
+}
+
+/* ---------- simple first: In short, Show details, founder groups ---------- */
+
+.inshort {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.inshort-k {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.inshort strong {
+  font-weight: 650;
+}
+
+.details {
+  margin-top: 14px;
+}
+
+.details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--fast) ease,
+    transform 160ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .details-btn:hover {
+    background: var(--surface-2);
   }
+}
+
+.details-btn:active {
+  transform: scale(0.97);
+}
+
+.details-chev {
+  transition: transform 200ms var(--ease-out);
+}
+
+.details.is-open .details-chev {
+  transform: rotate(180deg);
+}
+
+/* the revealed part settles in; opacity and a small lift only, no height animation */
+.details-body:not([hidden]) {
+  animation: details-in 220ms var(--ease-out);
+}
+
+.details-body > :first-child {
+  margin-top: 16px;
+}
+
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.qgroup {
+  margin-top: 56px;
+}
+
+.qgroup-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+  max-width: 62rem;
+}
+
+.qgroup-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.qgroup-title {
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.qgroup-sum {
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.qgroup-sum strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.qgroup > .panel + .panel,
+.qgroup > .panel + .mk-grid,
+.qgroup > .mk-grid + .panel,
+.qgroup > .mk-grid + .mk-grid {
+  margin-top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details-body:not([hidden]) {
+    animation: none;
+  }
+  .details-chev {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .inshort {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .qgroup {
+    margin-top: 40px;
+  }
+  .qgroup-title {
+    font-size: 1.1875rem;
+  }
+}
+
+.dsum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsum .dstate strong {
+  font-weight: 650;
+}
+.dsum .dstate {
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* tech: clean-up in three kinds of work */
+.tbuckets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tbucket {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.tbucket-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+}
+
+.tbucket-n {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.tbucket-sub {
+  font-size: 0.8125rem;
+}
+
+.tbucket-top {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.tbucket-top strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tfix-group th {
+  padding-top: 18px !important;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: none !important;
+}
+
+/* tech: fields by readiness, as three counts */
+.tband-sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tband-sum li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.tband-sum li.tband-sum-low {
+  background: var(--warning-bg);
+}
+
+.tband-sum-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.tband-sum-low .tband-sum-n {
+  color: var(--warning);
+}
+
+.tband-sum-l {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tband-sum-l .muted {
+  font-weight: 400;
+}
+
+@media (max-width: 860px) {
+  .tbuckets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .tband-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tband-sum li {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .tband-sum-n {
+    font-size: 1.25rem;
+  }
+  .tfix-group {
+    border-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+.mk-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .mk-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1101px) {
+  /* in the three-up GIS row the two Nawabpet figures read better stacked */
+  .mk-grid.three .nb-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* the alerts card keeps its natural height; the card under it takes the spare room */
+  .mk-grid > .stack > aside.panel {
+    flex: none;
+  }
+}
+
+/* spread cards: the title and its note travel together */
+.panel-hd > .panel-sub {
+  margin-top: 4px;
+}
+
+.mk-grid.three > .panel {
+  margin-top: 0;
 }

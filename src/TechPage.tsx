@@ -1,6 +1,6 @@
 import { Code2, ExternalLink, TriangleAlert } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
-import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
 import { Breakdown } from './breakdown'
 import { compactRupees, count, rupees, shortDate } from './meta'
 import { MiniBars, RankBars } from './bizcharts'
@@ -8,6 +8,10 @@ import { ZPipeline } from './zohocharts'
 import { BHK, COSTS, FACING, FIELDS, FIXES, FURNISHING, PORTALS, SCRAPE as S, SPREAD, STATUS, TECH_AS_OF, TECH_DETAIL, TECH_SOURCE, TECH_SOURCE_URL } from './tech'
 
 const pct = (n: number, d: number) => Math.round((n / d) * 100)
+const topOf = <T extends { count: number }>(xs: T[]) => xs.reduce((a, b) => (b.count > a.count ? b : a))
+// lower-case a label inside a sentence, but leave acronyms such as PIN or BHK alone
+const lc = (t: string) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t)
+const sumOf = (xs: { count: number }[]) => xs.reduce((a, b) => a + b.count, 0)
 const lakhs = compactRupees // one money style on every page
 const Src = () => <ChartSource from={TECH_SOURCE} detail={TECH_DETAIL} />
 
@@ -32,7 +36,11 @@ function Spread() {
               <strong>{fmt(s.unit, s.mid)}</strong>
               <span className="muted">median</span>
             </div>
-            <div className="tspread-track" role="img" aria-label={`${s.label}: middle half ${fmt(s.unit, s.low)} to ${fmt(s.unit, s.high)}, median ${fmt(s.unit, s.mid)}, scale ${fmt(s.unit, s.min)} to ${fmt(s.unit, s.max)}`}>
+            <div
+              className="tspread-track"
+              role="img"
+              aria-label={`${s.label}: middle half ${fmt(s.unit, s.low)} to ${fmt(s.unit, s.high)}, median ${fmt(s.unit, s.mid)}, scale ${fmt(s.unit, s.min)} to ${fmt(s.unit, s.max)}`}
+            >
               <span className="tspread-band" style={{ left: at(s.low), width: `calc(${at(s.high)} - ${at(s.low)})` }} />
               <span className="tspread-mid" style={{ left: at(s.mid) }} />
             </div>
@@ -61,6 +69,59 @@ const BANDS = [
   { id: 'mid', title: 'Usable', sub: '60–90% filled', test: (n: number) => n >= 60 && n < 90 },
   { id: 'ok', title: 'Ready', sub: '90% or more filled', test: (n: number) => n >= 90 },
 ] as const
+
+const fillOf = (f: (typeof FIELDS)[number]) => f.real ?? f.fill
+const BAND_ROWS = BANDS.map((b) => ({ ...b, rows: FIELDS.filter((f) => b.test(fillOf(f))).sort((x, y) => fillOf(x) - fillOf(y)) }))
+const bandN = (id: (typeof BANDS)[number]['id']) => BAND_ROWS.find((b) => b.id === id)!.rows.length
+
+/* ---------- clean-up, grouped by the kind of work ---------- */
+
+// every fix lands in exactly one group; anything new falls into "Fix wrong values" so nothing is lost
+const BUCKETS = [
+  {
+    id: 'repeat',
+    title: 'Remove repeats',
+    sub: 'The same home counted more than once',
+    issues: ['Same listing scraped more than once', 'Exact duplicate rows', 'Header row and near-empty rows'],
+  },
+  {
+    id: 'out',
+    title: 'Leave out what does not belong',
+    sub: 'Rows outside the city, rentals and impossible prices',
+    issues: ['Rows outside Hyderabad', 'Price and size outliers', 'Rent listings mixed with sale'],
+  },
+  { id: 'fix', title: 'Fix wrong values', sub: 'Numbers, labels and dates to correct', issues: [] as string[] },
+]
+const placed = new Set(BUCKETS.flatMap((b) => b.issues))
+const FIX_GROUPS = BUCKETS.map((b) => ({ ...b, fixes: FIXES.filter((f) => (b.id === 'fix' ? !placed.has(f.issue) : b.issues.includes(f.issue))) }))
+
+function FixGroups() {
+  return (
+    <ul className="tbuckets">
+      {FIX_GROUPS.map((g) => {
+        const worst = g.fixes.some((f) => f.level === 'bad') ? 'bad' : 'warn'
+        const top = g.fixes[0]
+        return (
+          <li key={g.id} className="tbucket">
+            <span className="tbucket-h">
+              <StatusIcon level={worst} size={16} />
+              <strong>{g.title}</strong>
+              <span className="tbucket-n">
+                {g.fixes.length} {g.fixes.length === 1 ? 'fix' : 'fixes'}
+              </span>
+            </span>
+            <span className="muted tbucket-sub">{g.sub}</span>
+            {top && (
+              <span className="tbucket-top">
+                First up: {lc(top.issue)} <strong>· {top.size}</strong>
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 function FieldFill() {
   const shownOf = (f: (typeof FIELDS)[number]) => f.real ?? f.fill
@@ -213,110 +274,150 @@ export default function TechPage() {
             <SplitBar items={PORTALS} />
             <h3 className="sub-h">When they were listed</h3>
             <p className="tnote">
-              <strong>{count(S.mainPeriodRows)}</strong> rows fall in {S.mainPeriod}. <strong>{S.peakMonth.label}</strong> alone holds {count(S.peakMonth.rows)}, the biggest
-              month. About {count(S.rentRows)} rows are rentals mixed in with sales.
+              <strong>{count(S.mainPeriodRows)}</strong> rows fall in {S.mainPeriod}. <strong>{S.peakMonth.label}</strong> alone holds {count(S.peakMonth.rows)}, the biggest month.
+              About {count(S.rentRows)} rows are rentals mixed in with sales.
             </p>
             <Src />
           </section>
-          <section className="panel" aria-labelledby="t-price-h">
+          <section className="panel" aria-labelledby="t-fill-h">
+            <h2 id="t-fill-h" className="panel-title">
+              How complete each field is
+            </h2>
+            <p className="muted panel-sub">Share of rows with a value, for each of the {FIELDS.length} fields</p>
+            <InShort>
+              <strong>{bandN('ok')} fields are ready</strong>, {bandN('mid')} are usable and <strong>{bandN('low')} need work</strong>:{' '}
+              {BAND_ROWS[0].rows.map((f) => `${lc(f.label)} (${Math.round(fillOf(f))}%)`).join(', ')}.
+            </InShort>
+            <ul className="tband-sum" aria-label="Fields by readiness">
+              {[...BAND_ROWS].reverse().map((b) => (
+                <li key={b.id} className={`tband-sum-${b.id}`}>
+                  <span className="tband-sum-n">
+                    {b.id === 'low' && <StatusIcon level="warn" size={16} />}
+                    {b.rows.length}
+                  </span>
+                  <span className="tband-sum-l">
+                    {b.title} <span className="muted">· {b.sub}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Details label={`Show all ${FIELDS.length} fields`} openLabel="Hide the fields">
+              <p className="muted fine">Fields under 60% are flagged. The pale bar is the raw fill before placeholders are removed.</p>
+              <FieldFill />
+            </Details>
+            <Src />
+          </section>
+        </div>
+        <section className="panel is-spread" aria-labelledby="t-price-h">
+          <div className="panel-hd">
             <h2 id="t-price-h" className="panel-title">
               Price, rate and size
             </h2>
             <p className="muted panel-sub">The band is the middle half of listings, the line is the median, and the axis marks the scale</p>
-            <Spread />
-            <h3 className="sub-h">Building costs carried on each row</h3>
-            <div className="fup-tiles tcosts">
-              {COSTS.map((c) => (
-                <div key={c.label} className="fup-tile is-plain">
-                  <span className="fup-n">{c.value}</span>
-                  <span className="fup-l">
-                    {c.label} · {c.unit}
-                  </span>
-                  <span className="ztile-note">Range {c.range}</span>
-                </div>
-              ))}
-            </div>
-            <p className="muted fine">One monthly price repeated on every row, not a price per listing.</p>
-            <Src />
-          </section>
-        </div>
-        <section className="panel" aria-labelledby="t-fill-h">
-          <h2 id="t-fill-h" className="panel-title">
-            How complete each field is
-          </h2>
-          <p className="muted panel-sub">Share of rows with a value · fields under 60% are flagged · the pale bar is the raw fill before placeholders are removed</p>
-          <FieldFill />
+          </div>
+          <Spread />
+          <h3 className="sub-h">Building costs carried on each row</h3>
+          <div className="fup-tiles tcosts">
+            {COSTS.map((c) => (
+              <div key={c.label} className="fup-tile is-plain">
+                <span className="fup-n">{c.value}</span>
+                <span className="fup-l">
+                  {c.label} · {c.unit}
+                </span>
+                <span className="ztile-note">Range {c.range}</span>
+              </div>
+            ))}
+          </div>
+          <p className="muted fine">One monthly price repeated on every row, not a price per listing.</p>
           <Src />
         </section>
       </div>
 
-        <section className="panel tmix-panel" aria-labelledby="t-mix-h">
-          <h2 id="t-mix-h" className="panel-title">
-            What is on the market
-          </h2>
-          <p className="muted panel-sub">Homes by size, stage and finish, as listed</p>
-          <div className="tmix">
-            <div>
-              <h3 className="sub-h">Bedrooms</h3>
-              <MiniBars items={BHK.map((b) => ({ label: b.label, value: b.count }))} />
-            </div>
-            <div>
-              <h3 className="sub-h">Construction stage</h3>
-              <SplitBar items={STATUS} />
-            </div>
-            <div>
-              <h3 className="sub-h">Furnishing</h3>
-              <RankBars items={FURNISHING} />
-            </div>
-            <div>
-              <h3 className="sub-h">Facing</h3>
-              <RankBars items={FACING} />
-            </div>
+      <section className="panel tmix-panel" aria-labelledby="t-mix-h">
+        <h2 id="t-mix-h" className="panel-title">
+          What is on the market
+        </h2>
+        <p className="muted panel-sub">Homes by size, stage and finish, as listed</p>
+        <InShort>
+          Most listings are <strong>{topOf(BHK).label}</strong> homes, <strong>{lc(topOf(STATUS).label)}</strong> ({pct(topOf(STATUS).count, sumOf(STATUS))}%),{' '}
+          {lc(topOf(FURNISHING).label)} and {lc(topOf(FACING).label)}-facing.
+        </InShort>
+        <div className="tmix">
+          <div>
+            <h3 className="sub-h">Bedrooms</h3>
+            <MiniBars items={BHK.map((b) => ({ label: b.label, value: b.count }))} />
           </div>
-          <Src />
-        </section>
+          <div>
+            <h3 className="sub-h">Construction stage</h3>
+            <SplitBar items={STATUS} />
+          </div>
+          <div>
+            <h3 className="sub-h">Furnishing</h3>
+            <RankBars items={FURNISHING} />
+          </div>
+          <div>
+            <h3 className="sub-h">Facing</h3>
+            <RankBars items={FACING} />
+          </div>
+        </div>
+        <Src />
+      </section>
 
       <section className="panel tfix-panel" aria-labelledby="t-fix-h">
         <h2 id="t-fix-h" className="panel-title">
           Clean-up before this feeds the dashboard
         </h2>
-        <p className="muted panel-sub">The scrape profile’s own list, biggest first. After the first fixes, {count(S.clean)} of {count(S.rows)} rows remain.</p>
-        <table className="table tfix">
-          <thead>
-            <tr>
-              <th scope="col">Issue</th>
-              <th scope="col">How much</th>
-              <th scope="col">Fix</th>
-            </tr>
-          </thead>
-          <tbody>
-            {FIXES.map((f) => (
-              <tr key={f.issue}>
-                <th scope="row">
-                  <span className="tfix-issue">
-                    <StatusIcon level={f.level as 'bad' | 'warn'} />
-                    <span>
-                      {f.issue}
-                      <span className="sr-only"> ({f.level === 'bad' ? 'Act now' : 'Watch'})</span>
-                    </span>
-                  </span>
-                </th>
-                <td className="tfix-size" data-label="How much">
-                  {f.size}
-                </td>
-                <td className="muted" data-label="Fix">
-                  {f.fix}
-                </td>
+        <p className="muted panel-sub">The scrape profile’s own list, in three kinds of work</p>
+        <InShort>
+          <strong>
+            {FIXES.length} fixes in {FIX_GROUPS.length} groups.
+          </strong>{' '}
+          The biggest: each listing is scraped {perListing.toFixed(1)} times. After the first fixes, <strong>{count(S.clean)}</strong> of {count(S.rows)} rows remain.
+        </InShort>
+        <FixGroups />
+        <Details label={`Show all ${FIXES.length} fixes`} openLabel="Hide the fixes">
+          <table className="table tfix">
+            <thead>
+              <tr>
+                <th scope="col">Issue</th>
+                <th scope="col">How much</th>
+                <th scope="col">Fix</th>
               </tr>
+            </thead>
+            {FIX_GROUPS.map((g) => (
+              <tbody key={g.id}>
+                <tr className="tfix-group">
+                  <th scope="colgroup" colSpan={3}>
+                    {g.title}
+                  </th>
+                </tr>
+                {g.fixes.map((f) => (
+                  <tr key={f.issue}>
+                    <th scope="row">
+                      <span className="tfix-issue">
+                        <StatusIcon level={f.level as 'bad' | 'warn'} />
+                        <span>
+                          {f.issue}
+                          <span className="sr-only"> ({f.level === 'bad' ? 'Act now' : 'Watch'})</span>
+                        </span>
+                      </span>
+                    </th>
+                    <td className="tfix-size" data-label="How much">
+                      {f.size}
+                    </td>
+                    <td className="muted" data-label="Fix">
+                      {f.fix}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             ))}
-          </tbody>
-        </table>
+          </table>
+        </Details>
         <Src />
       </section>
 
-      <p className="muted fine gis-foot">
-        This page shows the scrape profile of {shortDate(TECH_AS_OF)}. Connect the cleaned scrape output and it will update by itself.
-      </p>
+      <p className="muted fine gis-foot">This page shows the scrape profile of {shortDate(TECH_AS_OF)}. Connect the cleaned scrape output and it will update by itself.</p>
     </>
   )
 }

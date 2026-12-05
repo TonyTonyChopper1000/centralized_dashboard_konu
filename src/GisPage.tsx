@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChartSource } from './shared'
 import { Check, Map as MapIcon, Search, TriangleAlert } from 'lucide-react'
 import { useLiveTeams } from './shared'
-import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
 import { useChartHover } from './hover'
 import { shortDate } from './meta'
 import { DISTRICTS, DONE, GIS_AS_OF, GIS_DETAIL, GIS_SOURCE, GIS_TOTALS as T, MISSING, NAWABPET, ORR_DISTRICTS, SETS, TS_MANDALS } from './gis'
@@ -163,23 +163,32 @@ function DistrictBars() {
 
 /* ---------- simple ranked bars ---------- */
 
-function CountBars({ rows, color }: { rows: { name: string; parcels: number; noNumber: number }[]; color: string }) {
-  const peak = Math.max(...rows.map((r) => r.parcels))
+function CountBars({ rows: all, color, top, noun }: { rows: { name: string; parcels: number; noNumber: number }[]; color: string; top?: number; noun?: string }) {
+  const [open, setOpen] = useState(false)
+  const peak = Math.max(...all.map((r) => r.parcels))
+  const rows = top && !open ? all.slice(0, top) : all
   return (
-    <ul className="rbars gbars">
-      {rows.map((r) => (
-        <li key={r.name}>
-          <span className="rb-l">{r.name}</span>
-          <span className="rb-t" aria-hidden>
-            <span style={{ width: `${(r.parcels / peak) * 100}%`, background: color }} />
-          </span>
-          <span className="rb-v">
-            {fmt.format(r.parcels)}
-            <span className="muted gbars-gap"> · {p1(pct(r.noNumber, r.parcels))} blank</span>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="rbars gbars">
+        {rows.map((r) => (
+          <li key={r.name}>
+            <span className="rb-l">{r.name}</span>
+            <span className="rb-t" aria-hidden>
+              <span style={{ width: `${(r.parcels / peak) * 100}%`, background: color }} />
+            </span>
+            <span className="rb-v">
+              {fmt.format(r.parcels)}
+              <span className="muted gbars-gap"> · {p1(pct(r.noNumber, r.parcels))} blank</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {top && all.length > top && (
+        <button className="btn vb-more" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? `Show the top ${top}` : `Show all ${all.length} ${noun ?? 'rows'}`}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -196,7 +205,11 @@ export default function GisPage() {
     { k: 'ts', label: 'GHMC town survey', value: fmt.format(ts.mapped), note: '15 mandals' },
     { k: 'orr', label: 'ORR cadastral', value: fmt.format(orr.mapped), note: '279 villages' },
   ]
-  const tsRows = TS_MANDALS.map((m) => ({ name: m.name, parcels: m.parcels, noNumber: m.noNumber }))
+  const bigDistrict = DISTRICTS.reduce((a, b) => (b.parcels > a.parcels ? b : a))
+  const gapDistricts = DISTRICTS.filter((d) => d.noNumber / d.parcels >= 0.045).length
+  const tsRows = TS_MANDALS.map((m) => ({ name: m.name, parcels: m.parcels, noNumber: m.noNumber })).sort((a, b) => b.parcels - a.parcels)
+  const tsTop = tsRows[0]
+  const orrTop = ORR_DISTRICTS.reduce((a, b) => (b.parcels > a.parcels ? b : a))
   const nb = NAWABPET
 
   return (
@@ -210,64 +223,38 @@ export default function GisPage() {
       </KpiGrid>
 
       <div className="mk-grid">
-        <section className="panel" aria-labelledby="sets-h">
-          <h2 id="sets-h" className="panel-title">
-            What is mapped, by data set
-          </h2>
-          <p className="muted panel-sub">Every row in each source file: mapped with a number, mapped without one, or left out</p>
+        <section className="panel is-spread" aria-labelledby="sets-h">
+          <div className="panel-hd">
+            <h2 id="sets-h" className="panel-title">
+              What is mapped, by data set
+            </h2>
+            <p className="muted panel-sub">Every row in each source file: mapped with a number, mapped without one, or left out</p>
+          </div>
+          <InShort>
+            <strong>{mil(T.mapped)} parcels</strong> are on the map from {SETS.length} data sets, <strong>{p2(pct(T.mapped, T.source))}</strong> of the source rows.{' '}
+            {p1(pct(T.withNumber, T.mapped))} have a survey number.
+          </InShort>
           <DataSets />
           <div className="nextstep">
             <Search size={18} aria-hidden />
             <p>
-              <strong>Check next: {T.bhuVillages - T.villages} villages.</strong> The map has {fmt.format(T.villages)} villages; the Bhu Bharati lists have {fmt.format(T.bhuVillages)}. Matching
-              the two by name shows which are missing and which are spelled differently.
+              <strong>Check next: {T.bhuVillages - T.villages} villages.</strong> The map has {fmt.format(T.villages)} villages; the Bhu Bharati lists have{' '}
+              {fmt.format(T.bhuVillages)}. Matching the two by name shows which are missing and which are spelled differently.
             </p>
           </div>
           <Src />
         </section>
-        <aside className="panel">
-          <AlertList alerts={mine} headingId="g-alerts-h" />
-        </aside>
-      </div>
-
-      <section className="panel gis-main" aria-labelledby="dist-h">
-        <h2 id="dist-h" className="panel-title">
-          District by district
-        </h2>
-        <p className="muted panel-sub">Statewide parcels in each district, split by whether they have a survey number · point at a district for its numbers</p>
-        <DistrictBars />
-        <Src />
-      </section>
-
-      <div className="mk-grid two">
-        <section className="panel" aria-labelledby="ts-h">
-          <h2 id="ts-h" className="panel-title">
-            GHMC town survey by mandal
-          </h2>
-          <p className="muted panel-sub">
-            {fmt.format(ts.mapped)} parcels in {TS_MANDALS.length} mandals · numbered by TS number
-          </p>
-          <CountBars rows={tsRows} color="var(--cat-1)" />
-          <p className="muted fine">Tirumalagiri is not covered: the layer stops at about latitude 17.456.</p>
-          <Src />
-        </section>
         <div className="stack">
-          <section className="panel is-spread" aria-labelledby="orr-h">
-            <h2 id="orr-h" className="panel-title">
-              ORR cadastral by district
-            </h2>
-            <p className="muted panel-sub">
-              {fmt.format(orr.mapped)} parcels in 279 villages · about {fmt.format(T.overlap)} are also in the statewide set
-            </p>
-            <CountBars rows={ORR_DISTRICTS} color="var(--cat-6)" />
-            <p className="muted fine">District names as published (before 2016): Patancheruvu under Medak, Malkajgiri under Rangareddy.</p>
-            <Src />
-          </section>
+          <aside className="panel">
+            <AlertList alerts={mine} headingId="g-alerts-h" />
+          </aside>
           <section className="panel is-spread" aria-labelledby="nb-h">
-            <h2 id="nb-h" className="panel-title">
-              Nawabpet, then and now
-            </h2>
-            <p className="muted panel-sub">The one mandal the earlier check covered (Vikarabad district)</p>
+            <div className="panel-hd">
+              <h2 id="nb-h" className="panel-title">
+                Nawabpet, then and now
+              </h2>
+              <p className="muted panel-sub">The one mandal the earlier check covered (Vikarabad district)</p>
+            </div>
             <div className="fup-tiles dtiles nb-tiles">
               <div className="fup-tile is-plain">
                 <span className="fup-n">{fmt.format(nb.before.parcels)}</span>
@@ -283,6 +270,52 @@ export default function GisPage() {
             <ChartSource from="GIS check of 29 Nov, and Konu GIS map data" />
           </section>
         </div>
+      </div>
+
+      <section className="panel gis-main" aria-labelledby="dist-h">
+        <h2 id="dist-h" className="panel-title">
+          District by district
+        </h2>
+        <p className="muted panel-sub">Statewide parcels in each district, split by whether they have a survey number · point at a district for its numbers</p>
+        <InShort>
+          <strong>{bigDistrict.name}</strong> has the most parcels ({fmt.format(bigDistrict.parcels)}). <strong>{gapDistricts}</strong> of {DISTRICTS.length} districts have 4.5% or
+          more without a survey number; the state average is {p1((T.noNumber / T.mapped) * 100)}.
+        </InShort>
+        <DistrictBars />
+        <Src />
+      </section>
+
+      <div className="mk-grid two">
+        <section className="panel" aria-labelledby="ts-h">
+          <h2 id="ts-h" className="panel-title">
+            GHMC town survey by mandal
+          </h2>
+          <p className="muted panel-sub">
+            {fmt.format(ts.mapped)} parcels in {TS_MANDALS.length} mandals · numbered by TS number
+          </p>
+          <InShort>
+            <strong>{tsTop.name}</strong> has the most town survey parcels ({fmt.format(tsTop.parcels)}); Tirumalagiri is not covered yet.
+          </InShort>
+          <CountBars rows={tsRows} color="var(--cat-1)" top={5} noun="mandals" />
+          <p className="muted fine">Tirumalagiri is not covered: the layer stops at about latitude 17.456.</p>
+          <Src />
+        </section>
+        <section className="panel is-spread" aria-labelledby="orr-h">
+          <div className="panel-hd">
+            <h2 id="orr-h" className="panel-title">
+              ORR cadastral by district
+            </h2>
+            <p className="muted panel-sub">
+              {fmt.format(orr.mapped)} parcels in 279 villages · about {fmt.format(T.overlap)} are also in the statewide set
+            </p>
+          </div>
+          <InShort>
+            <strong>{orrTop.name}</strong> holds most of the ORR parcels ({fmt.format(orrTop.parcels)} of {fmt.format(orr.mapped)}).
+          </InShort>
+          <CountBars rows={ORR_DISTRICTS} color="var(--cat-6)" />
+          <p className="muted fine">District names as published (before 2016): Patancheruvu under Medak, Malkajgiri under Rangareddy.</p>
+          <Src />
+        </section>
       </div>
 
       <section className="panel" aria-labelledby="dm-h">
@@ -309,8 +342,8 @@ export default function GisPage() {
       </section>
 
       <p className="muted fine gis-foot">
-        Outlines come from the TGRAC Bhunaksha parcel map: reference mapping, not a legal survey. This page shows the counts of {shortDate(GIS_AS_OF)}; it changes when the map data is
-        rebuilt.
+        Outlines come from the TGRAC Bhunaksha parcel map: reference mapping, not a legal survey. This page shows the counts of {shortDate(GIS_AS_OF)}; it changes when the map data
+        is rebuilt.
       </p>
     </>
   )

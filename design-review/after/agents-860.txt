@@ -27,6 +27,9 @@ From lead to partner
 
 Each step out of the one before it
 
+IN SHORT
+Of 339 agents we can call, 21 have been called and 16 said yes. 1 has sent the intake form.
+
 Leads found
 849
 Google Maps search by area
@@ -50,7 +53,7 @@ Form filled
 Intake form, Hyderabad
 6% of previous
 
-Only 21 of 339 callable agents have been called. Add a status, date and next step to every row, and send the intake form right after each yes.
+Next: add a status, date and next step to every row, and send the intake form right after each yes.
 
 Source
 Hyd Agents & Developers sheet · read 30 Nov
@@ -132,7 +135,10 @@ Hyd Agents & Developers sheet · read 30 Nov
 
 Agents on the onboarding list
 
-The “On Boarded (Agents)” tab · status read from the call notes · 16 onboarded, 4 to call back, 1 declined
+The “On Boarded (Agents)” tab · status read from the call notes
+
+IN SHORT
+16 said yes, 4 will call back and 1 declined.
 
 Onboarded
 16
@@ -190,109 +196,10 @@ Every lead
 
 Shows agents and brokers first; change “Kind” to see builders and the rest. Phone numbers stay in the sheet.
 
-Kind
-All kinds
-Agents and brokers (513)
-Developers and builders (148)
-Projects and buildings (109)
-Offices and coworking (33)
-Not typed (25)
-Other (21)
-Area
-All areas
-Ameenpur (6)
-Ameerpet (1)
-Attapur / Rajendranagar (3)
-Banjara Hills (15)
-Begumpet / SR Nagar (2)
-Boduppal / Peerzadiguda (8)
-Dilsukhnagar (1)
-Film Nagar (41)
-Future City (2)
-Gachibowli (68)
-Gopanpally (8)
-Hitech City (64)
-Jubilee Hills (82)
-Kavuri Hills (10)
-Khanamet / Hitex (7)
-Kokapet / Gandipet (2)
-Kondapur (13)
-Kukatpally / KPHB (5)
-LB Nagar (50)
-Madhapur (25)
-Madinaguda (3)
-Maheshwaram (54)
-Malkajgiri / Tarnaka (1)
-Manikonda / Puppalaguda (1)
-Mansanpally (6)
-Mehdipatnam / Tolichowki (10)
-Miyapur (78)
-Nagole (10)
-Nallagandla (5)
-Nanakramguda / Financial District (9)
-Nizampet / Bachupally (3)
-Osman Nagar (8)
-Patrika Nagar (9)
-Raidurg (7)
-Ravirala (1)
-Shamshabad (5)
-Tellapur (80)
-Tukkuguda (33)
-Uppal (83)
-Uppal Bhagayath (18)
-Vanasthalipuram (3)
-Status
-Any status
-No status
-Tier-1
-Call back
-Onboarded
-Declined
+IN SHORT
+849 leads in the sheet; 513 are agents or brokers. 833 have no status yet.
 
-513 leads
-
-Name	Type	Area	Phone	Status
-Nandaka Real Asset Advisory - Commercial Real Estate Agency	Real estate consultant	Hitech City approx.	On file	Onboarded
-SHIRDI SAI Properties & Real Estates Rental & Sales	Real estate agency	Banjara Hills	On file	Onboarded
-Sri Balaji Realestate	Real estate agency	Uppal Bhagayath	On file	Onboarded
-Real India Infrastructure	Estate Agents For Residential Plots	Madinaguda	On file	Call back
-Dharani Real estate	Real estate agency	Uppal approx.	On file	Tier-1
-G M Reddy Real Estate	Real Estate Agent	Shamshabad	On file	Tier-1
-L V PROPERTIES	Rera Verified	Madhapur	On file	Tier-1
-M S Consultants	Estate Agents For Commercial Rental	Banjara Hills	On file	Tier-1
-Name missing	Estate Agents For Land	Area not known	On file	Tier-1
-Sai Akshay Estates	Real Estate Agent	Jubilee Hills	On file	Tier-1
-Sri Properties	Real Estate Agent	Gachibowli	On file	Tier-1
-Tiktok Real Estates	Estate Agents For Residence	Area not known	None	Tier-1
-369 Realtors	Real estate agency	LB Nagar	None	No status
-3M Estate	Real estate consultant	Film Nagar approx.	On file	No status
-4Th City Real Estate	Real estate consultant	Future City	On file	No status
-A.S INFRA	Real estate consultant	Uppal approx.	None	No status
-Aarnya Estates	Real estate agency	Nizampet / Bachupally	On file	No status
-AD Avenues Realestate consultant	Industrial real estate agency	Miyapur approx.	On file	No status
-AD Realty Properties	Industrial real estate agency	Madhapur	On file	No status
-Address Advisors	Real estate consultant	Hitech City	On file	No status
-Aditya Real Estate	Real estate agency	Maheshwaram approx.	On file	No status
-Agrawal Consultancy	Real estate agency	LB Nagar	On file	No status
-AK Goud Properties	Real estate consultant	Gachibowli approx.	None	No status
-Aliens Group	Real estate agency	Gopanpally	None	No status
-Alishan Realestate(your Deam)	Real estate agency	Maheshwaram approx.	None	No status
-All Rental Properties Services	Property management company	Hitech City approx.	On file	No status
-ALRGROUP	Industrial real estate agency	Uppal	None	No status
-Amazing Cunstruction And Real Estate	Real estate agency	Uppal approx.	On file	No status
-Anandanilayam Developers Miyapur	Real estate consultant	Miyapur	None	No status
-ANAROCK Property Consultants	Industrial real estate agency	Hitech City approx.	On file	No status
-Anil Kollu Realtors & Home Loans	Real estate consultant	Boduppal / Peerzadiguda	On file	No status
-Aniya Realty	Real estate consultant	Film Nagar	None	No status
-APEX PROPERTY CONSULTANCY SERVICES	Real estate agency	Film Nagar approx.	On file	No status
-APS Property Solutions Pvt Ltd	Real estate consultant	Jubilee Hills	On file	No status
-ARAA Properties	Real estate agency	Madinaguda	On file	No status
-Archana Real Estate	Real estate agency	Uppal	On file	No status
-Archar Homes	Industrial real estate agency	Jubilee Hills	On file	No status
-Archirealtor	Real estate consultant	Uppal approx.	On file	No status
-Aspire Realtors	Property management company	Hitech City approx.	On file	No status
-Asset Hub - Real Estate Company in Hyderabad	Property management company	Uppal approx.	On file	No status
-Show 40 more of 473
+Search and filter every lead
 
 Source
 Hyd Agents & Developers sheet · read 30 Nov

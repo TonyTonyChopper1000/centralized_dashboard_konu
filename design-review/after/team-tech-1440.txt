@@ -88,6 +88,24 @@ When they were listed
 Source
 PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
 
+How complete each field is
+
+Share of rows with a value, for each of the 22 fields
+
+IN SHORT
+8 fields are ready, 9 are usable and 5 need work: PIN code (26%), transaction type (31%), ownership (32%), balconies (56%), floor number (59%).
+
+8
+Ready · 90% or more filled
+9
+Usable · 60–90% filled
+5
+Needs work · under 60% filled
+Show all 22 fields
+
+Source
+PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
+
 Price, rate and size
 
 The band is the middle half of listings, the line is the median, and the axis marks the scale
@@ -126,78 +144,12 @@ One monthly price repeated on every row, not a price per listing.
 Source
 PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
 
-How complete each field is
-
-Share of rows with a value · fields under 60% are flagged · the pale bar is the raw fill before placeholders are removed
-
-Needs work
-5
-under 60% filled
-PIN code
-26%
-Transaction type
-“Immediately” is a possession date, not a type
-31%
-real
-Ownership
-“Ownership Type” placeholder in 36,422 rows
-32%
-real
-Balconies
-56%
-Floor number
-59%
-Usable
-9
-60–90% filled
-Total floors
-60%
-Car parking
-62%
-Overlooking
-70%
-Mixed with landmark names
-Facing
-74%
-Society or project
-75%
-Property age
-76%
-Furnishing
-76%
-Listing link
-79%
-Locality
-86%
-2,586 names, with repeats
-Ready
-8
-90% or more filled
-Latitude and longitude
-94%
-Many are locality centres, not exact points
-Price per sq ft
-95%
-Disagrees with price ÷ area in 13,671 rows
-Construction status
-96%
-BHK
-96%
-Bathrooms
-96%
-Price
-97%
-Year and month
-98%
-Area (sq ft)
-99%
-
-Source
-PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
-
 What is on the market
 
 Homes by size, stage and finish, as listed
+
+IN SHORT
+Most listings are 3 BHK homes, ready to move (71%), unfurnished and east-facing.
 
 Bedrooms
 6,581
@@ -245,57 +197,24 @@ PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
 
 Clean-up before this feeds the dashboard
 
-The scrape profile’s own list, biggest first. After the first fixes, 77,900 of 93,621 rows remain.
+The scrape profile’s own list, in three kinds of work
 
-Issue	How much	Fix
+IN SHORT
+12 fixes in 3 groups. The biggest: each listing is scraped 2.6 times. After the first fixes, 77,900 of 93,621 rows remain.
 
-Same listing scraped more than once
-(Act now)
-73,698 rows → 27,848 listings	Strip the #… suffix; keep one row per link per month
-
-Rows outside Hyderabad
-(Watch)
-11,093 rows	Exclude, or put behind a city filter
-
-Price and size outliers
-(Watch)
-~9,200 rows	Keep ₹10 L–₹100 Cr, 100–20,000 sq ft, ₹1,000–₹50,000 per sq ft
-
-Exact duplicate rows
-(Act now)
-7,069 rows	Remove
-
-Price per sq ft disagrees with price ÷ area
-(Watch)
-13,671 rows	Recompute it
-
-Placeholder values
-(Watch)
-36,422 ownership · 51,888 transaction	Treat as blank
-
-Text in number columns
-(Watch)
-~7,700 values	Pull out the number (BHK, balconies, parking)
-
-Values in the wrong column
-(Watch)
-~1,930 rows	Drop or re-align
-
-Rent listings mixed with sale
-(Watch)
-~1,345 rows	Flag as rent or leave out
-
-Mixed date formats
-(Watch)
-3 formats	Rebuild the date from Year + Month
-
-Same value spelled several ways
-(Watch)
-5 columns	Map to one label each (furnishing, facing, status, age, locality)
-
-Header row and near-empty rows
-(Watch)
-158 rows	Remove
+Remove repeats
+3 fixes
+The same home counted more than once
+First up: same listing scraped more than once · 73,698 rows → 27,848 listings
+Leave out what does not belong
+3 fixes
+Rows outside the city, rentals and impossible prices
+First up: rows outside Hyderabad · 11,093 rows
+Fix wrong values
+6 fixes
+Numbers, labels and dates to correct
+First up: price per sq ft disagrees with price ÷ area · 13,671 rows
+Show all 12 fixes
 
 Source
 PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov
