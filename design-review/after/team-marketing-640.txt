@@ -24,6 +24,53 @@ About ₹1,14,000 a month
 Hiring applicants
 3
 Last month 11
+By project
+
+Last 30 days · average ₹455 per lead
+
+Sky Villas Kokapet
+Running
+Spend
+₹41,200
+Leads
+102
+Per lead
+₹404
+Aurum Tellapur
+Running
+Spend
+₹26,400
+Leads
+61
+Per lead
+₹433
+Konu Commercial
+Running
+Spend
+₹14,100
+Leads
+18
+Per lead
+₹783
+above average
+Other
+Running
+Spend
+₹4,300
+Leads
+8
+Per lead
+₹538
+above average
+Hiring
+Running
+Spend
+₹5,200
+Applicants
+9
+Per lead
+—
+Not recorded
 Day by day, by project
 
 Point at a day for details. Press a project to show or hide it.
@@ -150,44 +197,6 @@ Times seen
 3,55,78,920
 Clicks
 76,023
-
-Source
-Meta Ads · ad account Konu Proptech Active
-
-By project
-
-Last 30 days
-
-Project
-Spend
-Leads
-Per lead
-Sky Villas Kokapet
-Running
-₹41,200
-102
-₹404
-Aurum Tellapur
-Running
-₹26,400
-61
-₹433
-Konu Commercial
-Running
-₹14,100
-18
-₹783
-Other
-Running
-₹4,300
-8
-₹538
-Hiring
-Running
-₹5,200
-9 applicants
-—
-Not recorded
 
 Source
 Meta Ads · ad account Konu Proptech Active

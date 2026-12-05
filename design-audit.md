@@ -217,3 +217,25 @@ accessibility 100 on Today, `impeccable detect` 0 findings.
   - No horizontal overflow at 1440, 1240, 1100, 860, 640 or 380.
   - axe is clean on every route at 1440 and 380.
   - tsc, the build and oxlint (no errors) pass.
+
+## Follow-up 4: one Agents node, All files button, and approved data layouts
+
+The user approved each layout below after seeing options with reasons. Only the presentation changed; values, sources and calculations did not. The one new display figure is the Marketing 30-day average cost per lead (business spend ÷ business leads across the same project rows), shown so "above average" can be checked.
+
+- **Today:**
+  - The circle has seven parts.
+  - Agent list and Agent map are now one **Agents** node; its preview links to both.
+  - Team files left the circle and the section nav, and is now an **All files** button at the top right of every page.
+- **All files:** one table, newest first (Sheet, Team, Folder, Last changed, Copies, Open), with search, time and folder filters.
+- **Sales:** Needs attention on top, then **Zoho CRM | Team sheets** tabs. Arrow keys switch tabs, and the choice is remembered for the session.
+- **Finance:** closed deals as one compact table with Token, Invoice and Paid ticks and a payment column. Overdue rows are tinted and flagged.
+- **Agents:** the called agents as a status board (Onboarded, Call back, Declined), then the single searchable lead table.
+- **Marketing:** a scorecard per project under the key numbers. The old "By project" table is gone.
+- **Tech:** field completeness grouped as Needs work (bars), Usable and Ready (chips).
+- **Data:** one "Every source in the brief" table with status filters. It replaces the tile grid, the sources list and the "Not collected" list.
+- **GIS:** the district bars show the top 10 for the chosen sort, with "Show all".
+- **Checks:**
+  - No overflow at any of the six widths.
+  - axe is clean on every route at 1440 and 380.
+  - Tab keys, GIS expand, Data filters and hub keys were tested.
+  - tsc, the build and oxlint (no errors) pass.

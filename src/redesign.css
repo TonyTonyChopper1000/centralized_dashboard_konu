@@ -3223,3 +3223,210 @@ body:has(.theme-data) .subnav-note {
 .ag-col .ag-col-name {
   color: var(--ink);
 }
+
+/* ---------- Marketing: one scorecard per project, under the key numbers ---------- */
+.proj-cards-wrap {
+  margin-top: 16px;
+}
+
+.proj-cards-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.proj-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proj-card {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px 14px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* the project's own chart colour, as a thin edge, so the card ties to the chart below */
+.proj-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--sw);
+}
+
+.proj-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.proj-card-name {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proj-card-dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.proj-card-dl dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.proj-card-dl dd {
+  margin: 2px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.proj-card-dl dd.is-high {
+  color: var(--warn-ink, var(--ink));
+}
+
+.proj-high {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* "Since …" beside Month by month: one figure per line */
+.life-panel .life {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.life-panel .life div,
+.life-panel .life div:nth-child(even) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-left: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.life-panel .life div:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- Tech: field completeness grouped by readiness ---------- */
+.tbands {
+  display: grid;
+  gap: 18px;
+}
+
+.tband-h {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.tband.tband-low .tband-h {
+  color: var(--warn-ink, var(--ink));
+}
+
+.tband-n {
+  color: var(--ink-2);
+}
+
+.tband-sub {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.tchips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tchip {
+  display: grid;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.8125rem;
+}
+
+.tchip-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tchip-top strong {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tchip-note {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+.dsrc-chips {
+  margin-top: 12px;
+}
+
+.alerts-wide + .dsrc-panel {
+  margin-top: 16px;
+}
+
+.vb-more {
+  margin-top: 12px;
+}
+
+.vb-more {
+  display: inline-flex;
+  width: auto;
+}
+
+@media (max-width: 1100px) {
+  .ftable th:nth-child(3),
+  .ftable .ft-group {
+    display: none;
+  }
+  .ft-name {
+    min-width: 180px;
+  }
+  .dtable .dpay {
+    white-space: normal;
+  }
+  .dtable .dname {
+    min-width: 140px;
+  }
+}

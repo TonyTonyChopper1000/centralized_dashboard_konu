@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ChevronRight, Database, ExternalLink, Info } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
 import { AlertList, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
@@ -29,33 +30,72 @@ export const millions = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` :
 const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e4 ? `${Math.round(n / 1e3)} K` : n >= 1e3 ? `${(n / 1e3).toFixed(1)} K` : count(n))
 const STATE_WORD: Record<SourceState, string> = { done: 'Complete', partial: 'Partial', running: 'Running', stopped: 'Stopped' }
 
-/* ---------- the 20 links in the brief, one tile each ---------- */
+/* ---------- every source in one table: what it gave and where it stands ---------- */
 
-export function Coverage({ compact = false }: { compact?: boolean }) {
-  const tiles = [
-    ...Array.from({ length: INV.collected }, () => 'is-done'),
-    ...Array.from({ length: INV.captcha }, () => 'is-captcha'),
-    ...Array.from({ length: INV.other }, () => 'is-other'),
-  ]
+type Row = { name: string; kind: string; metric: string | null; filter: Filter; word: string; note: string | null; level: 'ok' | 'warn' | 'bad' | 'soon' }
+type Filter = 'done' | 'partial' | 'stopped' | 'captcha' | 'other'
+const FILTERS: { id: 'all' | Filter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'done', label: 'Complete' },
+  { id: 'partial', label: 'Partial' },
+  { id: 'stopped', label: 'Stopped' },
+  { id: 'captcha', label: 'Blocked by CAPTCHA' },
+  { id: 'other', label: 'Not collected' },
+]
+const ROWS: Row[] = [
+  ...SOURCES.map((s) => ({
+    name: s.name,
+    kind: s.kind,
+    metric: s.metric,
+    filter: (s.state === 'running' ? 'partial' : s.state) as Filter,
+    word: STATE_WORD[s.state],
+    note: s.note !== 'Complete' ? s.note : null,
+    level: (s.state === 'done' ? 'ok' : s.state === 'stopped' ? 'bad' : s.state === 'partial' ? 'warn' : 'ok') as Row['level'],
+  })),
+  ...NOT_COLLECTED.map((n) => ({
+    name: n.source,
+    kind: n.reason,
+    metric: null,
+    filter: (n.captcha ? 'captcha' : 'other') as Filter,
+    word: n.captcha ? 'Blocked' : 'Not collected',
+    note: n.captcha ? 'CAPTCHA' : null,
+    level: (n.captcha ? 'bad' : 'soon') as Row['level'],
+  })),
+]
+
+function SourceTable() {
+  const [f, setF] = useState<'all' | Filter>('all')
+  const rows = f === 'all' ? ROWS : ROWS.filter((r) => r.filter === f)
   return (
-    <div className={`dcov ${compact ? 'is-compact' : ''}`}>
-      <div className="dcov-grid" role="img" aria-label={`${INV.collected} of ${INV.links} links collected, ${INV.captcha} blocked by CAPTCHA, ${INV.other} not collected for other reasons`}>
-        {tiles.map((t, i) => (
-          <span key={i} className={t} style={{ '--i': i } as React.CSSProperties} />
-        ))}
+    <>
+      <div className="fchips dsrc-chips" role="radiogroup" aria-label="Show sources">
+        {FILTERS.map((x) => {
+          const n = x.id === 'all' ? ROWS.length : ROWS.filter((r) => r.filter === x.id).length
+          if (!n) return null
+          return (
+            <button key={x.id} role="radio" aria-checked={f === x.id} className="fchip" onClick={() => setF(x.id)}>
+              {x.label} <span className="fchip-n">{n}</span>
+            </button>
+          )
+        })}
       </div>
-      <ul className="dcov-keys">
-        <li>
-          <i className="is-done" /> <strong>{INV.collected}</strong> collected
-        </li>
-        <li>
-          <i className="is-captcha" /> <strong>{INV.captcha}</strong> blocked by CAPTCHA
-        </li>
-        <li>
-          <i className="is-other" /> <strong>{INV.other}</strong> other reasons
-        </li>
+      <ul className="dsrc" aria-live="polite">
+        {rows.map((r) => (
+          <li key={r.name}>
+            <span className="dsrc-name">
+              <strong>{r.name}</strong>
+              <span className="muted">{r.kind}</span>
+            </span>
+            <span className="dsrc-metric">{r.metric ?? <span className="muted">Nothing saved</span>}</span>
+            <span className={`dstate is-${r.filter}`}>
+              <StatusIcon level={r.level} size={14} />
+              {r.word}
+              {r.note && <span> · {r.note}</span>}
+            </span>
+          </li>
+        ))}
       </ul>
-    </div>
+    </>
   )
 }
 
@@ -119,13 +159,27 @@ export default function DataPage() {
         ))}
       </KpiGrid>
 
-      <div className="mk-grid">
+      <section className="panel alerts-wide">
+        <AlertList alerts={mine} headingId="d-alerts-h" />
+      </section>
+
+      <section className="panel dsrc-panel" aria-labelledby="d-src-h">
+        <h2 id="d-src-h" className="panel-title">
+          Every source in the brief
+        </h2>
+        <p className="muted panel-sub">
+          {INV.collected} of {INV.links} brief links collected · biggest first · what each source gave and where it stands
+        </p>
+        <SourceTable />
+        <Src />
+      </section>
+
+      <div className="mk-grid two">
         <section className="panel" aria-labelledby="d-cov-h">
           <h2 id="d-cov-h" className="panel-title">
-            How much of the brief is collected
+            The big jobs
           </h2>
-          <p className="muted panel-sub">One tile for each of the {INV.links} source links in the brief</p>
-          <Coverage />
+          <p className="muted panel-sub">How far the three largest downloads got</p>
           <div className="dprogs">
             <Progress label="Parcel outlines" done={INV.parcelsSaved} total={INV.parcelsExpected} note={`Complete · ${INV.parcelsNoOutline} without a usable outline`} tone="ok" />
             <Progress label="TGRAC map folders" done={9} total={49} note="9 of 49 folders downloaded" tone="warn" />
@@ -140,34 +194,27 @@ export default function DataPage() {
           </a>
           <Src />
         </section>
-        <aside className="panel">
-          <AlertList alerts={mine} headingId="d-alerts-h" />
-        </aside>
+        <section className="panel" aria-labelledby="d-run-h">
+          <h2 id="d-run-h" className="panel-title">
+            Not finished
+          </h2>
+          <p className="muted panel-sub">What is left and what it takes to finish</p>
+          <ul className="dlist">
+            {UNFINISHED.map((u) => (
+              <li key={u.item}>
+                <StatusIcon level={/running/i.test(u.state) ? 'ok' : /stopped/i.test(u.state) ? 'bad' : 'warn'} />
+                <span>
+                  <strong>
+                    {u.item} <span className="dlist-state">· {u.state}</span>
+                  </strong>
+                  <span className="muted">{u.next}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Src />
+        </section>
       </div>
-
-      <section className="panel dsrc-panel" aria-labelledby="d-src-h">
-        <h2 id="d-src-h" className="panel-title">
-          Sources at a glance
-        </h2>
-        <p className="muted panel-sub">Biggest first · what each source gave and where it stands</p>
-        <ul className="dsrc">
-          {SOURCES.map((s) => (
-            <li key={s.name}>
-              <span className="dsrc-name">
-                <strong>{s.name}</strong>
-                <span className="muted">{s.kind}</span>
-              </span>
-              <span className="dsrc-metric">{s.metric}</span>
-              <span className={`dstate is-${s.state}`}>
-                <StatusIcon level={s.state === 'done' ? 'ok' : s.state === 'stopped' ? 'bad' : s.state === 'partial' ? 'warn' : 'ok'} size={14} />
-                {STATE_WORD[s.state]}
-                {s.note !== 'Complete' && <span> · {s.note}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <Src />
-      </section>
 
       <div className="mk-grid two">
         <section className="panel" aria-labelledby="d-bhu-h">
@@ -332,47 +379,6 @@ export default function DataPage() {
         </table>
         <Src />
       </section>
-
-      <div className="mk-grid two">
-        <section className="panel" aria-labelledby="d-no-h">
-          <h2 id="d-no-h" className="panel-title">
-            Not collected
-          </h2>
-          <p className="muted panel-sub">Sources in the brief with nothing saved, and why</p>
-          <ul className="dlist">
-            {NOT_COLLECTED.map((n) => (
-              <li key={n.source}>
-                <StatusIcon level={n.captcha ? 'bad' : 'soon'} />
-                <span>
-                  <strong>{n.source}</strong>
-                  <span className="muted">{n.reason}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Src />
-        </section>
-        <section className="panel" aria-labelledby="d-run-h">
-          <h2 id="d-run-h" className="panel-title">
-            Not finished
-          </h2>
-          <p className="muted panel-sub">What is left and what it takes to finish</p>
-          <ul className="dlist">
-            {UNFINISHED.map((u) => (
-              <li key={u.item}>
-                <StatusIcon level={/running/i.test(u.state) ? 'ok' : /stopped/i.test(u.state) ? 'bad' : 'warn'} />
-                <span>
-                  <strong>
-                    {u.item} <span className="dlist-state">· {u.state}</span>
-                  </strong>
-                  <span className="muted">{u.next}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Src />
-        </section>
-      </div>
 
       <section className="panel dcav-panel" aria-labelledby="d-cav-h">
         <h2 id="d-cav-h" className="panel-title">

@@ -72,15 +72,9 @@ Parcels mapped: 4.03 M
 On track
 Agents
 Snapshot
-Agent list
+Agents
 Leads in the sheet: 849
 Watch
-Agent map
-Leads with an area of their own: 472
-Files
-Live
-Team files
-Sheets: 14
 Sources and freshness
 Zoho CRM · Sales
 Live · checked just now

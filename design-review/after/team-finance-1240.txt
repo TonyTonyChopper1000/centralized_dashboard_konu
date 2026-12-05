@@ -23,114 +23,72 @@ Advance from buyers
 Ad spend vs plan
 ₹6,595
 of ₹93,000 planned this month
-Closed deals: path to cash
-
-Token, invoice and payment for each closure. Client names stay in the sheet.
-
-Sky Villas Kokapet · Villa 14
-₹1.85 Cr
-commission ₹3.70 L
-Token
-done
-Invoice
-done
-Paid
-done
-
-Payment received · token ₹1,00,000
-
-Aurum Tellapur · 3B-1204
-₹94.00 L
-commission ₹1.88 L
-Token
-done
-Invoice
-done
-Paid
-done
-
-Payment received · token ₹50,000
-
-Konu Commercial · Unit 3
-₹72.00 L
-commission ₹1.44 L
-Token
-done
-Invoice
-done
-3
-Paid
-not yet
-
-Expected by 17 Dec · token ₹1,00,000
-
-Resale · Gachibowli 2BHK
-₹52.74 L
-commission ₹1.05 L
-Token
-done
-Invoice
-done
-Paid
-done
-
-Payment received · token ₹50,000
-
-Plot · Shankarpally
-₹18.26 L
-commission ₹36,520
-1
-Token
-not yet
-2
-Invoice
-not yet
-Paid
-done
-
-Payment received
-
-Rental · Kondapur office
-—
-Not recorded
-commission —
-Not recorded
-1
-Token
-not yet
-2
-Invoice
-not yet
-3
-Paid
-not yet
-
-Date not mentioned
-
-Source
-Active Leads Sheet · “Closure Leads” tab: token, invoice and payment
-
 Needs attention
 1
 Watch
 1
 ₹2,04,000 commission still to collect
 Team sheets · 3 days ago
-Ad budget vs actual, this month
+Closed deals: path to cash
 
-Pale bar: planned in “December ad budget”. Solid bar: spent on Meta so far.
+Token, invoice and payment for each closure. Client names stay in the sheet.
 
-Sky Villas Kokapet
-₹3,298 of ₹45,0007%
-Aurum Tellapur
-₹1,979 of ₹30,0007%
-Konu Commercial
-₹1,319 of ₹18,0007%
-
-Planned ₹93,000 + GST = ₹1.10 L payable.
+Deal	Value	Commission	Token	Invoice	Paid	Payment
+Sky Villas Kokapet · Villa 14	₹1.85 Cr	₹3.70 L	
+done
+	
+done
+	
+done
+	Received · token ₹1,00,000
+Aurum Tellapur · 3B-1204	₹94.00 L	₹1.88 L	
+done
+	
+done
+	
+done
+	Received · token ₹50,000
+Konu Commercial · Unit 3	₹72.00 L	₹1.44 L	
+done
+	
+done
+	
+–
+not yet
+	Expected by 17 Dec · token ₹1,00,000
+Resale · Gachibowli 2BHK	₹52.74 L	₹1.05 L	
+done
+	
+done
+	
+done
+	Received · token ₹50,000
+Plot · Shankarpally	₹18.26 L	₹36,520	
+–
+not yet
+	
+–
+not yet
+	
+done
+	Received
+Rental · Kondapur office	—
+Not recorded
+	—
+Not recorded
+	
+–
+not yet
+	
+–
+not yet
+	
+–
+not yet
+	Date not mentioned
 
 Source
-Konu_Meta_Ads_Budget sheet and Meta Ads · plan from the Summary tab, spend from Ads Manager
+Active Leads Sheet · “Closure Leads” tab: token, invoice and payment
 
 Revenue still in the pipeline
 
@@ -152,6 +110,22 @@ Feb 27
 
 Source
 Active Leads Sheet and KONU BUDGET · “Leads” tab: Closing revenue; month plan from “Master Data”
+
+Ad budget vs actual, this month
+
+Pale bar: planned in “December ad budget”. Solid bar: spent on Meta so far.
+
+Sky Villas Kokapet
+₹3,298 of ₹45,0007%
+Aurum Tellapur
+₹1,979 of ₹30,0007%
+Konu Commercial
+₹1,319 of ₹18,0007%
+
+Planned ₹93,000 + GST = ₹1.10 L payable.
+
+Source
+Konu_Meta_Ads_Budget sheet and Meta Ads · plan from the Summary tab, spend from Ads Manager
 
 Where these numbers come from
 

@@ -74,10 +74,14 @@ function DataSets() {
 
 type Sort = 'parcels' | 'gaps'
 
+const TOP = 10
+
 function DistrictBars() {
   const [sort, setSort] = useState<Sort>('parcels')
   const share = (d: (typeof DISTRICTS)[number]) => d.noNumber / d.parcels
-  const rows = [...DISTRICTS].sort((a, b) => (sort === 'parcels' ? b.parcels - a.parcels : share(b) - share(a)))
+  const [all, setAll] = useState(false)
+  const sorted = [...DISTRICTS].sort((a, b) => (sort === 'parcels' ? b.parcels - a.parcels : share(b) - share(a)))
+  const rows = all ? sorted : sorted.slice(0, TOP) // the ten biggest, or the ten with most gaps; the rest one click away
   const { hover: at, setHover: setAt, keys } = useChartHover(rows.length)
   const hover = at === null ? null : rows[at]?.name
   const setHover = (name: string | null) => setAt(name === null ? null : rows.findIndex((r) => r.name === name))
@@ -145,6 +149,11 @@ function DistrictBars() {
           )
         })}
       </ul>
+      {sorted.length > TOP && (
+        <button className="btn vb-more" onClick={() => setAll((v) => !v)} aria-expanded={all}>
+          {all ? `Show the top ${TOP}` : `Show all ${sorted.length} districts`}
+        </button>
+      )}
       <p className="muted fine vb-head">
         Bar length = parcels mapped · last column = share with no survey number (state average {p1(avg * 100)}) · district names as the source gives them
       </p>

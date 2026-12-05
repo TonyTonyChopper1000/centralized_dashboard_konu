@@ -24,31 +24,6 @@ Web pages read
 On disk
 20.7 GB
 Crawled 26–29 Nov
-How much of the brief is collected
-
-One tile for each of the 20 source links in the brief
-
-11
-collected
-4
-blocked by CAPTCHA
-5
-other reasons
-Parcel outlines
-99.99%
-Complete · 283 without a usable outline
-TGRAC map folders
-18.4%
-9 of 49 folders downloaded
-Khata numbers
-0.45%
-49 of 10,889 villages · stopped
-Scraping dashboard
-The data team’s own view of every crawl · dashboard-red-one-92.vercel.app
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
 Needs attention
 4
 Act now
@@ -63,10 +38,22 @@ TGRAC map data: only 9 of 49 folders downloaded
 Data inventory · 29 Nov
 84 HMDA permission files missing on HMDA’s server
 Data inventory · 29 Nov
-Sources at a glance
+Every source in the brief
 
-Biggest first · what each source gave and where it stands
+11 of 20 brief links collected · biggest first · what each source gave and where it stands
 
+All
+23
+Complete
+13
+Partial
+1
+Stopped
+1
+Blocked by CAPTCHA
+5
+Not collected
+3
 Bhu Bharati location lists
 Districts, mandals, villages, survey numbers
 22,784,794 survey numbers
@@ -137,6 +124,78 @@ MeeSeva FAQ
 Questions and answers
 1 page
 Complete
+Bhu Bharati land status
+CAPTCHA on every search
+Nothing saved
+Blocked
+· CAPTCHA
+Bhu Bharati registered documents
+CAPTCHA on every search
+Nothing saved
+Blocked
+· CAPTCHA
+eCourts case status
+CAPTCHA on the search
+Nothing saved
+Blocked
+· CAPTCHA
+Telangana High Court case status
+CAPTCHA on the search
+Nothing saved
+Blocked
+· CAPTCHA
+RERA project and agent search
+CAPTCHA on the search (11,457 projects and 5,441 agents listed)
+Nothing saved
+Blocked
+· CAPTCHA
+Telangana Ground Water Department
+Site did not respond
+Nothing saved
+Not collected
+ISRO Bhuvan 2D and Bhuvan Lite
+Map viewers; an open map service with 6,678 layers exists, nothing collected yet
+Nothing saved
+Not collected
+Google Earth, Mappls
+Terms of use do not allow scraping
+Nothing saved
+Not collected
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+The big jobs
+
+How far the three largest downloads got
+
+Parcel outlines
+99.99%
+Complete · 283 without a usable outline
+TGRAC map folders
+18.4%
+9 of 49 folders downloaded
+Khata numbers
+0.45%
+49 of 10,889 villages · stopped
+Scraping dashboard
+The data team’s own view of every crawl · dashboard-red-one-92.vercel.app
+
+Source
+Data inventory, Telangana property sources · measured 29 Nov, 14:09
+
+Not finished
+
+What is left and what it takes to finish
+
+Khata numbers · Stopped at 49 villages
+About 53 days for the whole state at 5 requests a second
+TGRAC land information folder · Not started
+38 million records listed; days of downloading
+Three Bhunaksha layers · Partial files
+A rerun retries them
+Other 39 TGRAC folders · Not queued
+Choose from the catalogue
 
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09
@@ -290,46 +349,6 @@ Not recorded
 Not recorded
 	—
 Not recorded
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
-Not collected
-
-Sources in the brief with nothing saved, and why
-
-Bhu Bharati land status
-CAPTCHA on every search
-Bhu Bharati registered documents
-CAPTCHA on every search
-eCourts case status
-CAPTCHA on the search
-Telangana High Court case status
-CAPTCHA on the search
-RERA project and agent search
-CAPTCHA on the search (11,457 projects and 5,441 agents listed)
-Telangana Ground Water Department
-Site did not respond
-ISRO Bhuvan 2D and Bhuvan Lite
-Map viewers; an open map service with 6,678 layers exists, nothing collected yet
-Google Earth, Mappls
-Terms of use do not allow scraping
-
-Source
-Data inventory, Telangana property sources · measured 29 Nov, 14:09
-
-Not finished
-
-What is left and what it takes to finish
-
-Khata numbers · Stopped at 49 villages
-About 53 days for the whole state at 5 requests a second
-TGRAC land information folder · Not started
-38 million records listed; days of downloading
-Three Bhunaksha layers · Partial files
-A rerun retries them
-Other 39 TGRAC folders · Not queued
-Choose from the catalogue
 
 Source
 Data inventory, Telangana property sources · measured 29 Nov, 14:09

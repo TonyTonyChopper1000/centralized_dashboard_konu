@@ -36,7 +36,6 @@ Konu at a glance: every team and tool
 BUSINESS
 DATA
 AGENTS
-FILES
 17
 open alerts
 Sales
@@ -51,12 +50,8 @@ Data
 , Data, Watch
 GIS
 , Data, On track
-Agent list
+Agents
 , Agents, Watch
-Agent map
-, Agents
-Team files
-, Files
 Sales
 
 Business · Live

@@ -130,63 +130,67 @@ How complete each field is
 
 Share of rows with a value · fields under 60% are flagged · the pale bar is the raw fill before placeholders are removed
 
-Area (sq ft)
-99%
+Needs work
+5
+under 60% filled
+PIN code
+26%
 Transaction type
 “Immediately” is a possession date, not a type
 31%
 real
-(under 60%)
-Year and month
-98%
-Price
-97%
-Bathrooms
-96%
-BHK
-96%
-Construction status
-96%
-Price per sq ft
-Disagrees with price ÷ area in 13,671 rows
-95%
-Latitude and longitude
-Many are locality centres, not exact points
-94%
-Locality
-2,586 names, with repeats
-86%
-Listing link
-79%
-Furnishing
-76%
-Property age
-76%
-Society or project
-75%
-Facing
-74%
 Ownership
 “Ownership Type” placeholder in 36,422 rows
 32%
 real
-(under 60%)
-Overlooking
-Mixed with landmark names
-70%
-Car parking
-62%
-Total floors
-60%
-Floor number
-59%
-(under 60%)
 Balconies
 56%
-(under 60%)
-PIN code
-26%
-(under 60%)
+Floor number
+59%
+Usable
+9
+60–90% filled
+Total floors
+60%
+Car parking
+62%
+Overlooking
+70%
+Mixed with landmark names
+Facing
+74%
+Society or project
+75%
+Property age
+76%
+Furnishing
+76%
+Listing link
+79%
+Locality
+86%
+2,586 names, with repeats
+Ready
+8
+90% or more filled
+Latitude and longitude
+94%
+Many are locality centres, not exact points
+Price per sq ft
+95%
+Disagrees with price ÷ area in 13,671 rows
+Construction status
+96%
+BHK
+96%
+Bathrooms
+96%
+Price
+97%
+Year and month
+98%
+Area (sq ft)
+99%
 
 Source
 PeopleTech scrape profile · All_Merged_Updated.csv, 29 Nov

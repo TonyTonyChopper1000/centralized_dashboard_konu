@@ -135,28 +135,54 @@ Agents on the onboarding list
 
 The “On Boarded (Agents)” tab · status read from the call notes · 16 onboarded, 4 to call back, 1 declined
 
-Agent	Covers	Status
-Sree Lakshmi Real Estate	Boduppal to Ghatkesar	Onboarded
-R.K. Group Real Estate (Pramod)	Chevella, Vikarabad, Shadnagar, Shamshabad	Onboarded
-Siyora Group	Ghatkesar to Yadagirigutta	Onboarded
-V S Realtors	ORR exits 11–16, Maheshwaram plots	Onboarded
-Sri Balaji Real Estate	Shamshabad, Shadnagar, Maheshwaram, Kothur	Onboarded
-Shiva Shankar Real Estate	All of Telangana (rent, buy)	Onboarded
-Peddi Reddy	Has own company; will call back	Call back
-Cherukuri Real Estate and Constructions	Hayathnagar (own projects only)	Onboarded
-KLM Infra Projects	Kondapur; to call back	Call back
-Jai Sri Ram Realtors	Malkajgiri, Alwal, Sainikpuri; not ready to help	Declined
-N N N Real Estate	Shamshabad, and the city	Onboarded
-Shirdi Sai Properties (Krishna)	The whole city	Onboarded
-PR Properties (Pallamraju)	The whole city	Onboarded
-Pradeep	The whole city	Onboarded
-Nandaka Real Asset Advisory	The city, mainly the west (commercial)	Onboarded
-True Vision Property India Pvt Ltd	Shamshabad to Shabad	Onboarded
-JVN Varma Real Estates	Tellapur, Mokila, Shankarpally, Nallagandla	Onboarded
-Urvasi Real Estate	Uppal, Boduppal, Ghatkesar, Pocharam	Onboarded
-SK Real Estate	Bowenpally only	Onboarded
-Aruna Realtors	To call back	Call back
-Real India Infrastructure	To call back	Call back
+Onboarded
+16
+Sree Lakshmi Real Estate
+Boduppal to Ghatkesar
+R.K. Group Real Estate (Pramod)
+Chevella, Vikarabad, Shadnagar, Shamshabad
+Siyora Group
+Ghatkesar to Yadagirigutta
+V S Realtors
+ORR exits 11–16, Maheshwaram plots
+Sri Balaji Real Estate
+Shamshabad, Shadnagar, Maheshwaram, Kothur
+Shiva Shankar Real Estate
+All of Telangana (rent, buy)
+Cherukuri Real Estate and Constructions
+Hayathnagar (own projects only)
+N N N Real Estate
+Shamshabad, and the city
+Shirdi Sai Properties (Krishna)
+The whole city
+PR Properties (Pallamraju)
+The whole city
+Pradeep
+The whole city
+Nandaka Real Asset Advisory
+The city, mainly the west (commercial)
+True Vision Property India Pvt Ltd
+Shamshabad to Shabad
+JVN Varma Real Estates
+Tellapur, Mokila, Shankarpally, Nallagandla
+Urvasi Real Estate
+Uppal, Boduppal, Ghatkesar, Pocharam
+SK Real Estate
+Bowenpally only
+Call back
+4
+Peddi Reddy
+Has own company; will call back
+KLM Infra Projects
+Kondapur; to call back
+Aruna Realtors
+To call back
+Real India Infrastructure
+To call back
+Declined
+1
+Jai Sri Ram Realtors
+Malkajgiri, Alwal, Sainikpuri; not ready to help
 
 Source
 Hyd Agents & Developers sheet · phone numbers stay in the sheet

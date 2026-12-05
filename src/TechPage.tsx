@@ -55,32 +55,70 @@ function Spread() {
 
 /* ---------- how complete each field is ---------- */
 
+// grouped by readiness: the weak fields first as bars, the rest as compact chips
+const BANDS = [
+  { id: 'low', title: 'Needs work', sub: 'under 60% filled', test: (n: number) => n < 60 },
+  { id: 'mid', title: 'Usable', sub: '60–90% filled', test: (n: number) => n >= 60 && n < 90 },
+  { id: 'ok', title: 'Ready', sub: '90% or more filled', test: (n: number) => n >= 90 },
+] as const
+
 function FieldFill() {
-  // completeness is a measure, not a team status: one neutral bar, and a flag on fields under 60%
-  const low = (n: number) => n < 60
+  const shownOf = (f: (typeof FIELDS)[number]) => f.real ?? f.fill
   return (
-    <ul className="tfill">
-      {FIELDS.map((f) => {
-        const shown = f.real ?? f.fill
+    <div className="tbands">
+      {BANDS.map((band) => {
+        const rows = FIELDS.filter((f) => band.test(shownOf(f))).sort((x, y) => shownOf(x) - shownOf(y))
+        if (!rows.length) return null
         return (
-          <li key={f.label}>
-            <span className="tfill-l">
-              {f.label}
-              {f.note && <span className="muted tfill-note">{f.note}</span>}
-            </span>
-            <span className="tfill-t" aria-hidden>
-              {f.real !== undefined && <span className="tfill-ghost" style={{ width: `${f.fill}%` }} />}
-              <span className={`tfill-bar ${low(shown) ? 'is-low' : ''}`} style={{ width: `${shown}%` }} />
-            </span>
-            <span className="tfill-v">
-              {low(shown) && <StatusIcon level="warn" size={14} />}
-              {Math.round(shown)}%{f.real !== undefined && <span className="muted"> real</span>}
-              {low(shown) && <span className="sr-only"> (under 60%)</span>}
-            </span>
-          </li>
+          <section key={band.id} className={`tband tband-${band.id}`} aria-labelledby={`tband-${band.id}`}>
+            <h3 id={`tband-${band.id}`} className="tband-h">
+              {band.id === 'low' && <StatusIcon level="warn" size={14} />}
+              {band.title} <span className="tband-n">{rows.length}</span>
+              <span className="muted tband-sub">{band.sub}</span>
+            </h3>
+            {band.id === 'low' ? (
+              <ul className="tfill">
+                {rows.map((f) => {
+                  const shown = shownOf(f)
+                  return (
+                    <li key={f.label}>
+                      <span className="tfill-l">
+                        {f.label}
+                        {f.note && <span className="muted tfill-note">{f.note}</span>}
+                      </span>
+                      <span className="tfill-t" aria-hidden>
+                        {f.real !== undefined && <span className="tfill-ghost" style={{ width: `${f.fill}%` }} />}
+                        <span className="tfill-bar is-low" style={{ width: `${shown}%` }} />
+                      </span>
+                      <span className="tfill-v">
+                        {Math.round(shown)}%{f.real !== undefined && <span className="muted"> real</span>}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <ul className="tchips">
+                {rows.map((f) => {
+                  const shown = shownOf(f)
+                  return (
+                    <li key={f.label} className="tchip">
+                      <span className="tchip-top">
+                        <span>{f.label}</span>
+                        <strong>
+                          {Math.round(shown)}%{f.real !== undefined && <span className="muted"> real</span>}
+                        </strong>
+                      </span>
+                      {f.note && <span className="tchip-note">{f.note}</span>}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
         )
       })}
-    </ul>
+    </div>
   )
 }
 
