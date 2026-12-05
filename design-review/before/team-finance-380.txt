@@ -1,0 +1,179 @@
+Home
+Sales
+Marketing
+Finance
+Tech
+Data
+GIS
+Finance
+
+Watch · ₹2,04,000 commission still to collect
+
+Team sheets + Meta · live
+Checked just now
+Refresh
+
+Closed deal value
+
+₹4.22 Cr
+
+6 deals
+
+Konu commission
+
+₹8.44 L
+
+2.0% of deal value
+
+Received
+
+₹6.40 L
+
+4 of 6 paid
+
+Still to collect
+
+₹2.04 L
+
+5 of 6 invoiced
+
+Tokens received
+
+₹3.00 L
+
+Advance from buyers
+
+Ad spend vs plan
+
+₹6,595
+
+of ₹93,000 planned this month
+
+Closed deals: path to cash
+
+Token, invoice and payment for each closure. Client names stay in the sheet.
+
+Sky Villas Kokapet · Villa 14
+₹1.85 Cr
+commission ₹3.70 L
+Token
+done
+Invoice
+done
+Paid
+done
+
+Payment received · token ₹1,00,000
+
+Aurum Tellapur · 3B-1204
+₹94.00 L
+commission ₹1.88 L
+Token
+done
+Invoice
+done
+Paid
+done
+
+Payment received · token ₹50,000
+
+Konu Commercial · Unit 3
+₹72.00 L
+commission ₹1.44 L
+Token
+done
+Invoice
+done
+3
+Paid
+not yet
+
+Expected by 17 Dec · token ₹1,00,000
+
+Resale · Gachibowli 2BHK
+₹52.74 L
+commission ₹1.05 L
+Token
+done
+Invoice
+done
+Paid
+done
+
+Payment received · token ₹50,000
+
+Plot · Shankarpally
+₹18.26 L
+commission ₹36,520
+1
+Token
+not yet
+2
+Invoice
+not yet
+Paid
+done
+
+Payment received
+
+Rental · Kondapur office
+—
+commission —
+1
+Token
+not yet
+2
+Invoice
+not yet
+3
+Paid
+not yet
+
+Date not mentioned
+
+Source
+Active Leads Sheet · “Closure Leads” tab: token, invoice and payment
+
+Needs attention
+₹2,04,000 commission still to collect
+3 days ago
+Ad budget vs actual, this month
+
+Light bar: planned in “December ad budget”. Dark bar: spent on Meta so far.
+
+Sky Villas Kokapet
+₹3,298 of ₹45,0007%
+Aurum Tellapur
+₹1,979 of ₹30,0007%
+Konu Commercial
+₹1,319 of ₹18,0007%
+
+Planned ₹93,000 + GST = ₹1.10 L payable.
+
+Source
+Konu_Meta_Ads_Budget sheet and Meta Ads · plan from the Summary tab, spend from Ads Manager
+
+Revenue still in the pipeline
+
+“Closing revenue” on open leads, by stage · ₹1.27 Cr in total
+
+Negotiation
+₹64.00 L · 9
+Site visit
+₹42.00 L · 18
+In discussion
+₹21.00 L · 40
+Revenue plan by expected month · last updated 2 Dec
+₹6.40 L
+Dec 26
+₹9.00 L
+Jan 27
+₹8.60 L
+Feb 27
+
+Source
+Active Leads Sheet and KONU BUDGET · “Leads” tab: Closing revenue; month plan from “Master Data”
+
+Where these numbers come from
+
+Closures and pipeline from the Active Leads Sheet; plans from the budget sheets; actual ad spend from Meta Ads.

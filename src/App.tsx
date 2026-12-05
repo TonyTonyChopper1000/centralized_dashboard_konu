@@ -1,69 +1,275 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
-import type { TeamId } from './data'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Briefcase, Database, FolderOpen, House, LogOut, MapPin, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
+import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
-import { ICONS, LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, teamById, teamLabel, useLiveTeams, useRoute } from './shared'
-import TeamPage, { SOON } from './TeamPage'
-import OverviewPage from './OverviewPage'
+import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
+import { KpiCard, KpiGrid, LivePill, SnapshotPill, StatusIcon } from './ui'
+import TeamPage from './TeamPage'
 import MarketingPage from './MarketingPage'
 import SalesPage from './SalesPage'
 import FinancePage from './FinancePage'
 import GisPage from './GisPage'
 import TechPage from './TechPage'
-import DataPage, { Coverage, millions } from './DataPage'
+import DataPage, { millions } from './DataPage'
+import FilesPage from './FilesPage'
+import Hub from './Hub'
+import { signOut } from './session'
 import { INV } from './datainv'
 import { useBusiness } from './business'
 import { useZoho } from './zoho'
 import './App.css'
+import './redesign.css'
 
 const AgentsPage = lazy(() => import('./AgentsPage'))
 const AgentMapPage = lazy(() => import('./AgentMapPage'))
 
-/* ---------- header ---------- */
+/* ---------- navigation: one sticky bar, team pages as its second level ---------- */
 
-function Header({ page }: { page: string }) {
-  const today = new Intl.DateTimeFormat('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Kolkata',
-  }).format(new Date())
+type Sub = { key: string; label: string; to: string; team?: TeamId }
+type Sect = { key: string; label: string; icon: LucideIcon; to: string; note?: string; subs?: Sub[] }
+
+const SECTIONS: Sect[] = [
+  { key: 'today', label: 'Today', icon: House, to: href.home },
+  {
+    key: 'business',
+    label: 'Business',
+    icon: Briefcase,
+    to: href.team('sales'),
+    note: 'Live',
+    subs: [
+      { key: 'sales', label: 'Sales', to: href.team('sales'), team: 'sales' },
+      { key: 'marketing', label: 'Marketing', to: href.team('marketing'), team: 'marketing' },
+      { key: 'finance', label: 'Finance', to: href.team('finance'), team: 'finance' },
+    ],
+  },
+  {
+    key: 'agents',
+    label: 'Agents',
+    icon: MapPin,
+    to: href.agents,
+    note: 'Agent onboarding',
+    subs: [
+      { key: 'agents', label: 'List', to: href.agents },
+      { key: 'agentmap', label: 'Map', to: href.agentMap() },
+    ],
+  },
+  {
+    key: 'data',
+    label: 'Data',
+    icon: Database,
+    to: href.team('tech'),
+    note: 'Snapshot',
+    subs: [
+      { key: 'tech', label: 'Tech', to: href.team('tech'), team: 'tech' },
+      { key: 'data', label: 'Data', to: href.team('data'), team: 'data' },
+      { key: 'gis', label: 'GIS', to: href.team('gis'), team: 'gis' },
+    ],
+  },
+  { key: 'files', label: 'All files', icon: FolderOpen, to: href.files }, // a button at the top right, not a tab
+]
+
+function where(route: Route): { sect: string; sub: string } {
+  if (route.page === 'home') return { sect: 'today', sub: '' }
+  if (route.page === 'files') return { sect: 'files', sub: '' }
+  if (route.page === 'agents' || route.page === 'agentmap') return { sect: 'agents', sub: route.page }
+  return { sect: ['sales', 'marketing', 'finance'].includes(route.id) ? 'business' : 'data', sub: route.id }
+}
+
+function Header({ route }: { route: Route }) {
+  const { teams } = useLiveTeams()
+  const { sect, sub } = where(route)
+  const current = SECTIONS.find((s) => s.key === sect)!
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  const statusOf = (id?: TeamId) => teams.find((t) => t.id === id)?.status
 
   return (
-    <header className="top">
-      <a className="brand" href={href.home} aria-label="Konu Pulse, home">
-        <img className="brand-logo" src={LOGO_SRC} alt="Konu" width={124} height={30} />
-        <span className="brand-text">
-          <span className="brand-name">Pulse</span>
-          <span className="muted">Centralized dashboard · {today}</span>
-        </span>
-      </a>
+    <>
+      <header className={`top ${scrolled ? 'is-scrolled' : ''} ${current.subs ? 'has-sub' : ''}`}>
+        <div className="top-row">
+          <a className="brand" href={href.home} aria-label="Konu Pulse, Today">
+            <img className="brand-logo" src={LOGO_SRC} alt="Konu" width={99} height={24} />
+            <span className="brand-name">Pulse</span>
+          </a>
+          <nav className="nav" aria-label="Main">
+            {SECTIONS.filter((s) => s.key !== 'files').map((s) => {
+              const here = s.key === sect
+              // the page itself is marked only once: here when the section has no second level, else in the sub-nav
+              return (
+                <a key={s.key} className={`nav-link ${here ? 'is-section' : ''}`} href={s.to} aria-current={here ? (s.subs ? 'true' : 'page') : undefined}>
+                  {s.label}
+                </a>
+              )
+            })}
+          </nav>
+          <a className="top-files" href={href.files} aria-current={sect === 'files' ? 'page' : undefined}>
+            <FolderOpen size={18} strokeWidth={1.75} aria-hidden />
+            <span>All files</span>
+          </a>
+          <button type="button" className="top-logout" onClick={signOut} aria-label="Sign out">
+            <LogOut size={18} strokeWidth={1.75} aria-hidden />
+            <span>Sign out</span>
+          </button>
+        </div>
+        {current.subs && (
+          <div className="sub-row">
+            <nav className="subnav" aria-label={`${current.label} pages`}>
+              {current.note && <span className="subnav-note">{current.note}</span>}
+              {current.subs.map((s) => {
+                const st = statusOf(s.team)
+                return (
+                  <a key={s.key} className="subnav-link" href={s.to} aria-current={s.key === sub ? 'page' : undefined}>
+                    {st && <StatusIcon level={st} size={14} />}
+                    {s.label}
+                    {st && <span className="sr-only">, {STATUS_WORD[st]}</span>}
+                  </a>
+                )
+              })}
+            </nav>
+          </div>
+        )}
+      </header>
 
-      <nav className="tabs" aria-label="Main">
-        <a className="tab" href={href.home} aria-current={page === 'home' ? 'page' : undefined}>
-          Home
-        </a>
-        <a className="tab" href={href.overview} aria-current={page === 'overview' ? 'page' : undefined}>
-          Overview
-        </a>
-        <a className="tab" href={href.agents} aria-current={page === 'agents' ? 'page' : undefined}>
-          Agents
-        </a>
-        <a className="tab" href={href.agentMap()} aria-current={page === 'agentmap' ? 'page' : undefined}>
-          Agent map
-        </a>
+      {/* phones: the main sections as a bottom tab bar */}
+      <nav className="tabbar" aria-label="Main">
+        {SECTIONS.slice(0, 4).map((s) => {
+          const Icon = s.icon
+          return (
+            <a key={s.key} className="tabbar-link" href={s.to} aria-current={s.key === sect ? (s.subs ? 'true' : 'page') : undefined}>
+              <Icon size={20} strokeWidth={1.75} aria-hidden />
+              <span>{s.label}</span>
+            </a>
+          )
+        })}
       </nav>
-
-      <span className="chip" title="Sales, Marketing and Finance are live (Zoho CRM, team sheets and Meta Ads). Tech, Data and GIS show the 29 Nov snapshots.">
-        Live: Sales, Marketing, Finance
-      </span>
-    </header>
+    </>
   )
 }
 
-/* ---------- home ---------- */
+/* ---------- scroll: top on every new page, the old position only on Back and Forward ---------- */
 
-type Tile = { key: string; team: TeamId; label: string; value: string; note: string; tone: 'is-ok' | 'is-bad' | 'muted'; tag: string }
+const SCROLL_KEY = 'konu.scroll.v1'
+function readPositions(): Record<string, number> {
+  try {
+    return JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+function useScrollRestore(routeKey: string) {
+  const traversing = useRef(false)
+  useEffect(() => {
+    history.scrollRestoration = 'manual'
+    if (!history.state?.k) history.replaceState({ ...history.state, k: crypto.randomUUID() }, '')
+    // Back and Forward fire popstate before hashchange; link clicks get a fresh entry with no state
+    const onPop = () => (traversing.current = !!history.state?.k)
+    let t = 0
+    const onScroll = () => {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => {
+        const k = history.state?.k
+        if (!k) return
+        const all = readPositions()
+        all[k] = window.scrollY
+        try {
+          sessionStorage.setItem(SCROLL_KEY, JSON.stringify(all))
+        } catch {
+          /* private mode */
+        }
+      }, 120)
+    }
+    window.addEventListener('popstate', onPop)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
+  useLayoutEffect(() => {
+    const k = history.state?.k
+    if (traversing.current && k) {
+      const y = readPositions()[k] ?? 0
+      // the page may still be loading: try again for a moment until it is tall enough
+      let tries = 0
+      const restore = () => {
+        window.scrollTo(0, y)
+        if (Math.abs(window.scrollY - y) > 2 && tries++ < 20) window.setTimeout(restore, 50)
+      }
+      restore()
+    } else {
+      if (!k) history.replaceState({ ...history.state, k: crypto.randomUUID() }, '')
+      window.scrollTo(0, 0)
+    }
+    traversing.current = false
+  }, [routeKey])
+}
+
+/* ---------- Today ---------- */
+
+function StatusStrip() {
+  const { teams, alerts } = useLiveTeams()
+  const n = (st: Status) => teams.filter((t) => t.status === st).length
+  return (
+    <ul className="strip" aria-label="Teams by status">
+      {(['bad', 'warn', 'ok'] as Status[]).map((s) => (
+        <li key={s} className={`strip-item is-${s}`}>
+          <StatusIcon level={s} />
+          <strong>{n(s)}</strong> {n(s) === 1 ? 'team' : 'teams'} · {STATUS_WORD[s]}
+        </li>
+      ))}
+      <li className="strip-item">
+        <strong>{alerts.length}</strong> open alert{alerts.length === 1 ? '' : 's'}
+      </li>
+    </ul>
+  )
+}
+
+function SourcesCard() {
+  const zoho = useZoho()
+  const biz = useBusiness()
+  const meta = useMeta()
+  const edited = biz.data?.sources.map((x) => x.lastModified).filter((x): x is string => !!x).sort().pop()
+  const rows: { name: string; feeds: string; team: TeamId; pill: React.ReactNode }[] = [
+    { name: 'Zoho CRM', feeds: 'Sales', team: 'sales', pill: <LivePill checkedAt={zoho.checkedAt} error={zoho.error} loading={zoho.loading} /> },
+    {
+      name: 'Team sheets',
+      feeds: 'Sales, Finance',
+      team: 'finance',
+      pill: <LivePill checkedAt={biz.checkedAt} error={biz.error} loading={biz.loading} extra={edited ? `edited ${ago(edited)}` : undefined} />,
+    },
+    { name: 'Meta Ads', feeds: 'Marketing', team: 'marketing', pill: <LivePill checkedAt={meta.checkedAt} error={meta.error} loading={meta.loading} /> },
+    { name: 'Property scrape', feeds: 'Tech', team: 'tech', pill: <SnapshotPill date="29 Nov" /> },
+    { name: 'Data inventory', feeds: 'Data', team: 'data', pill: <SnapshotPill date="29 Nov, 14:09" /> },
+    { name: 'GIS parcel map', feeds: 'GIS', team: 'gis', pill: <SnapshotPill date="29 Nov" /> },
+  ]
+  return (
+    <section className="card srcs-card" aria-labelledby="srcs-h">
+      <h2 id="srcs-h" className="card-title">
+        Sources and freshness
+      </h2>
+      <ul className="srclist">
+        {rows.map((r) => (
+          <li key={r.name}>
+            <a href={href.team(r.team)}>
+              <span className="srclist-name">
+                {r.name} <span className="meta">· {r.feeds}</span>
+              </span>
+              {r.pill}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="soon-note">
+        <span className="fresh">Coming soon</span> Verified listings arrive with the listings feed.
+      </p>
+    </section>
+  )
+}
 
 function LiveKpis() {
   const biz = useBusiness()
@@ -73,371 +279,77 @@ function LiveKpis() {
   const wait = (err: string | null) => (err ? 'Could not load' : 'Loading')
   const cplNow = m ? leadCost(m.thisMonth) : null
   const cplBefore = m ? leadCost(m.lastMonth) : null
-  const tiles: Tile[] = [
-    {
-      key: 'active',
-      team: 'sales',
-      label: 'Active leads',
-      value: b ? inr.format(b.sales.pipeline.total) : '—',
-      note: b ? `${b.sales.leads.followUps.overdue} follow-ups overdue` : wait(biz.error),
-      tone: b && b.sales.leads.followUps.overdue ? 'is-bad' : 'muted',
-      tag: 'Sheets',
-    },
-    {
-      key: 'deal',
-      team: 'finance',
-      label: 'Closed deal value',
-      value: b ? formatInr(b.finance.closures.dealValue) : '—',
-      note: b ? `${b.finance.closures.deals} deals` : wait(biz.error),
-      tone: 'muted',
-      tag: 'Sheets',
-    },
-    {
-      key: 'comm',
-      team: 'finance',
-      label: 'Konu commission',
-      value: b ? formatInr(b.finance.closures.commission) : '—',
-      note: b ? `${formatInr(b.finance.closures.received)} received` : wait(biz.error),
-      tone: 'muted',
-      tag: 'Sheets',
-    },
-    {
-      key: 'adleads',
-      team: 'marketing',
-      label: 'Leads from ads',
-      value: m ? inr.format(m.thisMonth.leads) : '—',
-      note: m ? `This month · last month ${inr.format(m.lastMonth.leads)}` : wait(meta.error),
-      tone: 'muted',
-      tag: 'Meta',
-    },
-    {
-      key: 'cpl',
-      team: 'marketing',
-      label: 'Cost per lead',
-      value: cplNow ? rupees(cplNow) : '—',
-      note: cplNow && cplBefore ? `Last month ${rupees(cplBefore)}` : m ? 'No leads yet this month' : wait(meta.error),
-      tone: cplNow && cplBefore ? (cplNow <= cplBefore ? 'is-ok' : 'is-bad') : 'muted',
-      tag: 'Meta',
-    },
-  ]
   return (
-    <section className="kpis" aria-label="Key numbers">
-      {tiles.map((t) => (
-        <a className="kpi" key={t.key} href={href.team(t.team)}>
-          <span className="kpi-label">
-            {t.label} <span className="live-tag">{t.tag}</span>
-          </span>
-          <span className="kpi-value">{t.value}</span>
-          <span className={`kpi-delta ${t.tone}`}>{t.note}</span>
-        </a>
-      ))}
-      <a className="kpi kpi-soon" href={href.team('data')}>
-        <span className="kpi-label">
-          Verified listings <span className="soon-tag">Coming soon</span>
-        </span>
-        <span className="kpi-value soon-value">In the works</span>
-        <span className="kpi-delta muted">Arrives with the listings feed</span>
-      </a>
-    </section>
+    <KpiGrid label="Key numbers" className="is-strip">
+      <KpiCard
+        label="Active leads"
+        source="Sheets"
+        href={href.team('sales')}
+        value={b ? inr.format(b.sales.pipeline.total) : '—'}
+        note={b ? `${b.sales.leads.followUps.overdue} follow-ups overdue` : wait(biz.error)}
+        tone={b && b.sales.leads.followUps.overdue ? 'bad' : undefined}
+      />
+      <KpiCard
+        label="Closed deal value"
+        source="Sheets"
+        href={href.team('finance')}
+        value={b ? formatInr(b.finance.closures.dealValue) : '—'}
+        note={b ? `${b.finance.closures.deals} deals` : wait(biz.error)}
+      />
+      <KpiCard
+        label="Konu commission"
+        source="Sheets"
+        href={href.team('finance')}
+        value={b ? formatInr(b.finance.closures.commission) : '—'}
+        note={b ? `${formatInr(b.finance.closures.received)} received` : wait(biz.error)}
+      />
+      <KpiCard
+        label="Leads from ads"
+        source="Meta"
+        href={href.team('marketing')}
+        value={m ? inr.format(m.thisMonth.leads) : '—'}
+        note={m ? `This month · last month ${inr.format(m.lastMonth.leads)}` : wait(meta.error)}
+      />
+      <KpiCard
+        label="Cost per lead"
+        source="Meta"
+        href={href.team('marketing')}
+        value={cplNow ? rupees(cplNow) : '—'}
+        note={cplNow && cplBefore ? `Last month ${rupees(cplBefore)}` : m ? 'No leads yet this month' : wait(meta.error)}
+        dir={cplNow && cplBefore && cplNow !== cplBefore ? (cplNow > cplBefore ? 'up' : 'down') : undefined}
+        tone={cplNow && cplBefore && cplNow > cplBefore ? 'warn' : undefined}
+      />
+      <KpiCard
+        label="Data collected"
+        source="Snapshot"
+        href={href.team('data')}
+        value={`~${millions(INV.csvRows)}`}
+        note={`Rows from Telangana property sources, plus ${millions(INV.parcelsSaved)} parcel outlines`}
+      />
+    </KpiGrid>
   )
 }
 
-/* ---------- one line on how the company is doing ---------- */
-
-function TodaySummary() {
-  const { teams, alerts } = useLiveTeams()
-  const n = (st: string) => teams.filter((t) => t.status === st).length
-  const bad = n('bad')
-  const warn = n('warn')
-  const ok = n('ok')
-  return (
-    <p className="today">
-      {bad > 0 && (
-        <span className="today-part is-bad">
-          <span className="dot is-bad" aria-hidden /> {bad} team{bad === 1 ? '' : 's'} need{bad === 1 ? 's' : ''} you now
-        </span>
-      )}
-      {warn > 0 && (
-        <span className="today-part is-warn">
-          <span className="dot is-warn" aria-hidden /> {warn} to watch
-        </span>
-      )}
-      {ok > 0 && (
-        <span className="today-part is-ok">
-          <span className="dot is-ok" aria-hidden /> {ok} on track
-        </span>
-      )}
-      <span className="today-part muted">
-        {alerts.length} open alert{alerts.length === 1 ? '' : 's'}
-      </span>
-    </p>
-  )
-}
-
-/* ---------- where every number comes from, and how fresh it is ---------- */
-
-function SourcesCard() {
+function TodayPage() {
   const zoho = useZoho()
-  const biz = useBusiness()
-  const meta = useMeta()
-  const edited = biz.data?.sources.map((x) => x.lastModified).filter((x): x is string => !!x).sort().pop()
-  const live = (s: { error: string | null; checkedAt: number | null; data: unknown }, extra?: string) =>
-    s.error && !s.data
-      ? { tone: 'is-bad', word: 'Could not load' }
-      : s.data
-        ? { tone: 'is-ok', word: `Live · checked ${ago(s.checkedAt ?? Date.now())}${extra ? ` · ${extra}` : ''}` }
-        : { tone: 'is-soon', word: 'Checking…' }
-  const rows: { name: string; feeds: string; team: TeamId; tone: string; word: string }[] = [
-    { name: 'Zoho CRM', feeds: 'Sales', team: 'sales', ...live(zoho) },
-    { name: 'Team sheets', feeds: 'Sales, Finance', team: 'finance', ...live(biz, edited ? `edited ${ago(edited)}` : undefined) },
-    { name: 'Meta Ads', feeds: 'Marketing', team: 'marketing', ...live(meta) },
-    { name: 'Property scrape', feeds: 'Tech', team: 'tech', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
-    { name: 'Data inventory', feeds: 'Data', team: 'data', tone: 'is-snap', word: 'Snapshot · 29 Nov, 14:09' },
-    { name: 'GIS parcel map', feeds: 'GIS', team: 'gis', tone: 'is-snap', word: 'Snapshot · 29 Nov' },
-  ]
-  return (
-    <section className="panel hsrc" aria-labelledby="hsrc-h">
-      <div className="panel-head">
-        <h2 id="hsrc-h">Where the numbers come from</h2>
-      </div>
-      <ul>
-        {rows.map((r) => (
-          <li key={r.name}>
-            <a href={href.team(r.team)}>
-              <span className={`hsrc-dot ${r.tone}`} aria-hidden />
-              <span className="hsrc-text">
-                <span className="hsrc-name">
-                  {r.name} <span className="muted">· {r.feeds}</span>
-                </span>
-                <span className={`hsrc-state ${r.tone}`}>{r.word}</span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function DataFeed() {
-  return (
-    <section className="panel feed dfeed" aria-labelledby="feed-h">
-      <div className="panel-head">
-        <h2 id="feed-h">Data collected</h2>
-        <span className="sample-tag">Snapshot · 29 Nov</span>
-      </div>
-      <p className="dfeed-n">~{millions(INV.csvRows)}</p>
-      <p className="muted feed-sub">rows saved from Telangana property sources, plus {millions(INV.parcelsSaved)} parcel outlines</p>
-      <Coverage compact />
-      <a className="open-link" href={href.team('data')}>
-        Open Data <ArrowRight size={16} aria-hidden />
-      </a>
-    </section>
-  )
-}
-
-function Orbit({ preview, onPreview }: { preview: TeamId | null; onPreview: (id: TeamId | null) => void }) {
-  const { teams, alerts } = useLiveTeams()
-  const R = 37 // ring radius, % of the orbit box
-  const nodes = teams.map((t, i) => {
-    const a = (-90 + i * (360 / teams.length)) * (Math.PI / 180)
-    return { team: t, x: 50 + R * Math.cos(a), y: 50 + R * Math.sin(a) }
-  })
-  const alertCount = (id: string) => alerts.filter((a) => a.team === id).length
-
-  return (
-    <section className="orbit-wrap" aria-label="Teams">
-      <div className="orbit">
-        <svg className="orbit-lines" viewBox="0 0 100 100" aria-hidden>
-          <defs>
-            {nodes.map(({ team, x, y }) => (
-              <linearGradient key={team.id} id={`spoke-${team.id}`} gradientUnits="userSpaceOnUse" x1={x} y1={y} x2="50" y2="50">
-                <stop offset="0" className={`spoke-stop is-${team.status}`} stopOpacity="0.9" />
-                <stop offset="1" className={`spoke-stop is-${team.status}`} stopOpacity="0" />
-              </linearGradient>
-            ))}
-          </defs>
-          <circle cx="50" cy="50" r={R} className="track" />
-          <circle cx="50" cy="50" r={R} className="ring" />
-          <circle cx="50" cy="50" r="25" className="ring-inner" />
-          {nodes.map(({ team, x, y }, i) => (
-            <g key={team.id} style={{ ['--i' as string]: i }}>
-              <line x1={x} y1={y} x2="50" y2="50" className={`spoke is-${team.status} ${preview === team.id ? 'is-on' : ''}`} style={{ ['--spoke' as string]: `url(#spoke-${team.id})` }} />
-              {team.live && <line x1={x} y1={y} x2="50" y2="50" className={`pulse is-${team.status}`} pathLength={100} />}
-            </g>
-          ))}
-        </svg>
-
-        <a className="core" href={href.overview} aria-label="Konu, open the overview">
-          <img src={LOGO_SRC} alt="" width={124} height={30} />
-          <span className="core-hint">
-            Overview <ArrowRight size={13} aria-hidden />
-          </span>
-          <span className="core-count">
-            {teams.length} teams · {alerts.length} alerts
-          </span>
-        </a>
-
-        {nodes.map(({ team, x, y }, i) => {
-          const Icon = ICONS[team.id]
-          const n = alertCount(team.id)
-          return (
-            <a
-              key={team.id}
-              href={href.team(team.id)}
-              className={`node is-${team.status} ${preview === team.id ? 'is-preview' : ''}`}
-              style={{ left: `${x}%`, top: `${y}%`, ['--i' as string]: i }}
-              onMouseEnter={() => onPreview(team.id)}
-              onFocus={() => onPreview(team.id)}
-              aria-label={`${teamLabel(team)}: ${STATUS_WORD[team.status]}${n ? `, ${n} alert${n > 1 ? 's' : ''}` : ''}. Open page`}
-            >
-              <span className="node-disc">
-                <Icon size={26} strokeWidth={1.75} aria-hidden />
-                {n > 0 && <span className="badge num">{n}</span>}
-              </span>
-              <span className="node-name">
-                {team.name}
-                {team.group && <span className="node-group"> ({team.group})</span>}
-              </span>
-              <span className="node-status">{STATUS_WORD[team.status]}</span>
-            </a>
-          )
-        })}
-      </div>
-      <p className="orbit-hint muted">Point at a team to preview. Click to open its page.</p>
-    </section>
-  )
-}
-
-function TeamPreview({ id }: { id: TeamId }) {
-  const live = useLiveTeams()
-  const team = live.teams.find((t) => t.id === id)!
-  const Icon = ICONS[id]
-  const alerts = live.alerts.filter((a) => a.team === id)
+  const now = new Date()
+  const hour = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(now))
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const date = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(now)
   return (
     <>
-      <div className="panel-head">
-        <h2 id="side-h" className="preview-title">
-          <Icon size={20} strokeWidth={1.75} aria-hidden /> {teamLabel(team)}
-        </h2>
-        {team.live && <span className="live-tag">{team.id === 'marketing' ? 'Meta' : team.id === 'sales' ? 'Zoho + sheets' : 'Sheets'} · live</span>}
-      </div>
-      <p className={`team-status is-${team.status}`}>
-        <span className={`dot is-${team.status}`} aria-hidden /> {team.status === 'soon' ? 'Coming soon' : `${STATUS_WORD[team.status]} · ${team.headline}`}
-      </p>
-      {team.status === 'soon' && SOON[id] && (
-        <div className="preview-soon">
-          <p>{SOON[id]!.promise}</p>
-          <ul className="soon-list">
-            {SOON[id]!.shows.slice(0, 3).map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <dl className="metrics" hidden={team.metrics.length === 0}>
-        {team.metrics.slice(0, 4).map((m) => (
-          <div key={m.label} className="metric">
-            <dt className="muted">{m.label}</dt>
-            <dd className="metric-value">{m.value}</dd>
-            {m.note && <dd className={`metric-note ${m.status ? `is-${m.status}` : 'muted'}`}>{m.note}</dd>}
-          </div>
-        ))}
-      </dl>
-      {alerts.length > 0 && (
-        <>
-          <h3 className="sub-h">Needs attention</h3>
-          <ul className="alerts">
-            {alerts.map((a) => (
-              <li key={a.id} className="alert is-static">
-                <span className={`dot is-${a.level}`} aria-hidden />
-                <span className="alert-text">
-                  <span>{a.text}</span>
-                  <span className="muted">{a.ago}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <a className="open-link" href={href.team(id)}>
-        Open {team.name} page <ArrowRight size={16} aria-hidden />
-      </a>
-    </>
-  )
-}
+      <header className="today-head">
+        <h1 className="ph-title">
+          {greet} <span className="today-date">· {date}</span>
+        </h1>
+        <StatusStrip />
+      </header>
 
-function AttentionList() {
-  const { alerts } = useLiveTeams()
-  const sorted = [...alerts].sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1))
-  return (
-    <>
-      <div className="panel-head">
-        <h2 id="side-h">Needs attention</h2>
-        <span className="count">{alerts.length}</span>
-      </div>
-      <ul className="alerts">
-        {sorted.map((a) => (
-          <li key={a.id}>
-            <a className="alert" href={href.team(a.team)}>
-              <span className={`dot is-${a.level}`} aria-hidden />
-              <span className="alert-text">
-                <span>{a.text}</span>
-                <span className="muted">
-                  {teamLabel(teamById(a.team))} · {a.ago}
-                </span>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-
-    </>
-  )
-}
-
-function HomePage() {
-  const [preview, setPreview] = useState<TeamId | null>(null)
-  const leaveTimer = useRef<number | undefined>(undefined)
-
-  // keep the preview while moving between circles or onto the panel; clear it shortly after leaving both
-  const hold = () => window.clearTimeout(leaveTimer.current)
-  const release = () => {
-    hold()
-    leaveTimer.current = window.setTimeout(() => setPreview(null), 220)
-  }
-  const show = (id: TeamId | null) => {
-    hold()
-    setPreview(id)
-  }
-  useEffect(() => hold, [])
-
-  return (
-    <>
-      <div className="page-bar">
-        <div className="today-head">
-          <h1 className="page-title">Today at Konu</h1>
-          <TodaySummary />
-        </div>
-        <span className="muted home-live">
-          <span className="live-dot" aria-hidden /> Live from Meta Ads, Zoho CRM and the team’s sheets
-        </span>
-      </div>
       <LiveKpis />
-      <div className="stage">
-        <div className="stage-left">
-          <DataFeed />
-          <SourcesCard />
-        </div>
-        <div className="orbit-zone" onMouseEnter={hold} onMouseLeave={release} onBlur={release}>
-          <Orbit preview={preview} onPreview={show} />
-        </div>
-        <aside className="panel side" aria-labelledby="side-h" onMouseEnter={hold} onMouseLeave={release}>
-          <div className="swap" key={preview ?? 'all'}>
-            {preview ? <TeamPreview id={preview} /> : <AttentionList />}
-          </div>
-        </aside>
-      </div>
+
+      <Hub checked={zoho.checkedAt ? ago(zoho.checkedAt) : undefined} />
+
+      <SourcesCard />
     </>
   )
 }
@@ -446,8 +358,11 @@ function HomePage() {
 
 export default function App() {
   const route = useRoute()
+  // picking an area on the map is not a new page, so it keeps its scroll
+  const key = route.page === 'team' ? `team-${route.id}` : route.page
+  useScrollRestore(key)
 
-  // Esc on any inner page goes home
+  // Esc on any inner page goes to Today
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = /input|textarea|select/i.test((e.target as HTMLElement).tagName)
@@ -457,20 +372,45 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [route.page])
 
-  const key = route.page === 'team' ? `team-${route.id}` : route.page
-
   return (
-    <div className="app">
-      <Header page={route.page} />
-      <main className="view" key={key}>
-        {route.page === 'home' && <HomePage />}
-        {route.page === 'overview' && <OverviewPage />}
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Header route={route} />
+      <main className={`app theme-${where(route).sect}`} id="main" key={key}>
+        {route.page === 'home' && <TodayPage />}
+        {route.page === 'files' && <FilesPage />}
         {(route.page === 'agents' || route.page === 'agentmap') && (
-          <Suspense fallback={<p className="muted page-loading">Loading…</p>}>{route.page === 'agents' ? <AgentsPage /> : <AgentMapPage area={route.area} />}</Suspense>
+          <Suspense fallback={<p className="meta page-loading">Loading…</p>}>{route.page === 'agents' ? <AgentsPage /> : <AgentMapPage area={route.area} />}</Suspense>
         )}
         {route.page === 'team' &&
           (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : route.id === 'data' ? <DataPage /> : <TeamPage id={route.id} />)}
       </main>
+      <ChatFab />
+    </>
+  )
+}
+
+/* a floating assistant button: a placeholder for now, it only says it is coming */
+function ChatFab() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const t = window.setTimeout(() => setOpen(false), 2600)
+    return () => window.clearTimeout(t)
+  }, [open])
+  return (
+    <div className="chat-fab-wrap">
+      {open && (
+        <p className="chat-fab-tip" role="status">
+          <strong>Ask Pulse</strong> is coming soon
+        </p>
+      )}
+      <button className="chat-fab" onClick={() => setOpen((v) => !v)} aria-label="Ask Pulse, the assistant. Coming soon">
+        <MessageCircle size={24} strokeWidth={1.9} aria-hidden />
+        <Sparkles size={13} strokeWidth={2.2} className="chat-fab-spark" aria-hidden />
+      </button>
     </div>
   )
 }

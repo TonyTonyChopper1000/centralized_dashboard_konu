@@ -1,0 +1,206 @@
+Agents and developers
+
+Watch
+16 onboarded from 849 leads in Hyderabad
+
+Snapshot · 30 Nov
+Open the sheet
+Leads in the sheet
+849
+383 repeats removed from 1,232 rows
+Agents and brokers
+513
+60% of leads; the rest are builders, projects, offices
+Phone on file
+66%
+290 leads have no number
+Leads with a status
+16
+833 not yet marked
+Agents onboarded
+16
+Of 21 called · 4 to call back
+Intake forms back
+2
+1 from Hyderabad, vs 16 onboarded
+From lead to partner
+
+Each step out of the one before it
+
+IN SHORT
+Of 339 agents we can call, 21 have been called and 16 said yes. 1 has sent the intake form.
+
+Leads found
+849
+Google Maps search by area
+Agents and brokers
+513
+Builders, buildings and offices out
+60% of previous
+With a phone
+339
+Agents that can be called
+Called
+21
+On the onboarding list
+6% of previous
+Onboarded
+16
+Said yes on the call
+Form filled
+1
+Intake form, Hyderabad
+6% of previous
+
+Next: add a status, date and next step to every row, and send the intake form right after each yes.
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov
+
+Where they are
+
+Top 12 areas by number of leads
+
+See the map
+Uppal
+83
+Jubilee Hills
+82
+Tellapur
+80
+Miyapur
+78
+Gachibowli
+68
+Hitech City
+64
+Maheshwaram
+54
+LB Nagar
+50
+Film Nagar
+41
+Tukkuguda
+33
+Madhapur
+25
+Uppal Bhagayath
+18
+
+Source
+Hyd Agents & Developers sheet · area from plus code, sub-area or address; else the area searched
+
+Needs attention
+5
+Act now
+2
+833 of 849 leads have no status: no call result, date or next step.
+Agents sheet · read 30 Nov
+2 intake forms back (1 from Hyderabad) for 16 onboarded agents.
+Agents sheet · read 30 Nov
+Watch
+3
+4 agents said they would call back; 1 declined.
+Agents sheet · read 30 Nov
+368 leads have no area of their own; the map places them by the area searched.
+Agents sheet · read 30 Nov
+188 leads are buildings, offices or other, not agents.
+Agents sheet · read 30 Nov
+What kind of business
+
+From the Google Maps category on each lead
+
+Agents and brokers 60%
+Developers and builders 17%
+Projects and buildings 13%
+Offices, untyped, other 9%
+Agents and brokers
+513
+· 60%
+Developers and builders
+148
+· 17%
+Projects and buildings
+109
+· 13%
+Offices, untyped, other
+79
+· 9%
+
+Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are not agents and should leave the call list.
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov
+
+Agents on the onboarding list
+
+The “On Boarded (Agents)” tab · status read from the call notes
+
+IN SHORT
+16 said yes, 4 will call back and 1 declined.
+
+Onboarded
+16
+Sree Lakshmi Real Estate
+Boduppal to Ghatkesar
+R.K. Group Real Estate (Pramod)
+Chevella, Vikarabad, Shadnagar, Shamshabad
+Siyora Group
+Ghatkesar to Yadagirigutta
+V S Realtors
+ORR exits 11–16, Maheshwaram plots
+Sri Balaji Real Estate
+Shamshabad, Shadnagar, Maheshwaram, Kothur
+Shiva Shankar Real Estate
+All of Telangana (rent, buy)
+Cherukuri Real Estate and Constructions
+Hayathnagar (own projects only)
+N N N Real Estate
+Shamshabad, and the city
+Shirdi Sai Properties (Krishna)
+The whole city
+PR Properties (Pallamraju)
+The whole city
+Pradeep
+The whole city
+Nandaka Real Asset Advisory
+The city, mainly the west (commercial)
+True Vision Property India Pvt Ltd
+Shamshabad to Shabad
+JVN Varma Real Estates
+Tellapur, Mokila, Shankarpally, Nallagandla
+Urvasi Real Estate
+Uppal, Boduppal, Ghatkesar, Pocharam
+SK Real Estate
+Bowenpally only
+Call back
+4
+Peddi Reddy
+Has own company; will call back
+KLM Infra Projects
+Kondapur; to call back
+Aruna Realtors
+To call back
+Real India Infrastructure
+To call back
+Declined
+1
+Jai Sri Ram Realtors
+Malkajgiri, Alwal, Sainikpuri; not ready to help
+
+Source
+Hyd Agents & Developers sheet · phone numbers stay in the sheet
+
+Every lead
+
+Shows agents and brokers first; change “Kind” to see builders and the rest. Phone numbers stay in the sheet.
+
+IN SHORT
+849 leads in the sheet; 513 are agents or brokers. 833 have no status yet.
+
+Search and filter every lead
+
+Source
+Hyd Agents & Developers sheet · read 30 Nov
+
+This page shows the sheet as read on 30 Nov. Repeats were removed by phone number, then by name. Statuses come from the Tier-1 and “On Boarded (Agents)” tabs.

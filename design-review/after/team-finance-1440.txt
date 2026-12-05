@@ -1,0 +1,141 @@
+Finance
+
+Watch
+₹2,04,000 commission still to collect
+
+Live · checked just now · team sheets and Meta Ads
+Refresh
+Closed deal value
+₹4.22 Cr
+6 deals
+Konu commission
+₹8.44 L
+2.0% of deal value
+Received
+₹6.40 L
+4 of 6 paid
+Still to collect
+₹2.04 L
+5 of 6 invoiced
+Tokens received
+₹3.00 L
+Advance from buyers
+Ad spend vs plan
+₹6,595
+of ₹93,000 planned this month
+Needs attention
+1
+Watch
+1
+₹2,04,000 commission still to collect
+Team sheets · 3 days ago
+Closed deals: path to cash
+
+Token, invoice and payment for each closure. Client names stay in the sheet.
+
+IN SHORT
+6 deals closed worth ₹4.22 Cr; 4 paid in full. ₹2.04 L commission still to collect.
+
+Deal	Value	Commission	Token	Invoice	Paid	Payment
+Sky Villas Kokapet · Villa 14	₹1.85 Cr	₹3.70 L	
+done
+	
+done
+	
+done
+	Received · token ₹1,00,000
+Aurum Tellapur · 3B-1204	₹94.00 L	₹1.88 L	
+done
+	
+done
+	
+done
+	Received · token ₹50,000
+Konu Commercial · Unit 3	₹72.00 L	₹1.44 L	
+done
+	
+done
+	
+–
+not yet
+	Expected by 17 Dec · token ₹1,00,000
+Resale · Gachibowli 2BHK	₹52.74 L	₹1.05 L	
+done
+	
+done
+	
+done
+	Received · token ₹50,000
+Plot · Shankarpally	₹18.26 L	₹36,520	
+–
+not yet
+	
+–
+not yet
+	
+done
+	Received
+Rental · Kondapur office	—
+Not recorded
+	—
+Not recorded
+	
+–
+not yet
+	
+–
+not yet
+	
+–
+not yet
+	Date not mentioned
+
+Source
+Active Leads Sheet · “Closure Leads” tab: token, invoice and payment
+
+Revenue still in the pipeline
+
+“Closing revenue” on open leads, by stage
+
+IN SHORT
+₹1.27 Cr is still in open leads. Negotiation holds the most (₹64.00 L, 9 leads).
+
+Negotiation
+₹64.00 L · 9
+Site visit
+₹42.00 L · 18
+In discussion
+₹21.00 L · 40
+Revenue plan by expected month · last updated 2 Dec
+₹6.40 L
+Dec 26
+₹9.00 L
+Jan 27
+₹8.60 L
+Feb 27
+
+Source
+Active Leads Sheet and KONU BUDGET · “Leads” tab: Closing revenue; month plan from “Master Data”
+
+Ad budget vs actual, this month
+
+Pale bar: planned in “December ad budget”. Solid bar: spent on Meta so far.
+
+IN SHORT
+₹6,595 spent of ₹93,000 planned so far this month (7%).
+
+Sky Villas Kokapet
+₹3,298 of ₹45,0007%
+Aurum Tellapur
+₹1,979 of ₹30,0007%
+Konu Commercial
+₹1,319 of ₹18,0007%
+
+Planned ₹93,000 + GST = ₹1.10 L payable.
+
+Source
+Konu_Meta_Ads_Budget sheet and Meta Ads · plan from the Summary tab, spend from Ads Manager
+
+Where these numbers come from
+
+Closures and pipeline from the Active Leads Sheet; plans from the budget sheets; actual ad spend from Meta Ads.

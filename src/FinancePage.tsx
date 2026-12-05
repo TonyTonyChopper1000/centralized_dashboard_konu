@@ -1,7 +1,6 @@
-import { ArrowLeft, RefreshCw, Wallet } from 'lucide-react'
-import { ChartSource } from './shared'
-import { STATUS_WORD, href, useLiveTeams } from './shared'
-import { TeamSwitcher } from './TeamPage'
+import { RefreshCw, Wallet } from 'lucide-react'
+import { ChartSource, useLiveTeams } from './shared'
+import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
 import { refreshBusiness, useBusiness, type BizOk } from './business'
 import { ago, compactRupees, shortDate, useMeta, type MetaOk } from './meta'
 import { BudgetBullets, DealLadder, MiniBars, Sources, STAGE_COLOR } from './bizcharts'
@@ -23,31 +22,21 @@ function metaSpendByProject(meta: MetaOk | null): Record<string, number> | null 
 function Figures({ d, metaSpent, changed }: { d: BizOk; metaSpent: number | null; changed: string[] }) {
   const c = d.finance.closures
   const pending = c.commission - c.received
-  const flash = (k: string) => (changed.includes(k) ? 'is-changed' : '')
-  const items = [
-    { k: 'deals', label: 'Closed deal value', value: compactRupees(c.dealValue), note: `${c.deals} deal${c.deals === 1 ? '' : 's'}`, tone: 'muted' },
-    { k: 'commission', label: 'Konu commission', value: compactRupees(c.commission), note: c.dealValue ? `${((c.commission / c.dealValue) * 100).toFixed(1)}% of deal value` : '', tone: 'muted' },
-    { k: 'received', label: 'Received', value: compactRupees(c.received), note: `${c.paid} of ${c.deals} paid`, tone: c.paid === c.deals ? 'is-ok' : 'muted' },
-    { k: 'pending', label: 'Still to collect', value: compactRupees(pending), note: `${c.invoiced} of ${c.deals} invoiced`, tone: pending > 0 ? 'is-warn' : 'is-ok' },
-    { k: 'tokens', label: 'Tokens received', value: compactRupees(c.tokens), note: 'Advance from buyers', tone: 'muted' },
-    {
-      k: 'ads',
-      label: 'Ad spend vs plan',
-      value: metaSpent !== null ? compactRupees(metaSpent) : '—',
-      note: `of ${compactRupees(d.finance.adPlan.monthly)} planned this month`,
-      tone: metaSpent !== null && metaSpent > d.finance.adPlan.monthly ? 'is-bad' : 'muted',
-    },
-  ]
+  const over = metaSpent !== null && metaSpent > d.finance.adPlan.monthly
   return (
-    <section className="figures" aria-label="Finance numbers">
-      {items.map((f) => (
-        <div key={f.k} className={`figure ${flash(f.k)}`}>
-          <p className="kpi-label">{f.label}</p>
-          <p className="kpi-value">{f.value}</p>
-          <p className={`metric-note ${f.tone}`}>{f.note}</p>
-        </div>
-      ))}
-    </section>
+    <KpiGrid label="Finance numbers">
+      <KpiCard changed={changed.includes('deals')} label="Closed deal value" value={compactRupees(c.dealValue)} note={`${c.deals} deal${c.deals === 1 ? '' : 's'}`} />
+      <KpiCard label="Konu commission" value={compactRupees(c.commission)} note={c.dealValue ? `${((c.commission / c.dealValue) * 100).toFixed(1)}% of deal value` : ''} />
+      <KpiCard changed={changed.includes('received')} label="Received" value={compactRupees(c.received)} note={`${c.paid} of ${c.deals} paid`} />
+      <KpiCard label="Still to collect" value={compactRupees(pending)} note={`${c.invoiced} of ${c.deals} invoiced`} tone={pending > 0 ? 'warn' : undefined} />
+      <KpiCard label="Tokens received" value={compactRupees(c.tokens)} note="Advance from buyers" />
+      <KpiCard
+        label="Ad spend vs plan"
+        value={metaSpent !== null ? compactRupees(metaSpent) : '—'}
+        note={`of ${compactRupees(d.finance.adPlan.monthly)} planned this month`}
+        tone={over ? 'bad' : undefined}
+      />
+    </KpiGrid>
   )
 }
 
@@ -61,38 +50,23 @@ export default function FinancePage() {
   const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
   const spentBy = metaSpendByProject(meta.data)
   const metaSpent = spentBy ? Object.values(spentBy).reduce((a, v) => a + v, 0) : null
+  const cl = d?.finance.closures
+  const topStage = d ? [...d.finance.pipelineRevenue.byStage].filter((s) => s.amount > 0).sort((a, b) => b.amount - a.amount)[0] : undefined
 
   return (
     <>
-      <div className="crumbs">
-        <a className="back" href={href.home}>
-          <ArrowLeft size={18} aria-hidden /> Home
-        </a>
-        <TeamSwitcher current="finance" />
-      </div>
-
-      <div className="team-head">
-        <span className={`team-disc is-${team.status}`}>
-          <Wallet size={28} strokeWidth={1.75} aria-hidden />
-        </span>
-        <div className="team-head-text">
-          <h1 className="page-title">Finance</h1>
-          <p className={`team-status is-${team.status}`}>
-            <span className={`dot is-${team.status}`} aria-hidden /> {d ? `${STATUS_WORD[team.status]} · ${team.headline}` : team.headline}
-          </p>
-        </div>
-        <div className="src-info">
-          <span className="source-line">
-            <span className="live-tag">Team sheets + Meta · live</span>
-          </span>
-          <span className="source-line">
-            <span className="muted">{b.checkedAt ? `Checked ${ago(b.checkedAt)}` : 'Checking…'}</span>
-            <button className="btn-quiet" onClick={() => refreshBusiness(true)} disabled={b.loading} aria-busy={b.loading}>
-              <RefreshCw size={15} aria-hidden className={b.loading ? 'spin' : ''} /> {b.loading ? 'Checking' : 'Refresh'}
-            </button>
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        icon={Wallet}
+        title="Finance"
+        status={team.status}
+        reason={team.headline}
+        fresh={<LivePill checkedAt={b.checkedAt} error={b.error} loading={b.loading} extra="team sheets and Meta Ads" />}
+        actions={
+          <button className="btn" onClick={() => refreshBusiness(true)} disabled={b.loading} aria-busy={b.loading}>
+            <RefreshCw size={15} aria-hidden className={b.loading ? 'spin' : ''} /> {b.loading ? 'Checking' : 'Refresh'}
+          </button>
+        }
+      />
 
       {b.error && (
         <div className="notice is-warn" role="alert">
@@ -121,64 +95,38 @@ export default function FinancePage() {
         <>
           <Figures d={d} metaSpent={metaSpent} changed={b.changedKeys.map((k) => (k === 'deals' ? 'deals' : k))} />
 
+          <section className="panel alerts-wide">
+            <AlertList alerts={mine} headingId="f-alerts-h" checked={b.checkedAt ? ago(b.checkedAt) : undefined} />
+          </section>
+
           <div className="mk-grid">
             <section className="panel" aria-labelledby="deal-h">
               <h2 id="deal-h" className="panel-title">
                 Closed deals: path to cash
               </h2>
               <p className="muted panel-sub">Token, invoice and payment for each closure. Client names stay in the sheet.</p>
+              {cl && cl.deals > 0 && (
+                <InShort>
+                  <strong>
+                    {cl.deals} deal{cl.deals === 1 ? '' : 's'} closed
+                  </strong>{' '}
+                  worth {compactRupees(cl.dealValue)}; {cl.paid} paid in full. <strong>{compactRupees(cl.commission - cl.received)}</strong> commission still to collect.
+                </InShort>
+              )}
               {d.finance.closures.items.length ? <DealLadder items={d.finance.closures.items} today={today} /> : <p className="muted">No closures in the sheet yet.</p>}
               <ChartSource from="Active Leads Sheet" detail="“Closure Leads” tab: token, invoice and payment" />
-            </section>
-            <aside className="panel" aria-labelledby="f-alerts-h">
-              <h2 id="f-alerts-h" className="panel-title">
-                Needs attention
-              </h2>
-              {mine.length === 0 ? (
-                <p className="empty">
-                  <span className="dot is-ok" aria-hidden /> Nothing needs you here.
-                </p>
-              ) : (
-                <ul className="alerts">
-                  {mine.map((a) => (
-                    <li key={a.id} className="alert is-static">
-                      <span className={`dot is-${a.level}`} aria-hidden />
-                      <span className="alert-text">
-                        <span>{a.text}</span>
-                        <span className="muted">{a.ago}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </aside>
-          </div>
-
-          <div className="mk-grid two">
-            <section className="panel" aria-labelledby="bud-h">
-              <h2 id="bud-h" className="panel-title">
-                Ad budget vs actual, this month
-              </h2>
-              <p className="muted panel-sub">
-                Light bar: planned in “{d.finance.adPlan.title}”. Dark bar: spent on Meta so far{meta.data ? '' : ' (loading)'}.
-              </p>
-              {d.finance.adPlan.projects.length ? (
-                <BudgetBullets
-                  rows={d.finance.adPlan.projects.map((p) => ({ project: p.project, plan: p.monthly, actual: spentBy ? Math.round(spentBy[p.project] ?? 0) : null }))}
-                />
-              ) : (
-                <p className="muted">No ad budget sheet found.</p>
-              )}
-              <p className="muted fine">
-                Planned {compactRupees(d.finance.adPlan.monthly)} + GST = {compactRupees(d.finance.adPlan.total)} payable.
-              </p>
-              <ChartSource from="Konu_Meta_Ads_Budget sheet and Meta Ads" detail="plan from the Summary tab, spend from Ads Manager" />
             </section>
             <section className="panel" aria-labelledby="pipe-rev-h">
               <h2 id="pipe-rev-h" className="panel-title">
                 Revenue still in the pipeline
               </h2>
-              <p className="muted panel-sub">“Closing revenue” on open leads, by stage · {compactRupees(d.finance.pipelineRevenue.total)} in total</p>
+              <p className="muted panel-sub">“Closing revenue” on open leads, by stage</p>
+              {topStage && (
+                <InShort>
+                  <strong>{compactRupees(d.finance.pipelineRevenue.total)}</strong> is still in open leads. <strong>{topStage.stage}</strong> holds the most ({compactRupees(topStage.amount)}
+                  , {topStage.count} {topStage.count === 1 ? 'lead' : 'leads'}).
+                </InShort>
+              )}
               <ul className="revstages">
                 {d.finance.pipelineRevenue.byStage.map((s) => {
                   const peak = Math.max(1, ...d.finance.pipelineRevenue.byStage.map((x) => x.amount))
@@ -207,6 +155,32 @@ export default function FinancePage() {
               <ChartSource from="Active Leads Sheet and KONU BUDGET" detail="“Leads” tab: Closing revenue; month plan from “Master Data”" />
             </section>
           </div>
+
+            <section className="panel" aria-labelledby="bud-h">
+              <h2 id="bud-h" className="panel-title">
+                Ad budget vs actual, this month
+              </h2>
+              <p className="muted panel-sub">
+                Pale bar: planned in “{d.finance.adPlan.title}”. Solid bar: spent on Meta so far{meta.data ? '' : ' (loading)'}.
+              </p>
+              {metaSpent !== null && d.finance.adPlan.monthly > 0 && (
+                <InShort>
+                  <strong>{compactRupees(metaSpent)}</strong> spent of {compactRupees(d.finance.adPlan.monthly)} planned so far this month (
+                  {Math.round((metaSpent / d.finance.adPlan.monthly) * 100)}%).
+                </InShort>
+              )}
+              {d.finance.adPlan.projects.length ? (
+                <BudgetBullets
+                  rows={d.finance.adPlan.projects.map((p) => ({ project: p.project, plan: p.monthly, actual: spentBy ? Math.round(spentBy[p.project] ?? 0) : null }))}
+                />
+              ) : (
+                <p className="muted">No ad budget sheet found.</p>
+              )}
+              <p className="muted fine">
+                Planned {compactRupees(d.finance.adPlan.monthly)} + GST = {compactRupees(d.finance.adPlan.total)} payable.
+              </p>
+              <ChartSource from="Konu_Meta_Ads_Budget sheet and Meta Ads" detail="plan from the Summary tab, spend from Ads Manager" />
+            </section>
 
           <section className="panel src-panel" aria-labelledby="fsrc-h">
             <h2 id="fsrc-h" className="panel-title">

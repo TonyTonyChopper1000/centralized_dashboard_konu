@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { ArrowLeft, ArrowRight, X } from 'lucide-react'
+import { ArrowRight, MapPin, X } from 'lucide-react'
+import { HEX } from './palette'
+import { PageHeader, SnapshotPill } from './ui'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
 import { AGENTS_AS_OF, AGENTS_SOURCE, AREAS, LEADS, ONBOARDED, PLACES, type Group, type Lead } from './agents'
@@ -21,7 +23,8 @@ const BASES: Record<Base, { label: string; url: string; attribution: string; sub
     maxZoom: 19,
   },
 }
-const BRAND = '#f4004d'
+const BRAND = HEX.brand
+const coarse = () => window.matchMedia('(pointer: coarse)').matches
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 const radius = (n: number) => 5 + Math.sqrt(n) * 2.6
 // small tooltips that sit just above the mark instead of on top of it
@@ -43,6 +46,10 @@ export default function AgentMapPage({ area }: { area?: string }) {
   const [base, setBase] = useState<Base>('osm')
   const [kind, setKind] = useState<Kind>('agents')
   const [show, setShow] = useState({ areas: true, points: true, cover: true })
+  // the map only takes the wheel or a finger once it has been clicked or tapped; until then the page scrolls
+  const [active, setActive] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
+  const hintTimer = useRef(0)
   const selected = area && AREAS.some((a) => a.id === area) ? area : null
 
   const pick = (id: string | null) => {
@@ -59,19 +66,66 @@ export default function AgentMapPage({ area }: { area?: string }) {
   // create the map once
   useEffect(() => {
     if (!box.current || map.current) return
-    const m = L.map(box.current, { center: HYD, zoom: 11, minZoom: 8, maxZoom: 17, preferCanvas: true, zoomControl: true, attributionControl: true })
+    const touch = coarse()
+    const m = L.map(box.current, {
+      center: HYD,
+      zoom: 11,
+      minZoom: 8,
+      maxZoom: 17,
+      preferCanvas: true,
+      zoomControl: true,
+      attributionControl: true,
+      scrollWheelZoom: false,
+      dragging: !touch, // on touch screens one finger scrolls the page; two fingers move the map once it is active
+      touchZoom: false,
+    })
+    const el = box.current
+    const flash = (text: string) => {
+      setHint(text)
+      window.clearTimeout(hintTimer.current)
+      hintTimer.current = window.setTimeout(() => setHint(null), 1400)
+    }
+    // Ctrl/⌘ + wheel always zooms the map; a plain wheel zooms only after a click
+    const onWheel = (e: WheelEvent) => {
+      const on = el.dataset.active === '1'
+      if (!(e.ctrlKey || e.metaKey || on)) {
+        flash(navigator.platform.includes('Mac') ? '⌘ + scroll to zoom the map' : 'Ctrl + scroll to zoom the map')
+        return
+      }
+      e.preventDefault()
+      const z = m.getZoom() + (e.deltaY < 0 ? 1 : -1)
+      m.setZoomAround(m.mouseEventToContainerPoint(e as unknown as MouseEvent), z)
+    }
+    const onTouch = (e: TouchEvent) => {
+      if (e.touches.length === 1 && el.dataset.active !== '1') flash('Tap the map, then use two fingers to move it')
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('touchmove', onTouch, { passive: true })
     const cover = L.layerGroup().addTo(m)
     const areas = L.layerGroup().addTo(m)
     const points = L.layerGroup().addTo(m)
     layers.current = { areas, points, cover }
     map.current = m
     return () => {
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('touchmove', onTouch)
+      window.clearTimeout(hintTimer.current)
       m.remove()
       map.current = null
       tiles.current = null
       layers.current = null
     }
   }, [])
+
+  // click or tap to let the map take the wheel and two-finger gestures; leaving it hands them back
+  useEffect(() => {
+    const m = map.current
+    const el = box.current
+    if (!m || !el) return
+    el.dataset.active = active ? '1' : ''
+    if (active) m.touchZoom.enable()
+    else m.touchZoom.disable()
+  }, [active])
 
   // the street map underneath: OpenStreetMap by default, or the lighter CARTO style
   useEffect(() => {
@@ -148,14 +202,12 @@ export default function AgentMapPage({ area }: { area?: string }) {
 
   return (
     <>
-      <div className="page-bar am-bar">
-        <div>
-          <h1 className="page-title">Agent map</h1>
-          <p className="muted am-sub">
-            {count(leads.length)} {kind === 'agents' ? 'agents and brokers' : 'leads'} in {byArea.size} areas · {SUM.onboarded} onboarded agents
-          </p>
-        </div>
-        <div className="am-controls">
+      <PageHeader
+        icon={MapPin}
+        title="Agent map"
+        reason={`${count(leads.length)} ${kind === 'agents' ? 'agents and brokers' : 'leads'} in ${byArea.size} areas · ${SUM.onboarded} onboarded agents`}
+        fresh={<SnapshotPill date={shortDate(AGENTS_AS_OF)} />}
+        actions={
           <div className="seg seg-sm" role="radiogroup" aria-label="Which leads">
             <button role="radio" aria-checked={kind === 'agents'} className="seg-btn" onClick={() => setKind('agents')}>
               Agents only
@@ -164,58 +216,64 @@ export default function AgentMapPage({ area }: { area?: string }) {
               All leads
             </button>
           </div>
-          <a className="btn-quiet" href={href.agents}>
-            <ArrowLeft size={14} aria-hidden /> Agents page
-          </a>
-        </div>
-      </div>
+        }
+      />
 
       <div className="mk-grid am-grid">
         <section className="panel am-map-panel" aria-label="Map of agents in Hyderabad">
-          <div ref={box} className="am-map" />
+          <div className="am-toolbar">
+            <fieldset className="am-layers">
+              <legend className="sub-h am-legend-h">On the map</legend>
+              {toggles.map((t) => (
+                <label key={t.k} className="am-toggle">
+                  <input type="checkbox" checked={show[t.k]} onChange={(e) => setShow((s) => ({ ...s, [t.k]: e.target.checked }))} />
+                  <span className={`am-sw ${t.sw}`} aria-hidden />
+                  <span>{t.label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <div className="am-base">
+              <span className="sub-h am-legend-h">Map style</span>
+              <div className="seg seg-sm" role="radiogroup" aria-label="Map style">
+                {(Object.keys(BASES) as Base[]).map((k) => (
+                  <button key={k} role="radio" aria-checked={base === k} className="seg-btn" onClick={() => setBase(k)}>
+                    {BASES[k].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className={`am-map-wrap ${active ? 'is-active' : ''}`} onMouseLeave={() => setActive(false)}>
+            <div ref={box} className="am-map" onClick={() => setActive(true)} />
+            <p className={`am-hint ${hint ? 'is-on' : ''}`} aria-live="polite">
+              {hint}
+            </p>
+            {!active && <span className="am-tap meta">{coarse() ? 'Tap to use the map' : 'Click the map to zoom with the wheel'}</span>}
+          </div>
+          <div className="am-legend">
+            <div className="am-key">
+              <p className="am-key-h">Leads in an area</p>
+              <ul className="am-key-row">
+                {[...AREA_STEPS].reverse().map((s) => (
+                  <li key={s.label}>
+                    <i className="am-key-bubble" style={{ background: s.color }} /> {s.label}
+                  </li>
+                ))}
+              </ul>
+              <p className="am-key-h">Exact points, by kind</p>
+              <ul className="am-key-row">
+                {KIND_KEYS.filter((k) => kind === 'all' || k.groups.includes('agent')).map((k) => (
+                  <li key={k.label}>
+                    <i className="am-key-dot" style={{ background: k.color }} /> {k.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="meta am-note">Bigger and darker bubbles hold more leads. Area centres are approximate; dots are exact.</p>
+          </div>
         </section>
 
         <aside className="panel am-side" aria-labelledby="am-side-h">
-          <fieldset className="am-layers">
-            <legend className="sub-h am-legend-h">On the map</legend>
-            {toggles.map((t) => (
-              <label key={t.k} className="am-toggle">
-                <input type="checkbox" checked={show[t.k]} onChange={(e) => setShow((s) => ({ ...s, [t.k]: e.target.checked }))} />
-                <span className={`am-sw ${t.sw}`} aria-hidden />
-                <span>{t.label}</span>
-              </label>
-            ))}
-          </fieldset>
-          <div className="am-base">
-            <span className="sub-h am-legend-h">Map style</span>
-            <div className="seg seg-sm" role="radiogroup" aria-label="Map style">
-              {(Object.keys(BASES) as Base[]).map((k) => (
-                <button key={k} role="radio" aria-checked={base === k} className="seg-btn" onClick={() => setBase(k)}>
-                  {BASES[k].label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="am-key">
-            <p className="am-key-h">Leads in an area</p>
-            <ul className="am-key-row">
-              {[...AREA_STEPS].reverse().map((s) => (
-                <li key={s.label}>
-                  <i className="am-key-bubble" style={{ background: s.color }} /> {s.label}
-                </li>
-              ))}
-            </ul>
-            <p className="am-key-h">Exact points, by kind</p>
-            <ul className="am-key-row">
-              {KIND_KEYS.filter((k) => kind === 'all' || k.groups.includes('agent')).map((k) => (
-                <li key={k.label}>
-                  <i className="am-key-dot" style={{ background: k.color }} /> {k.label}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="muted fine am-note">Bigger and darker bubbles hold more leads. Area centres are approximate; dots are exact.</p>
-
           {selected ? (
             <div className="am-detail" key={selected}>
               <div className="panel-head am-detail-head">
@@ -255,16 +313,37 @@ export default function AgentMapPage({ area }: { area?: string }) {
               </h2>
               <p className="muted panel-sub">Pick one, or click a bubble, to list its leads</p>
               <ul className="am-rank">
-                {ranked.slice(0, 10).map(([id, l]) => (
-                  <li key={id}>
-                    <button onClick={() => pick(id)}>
-                      <span>{areaName(id)}</span>
-                      <strong>{l.length}</strong>
-                      <ArrowRight size={14} aria-hidden />
-                    </button>
-                  </li>
-                ))}
+                {ranked.slice(0, 10).map(([id, l]) => {
+                  const onb = l.filter((x) => x.status === 'onboarded').length
+                  const has = l.filter((x) => x.status !== 'new' && x.status !== 'onboarded').length
+                  const none = l.length - onb - has
+                  return (
+                    <li key={id}>
+                      <button onClick={() => pick(id)} aria-label={`${areaName(id)}: ${l.length} leads, ${onb} onboarded, ${has} with a status, ${none} with no status yet`}>
+                        <span className="am-rank-name">{areaName(id)}</span>
+                        <strong>{l.length}</strong>
+                        <ArrowRight size={14} aria-hidden />
+                        <span className="am-split" aria-hidden>
+                          {onb > 0 && <i className="is-onb" style={{ flexGrow: onb }} />}
+                          {has > 0 && <i className="is-has" style={{ flexGrow: has }} />}
+                          {none > 0 && <i className="is-none" style={{ flexGrow: none }} />}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
+              <p className="am-split-key" aria-hidden>
+                <span>
+                  <i className="is-onb" /> Onboarded
+                </span>
+                <span>
+                  <i className="is-has" /> Has a status
+                </span>
+                <span>
+                  <i className="is-none" /> No status yet
+                </span>
+              </p>
               {CITYWIDE.length > 0 && (
                 <p className="tnote am-city">
                   <strong>{CITYWIDE.length} more onboarded agents</strong> cover the whole city, so they have no area on the map: {CITYWIDE.map((o) => o.name).join(', ')}.

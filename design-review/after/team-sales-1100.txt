@@ -1,0 +1,198 @@
+Sales
+
+Act now
+26 follow-ups are overdue
+
+Live · checked just now · Zoho CRM and team sheets
+Refresh
+Needs attention
+4
+Act now
+2
+26 follow-ups are overdue
+Team sheets · 4 h ago
+664 enquiries have no status yet
+Zoho CRM · 1 min ago
+Watch
+2
+184 ad leads not followed up yet
+Team sheets · yesterday
+8 deals are past their closing date
+Zoho CRM · 1 min ago
+Zoho CRM
+enquiries, deals, calls
+Team sheets
+active leads, follow-ups
+Zoho CRM
+Last edit in Zoho 25 min ago
+Checked just now
+Pipeline, enquiry to deal
+
+Every step counted live in Zoho · the % is how many made it from the step before
+
+Enquiries
+1,874
+52 this week
+Given a status
+1,210
+Called and rated
+65% of previous
+Warm or hot
+40
+Worth chasing
+3% of previous
+Site visits
+41
+Booked in Zoho
+Offers
+13
+Made on a listing
+32% of previous
+Deals won
+6
+61 still open
+46% of previous
+
+Source
+Zoho CRM · Enquiries, Site Visits, Offers and Deals modules
+
+Enquiries in, calls out
+
+230 enquiries in 30 days (+25 vs the 30 before) · point at a week
+
+This week
+53 enquiries
+259 calls
+
+22 Sept
+6 Oct
+20 Oct
+3 Nov
+17 Nov
+1 Dec
+
+Source
+Zoho CRM · Enquiries (created time) and Calls (call start time)
+
+Deals by stage
+
+92 deals in Zoho · 5 due to close in the next 30 days · 8 past the closing date
+
+IN SHORT
+25 deals lost; the top reason is budget (9).
+
+Open 61
+Qualification
++10
+Site visit
++6
+Negotiation
++2
+Booking
+Won 6
+Closed won
+Lost 25
+Closed lost
++13
+
+Open value ₹31.20 Cr · won ₹4.22 Cr
+
+Why deals were lost
+Budget
+9
+Location
+7
+Bought elsewhere
+5
+No response
+4
+
+Source
+Zoho CRM · Deals: Stage, Amount, Closing Date and Reason for Loss
+
+How warm the leads are
+
+40 of 1,874 enquiries are warm or hot
+
+IN SHORT
+Most enquiries come from Meta Ads (820), then NoBroker (310).
+
+Cold 66%
+Warm 21%
+Cold
+99
+· 66%
+Warm
+31
+· 21%
+Hot
+9
+· 6%
+Not interested
+7
+· 5%
+Unknown
+4
+· 3%
+Where they come from
+Meta Ads
+820
+NoBroker
+310
+99acres
+290
+MagicBricks
+160
+Website
+120
+Walk-in
+80
+Agents and brokers
+94
+Ad platform
+Facebook
+520
+Instagram
+300
+NoBroker
+310
+99acres
+290
+Housing.com
+110
+
+Source
+Zoho CRM · Enquiries: Client Status, Lead Source and ad platform fields
+
+Team activity
+
+Logged in Zoho · team totals, not per person
+
+890
+Calls, 30 days
+940 the 30 before
+3.4 min
+Average call
+6,420 calls in all
+2,210
+Follow-ups logged
+All time
+6
+Meetings, next 7 days
+34 in the last 30
+664
+Enquiries with no status
+Need a first call
+12
+Tasks overdue
+48 open
+Calls, by result
+Connected
+520
+Not reachable
+240
+Busy
+130
+
+Source
+Zoho CRM · Calls, Meetings, Tasks and Follow-Up Logs

@@ -197,5 +197,5 @@ export function liveFinanceTeam(base: Team, d: BizOk): Team {
 }
 
 export function liveBizAlerts(d: BizOk): Alert[] {
-  return d.alerts.map((a) => ({ id: `biz-${a.id}`, team: a.team, level: a.level, text: a.text, ago: ago(a.since) }))
+  return d.alerts.map((a) => ({ id: `biz-${a.id}`, team: a.team, level: a.level, text: a.text, ago: ago(a.since), source: 'Team sheets', since: a.since }))
 }

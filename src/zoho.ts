@@ -250,6 +250,8 @@ export function liveZohoAlerts(d: ZohoOk): Alert[] {
     level: a.level,
     text: a.text,
     ago: ago(d.checkedAt),
+    source: "Zoho CRM",
+    since: d.checkedAt,
   }));
 }
 

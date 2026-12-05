@@ -24,13 +24,13 @@ export const SCRAPE = {
   rentRows: 1_345,
 }
 
-// colours: the validated categorical palette; "Not mentioned" is the neutral grey
+// colours come from src/palette.ts, so a portal looks the same on every chart; "Not mentioned" is hatched
 export const PORTALS = [
-  { label: 'NoBroker', count: 44_504, color: '#257de0' },
-  { label: 'MagicBricks', count: 18_818, color: '#f47230' },
-  { label: 'SquareYards', count: 6_225, color: '#00b894' },
-  { label: '99acres', count: 4_149, color: '#1b64be' },
-  { label: 'Not mentioned', count: 19_923, color: '#d6d1c7' },
+  { label: 'NoBroker', count: 44_504 },
+  { label: 'MagicBricks', count: 18_818 },
+  { label: 'SquareYards', count: 6_225 },
+  { label: '99acres', count: 4_149 },
+  { label: 'Not mentioned', count: 19_923 },
 ]
 
 export const BHK = [
@@ -41,9 +41,9 @@ export const BHK = [
 ]
 
 export const STATUS = [
-  { label: 'Ready to move', count: 63_135, color: '#1d7f52' },
-  { label: 'Under construction', count: 14_524, color: '#d9a441' },
-  { label: 'New launch', count: 11_722, color: '#257de0' },
+  { label: 'Ready to move', count: 63_135, color: 'var(--cat-3)' },
+  { label: 'Under construction', count: 14_524, color: 'var(--cat-6)' },
+  { label: 'New launch', count: 11_722, color: 'var(--cat-2)' },
 ]
 
 export const FURNISHING = [
