@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { watchBalance } from './balance'
 import { Briefcase, Database, FolderOpen, House, LogOut, MapPin, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
@@ -361,6 +362,8 @@ export default function App() {
   // picking an area on the map is not a new page, so it keeps its scroll
   const key = route.page === 'team' ? `team-${route.id}` : route.page
   useScrollRestore(key)
+  // two cards side by side stack when one has become much shorter (src/balance.ts)
+  useEffect(() => watchBalance(), [])
 
   // Esc on any inner page goes to Today
   useEffect(() => {

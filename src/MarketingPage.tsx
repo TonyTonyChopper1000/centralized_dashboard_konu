@@ -355,7 +355,7 @@ export default function MarketingPage() {
             </aside>
           </div>
 
-          <div className="mk-grid two">
+          <div className="mk-grid two" data-balance>
             <section className="panel" aria-labelledby="cpl-h">
               <h2 id="cpl-h" className="panel-title">
                 Cost per lead, week by week

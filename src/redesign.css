@@ -5310,3 +5310,65 @@ body:has(.theme-data) .subnav-note {
     transition: none;
   }
 }
+
+/* ---------- figure rows never leave a hole ----------
+   Filters change how many figures a page shows. On the 3-across grid a short last row is filled: two cards share
+   it, one card runs the full width, and four cards sit two and two. */
+@media (min-width: 961px) {
+  .kgrid:not(.is-strip) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .kgrid:not(.is-strip) > * {
+    grid-column: span 2;
+  }
+  .kgrid:not(.is-strip) > :nth-last-child(2):nth-child(3n + 1),
+  .kgrid:not(.is-strip) > :last-child:nth-child(3n + 2),
+  .kgrid:not(.is-strip):has(> :last-child:nth-child(4)) > * {
+    grid-column: span 3;
+  }
+  .kgrid:not(.is-strip) > :last-child:nth-child(3n + 1):not(:nth-child(4)) {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 960px) {
+  /* two across (or one): an odd last card takes the whole row */
+  .kgrid:not(.is-strip) > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* project cards wrap as a row of equal cards; a short last row grows to the full width instead of leaving holes */
+.proj-cards {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.proj-cards > li {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+/* src/balance.ts: a card measured at its own height, and a row whose cards differ too much, stacked */
+.mk-grid[data-measuring] {
+  align-items: start !important;
+}
+
+.mk-grid[data-measuring] > .stack > .panel,
+.mk-grid[data-measuring] > .stack > aside.panel {
+  flex: none !important;
+}
+
+.mk-grid.is-stacked {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* the title and subtitle stay together; the spare height is shared out above each block under them */
+@media (min-width: 1101px) {
+  .panel.is-filled > :not(:first-child):not(.panel-sub):not(.chart-src) {
+    margin-top: auto;
+  }
+  .mk-grid .panel.is-filled > .chart-src {
+    margin-top: 0;
+  }
+}
