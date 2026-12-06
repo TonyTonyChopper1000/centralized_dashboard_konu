@@ -1296,8 +1296,8 @@ button,
   margin-top: 8px;
 }
 
-/* between phone cards and desktop width a wide table scrolls inside its card, never the page */
-@media (min-width: 641px) and (max-width: 1100px) {
+/* above phone cards, a table wider than its card scrolls inside the card, never out of it */
+@media (min-width: 641px) {
   .table-wrap {
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -1917,22 +1917,197 @@ body:has(.theme-data) .subnav-note {
   box-sizing: border-box;
 }
 
-.hub-orbit {
+.hub-stage {
   grid-area: orbit;
   align-self: center;
+  min-width: 0;
+}
+
+.hub-orbit {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
   margin: 0 auto;
 }
 
-/* a faint warm light behind the core */
+/* a faint sky light behind the core */
 .hub-orbit::before {
   content: '';
   position: absolute;
   inset: 12%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(224 21 79 / 0.07), rgb(224 21 79 / 0) 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 9%, transparent), transparent 70%);
+}
+
+/* what the moving dots mean, in one line under the ring */
+.hub-legend {
+  max-width: 34rem;
+  margin: 8px auto 0;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.hub-legend-dot {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  margin-right: 8px;
+  vertical-align: 0.2em;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--brand));
+}
+
+/* ---------- Today ring: data coming in ----------
+   Constant motion, so linear. A dot runs down each spoke into Konu: every 2.4s from the live
+   Business sources, every 6s from the snapshots. Konu answers with a slow ripple and the inner ring
+   turns once every two minutes. Only opacity, transform and the spokes' dash offset move; it all
+   stops while the ring is off screen, and reduced motion keeps the ring still. */
+.hub-packet line {
+  fill: none;
+  stroke: var(--t);
+  stroke-linecap: round;
+  stroke-dasharray: 7 200;
+  stroke-dashoffset: 7;
+  opacity: 0;
+  animation: hub-packet var(--hub-beat, 2.4s) linear infinite;
+  animation-delay: calc(var(--i) * -0.8s);
+}
+.hub-packet.is-snap {
+  --hub-beat: 6s;
+}
+.hub-packet.is-snap line {
+  stroke-dasharray: 5 200;
+}
+.hub-packet-glow {
+  stroke-width: 2.6;
+  stroke-opacity: 0.2;
+}
+.hub-packet-dot {
+  stroke-width: 1;
+}
+.hub-packet.is-snap .hub-packet-dot {
+  stroke-opacity: 0.75;
+}
+/* the part you point at runs brighter */
+.hub-packet.is-on .hub-packet-glow {
+  stroke-opacity: 0.32;
+}
+.hub-packet.is-on .hub-packet-dot {
+  stroke-width: 1.3;
+}
+
+@keyframes hub-packet {
+  0% {
+    stroke-dashoffset: 7;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
+/* Konu answers: two soft rings leave the core in turn and fade at the dashed ring */
+.hub-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34%;
+  aspect-ratio: 1;
+  border: 1px solid var(--brand);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: hub-wave 4.8s var(--ease-out) infinite;
+}
+.hub-wave + .hub-wave {
+  animation-delay: -2.4s;
+}
+@keyframes hub-wave {
+  0% {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.42);
+  }
+}
+
+.hub-turn {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: hub-turn 120s linear infinite;
+}
+@keyframes hub-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* first visit: Konu, then the parts one after another, then their spokes draw in */
+.hub-orbit.is-entering .hub-core {
+  animation: hub-pop 420ms var(--ease-out) both;
+}
+.hub-orbit.is-entering .hub-node {
+  animation: hub-pop 420ms var(--ease-out) both;
+  animation-delay: calc(120ms + var(--i) * 50ms);
+}
+.hub-orbit.is-entering .hub-spoke {
+  stroke-dasharray: 100;
+  animation: hub-draw 500ms var(--ease-out) both;
+  animation-delay: calc(300ms + var(--i) * 50ms);
+}
+@keyframes hub-pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes hub-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+.hub-orbit.is-paused .hub-packet line,
+.hub-orbit.is-paused .hub-wave,
+.hub-orbit.is-paused .hub-turn {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-packet,
+  .hub-wave {
+    display: none;
+  }
+  .hub-turn {
+    animation: none;
+  }
+  .hub-orbit.is-entering .hub-core,
+  .hub-orbit.is-entering .hub-node {
+    animation-name: hub-fade;
+  }
+  .hub-orbit.is-entering .hub-spoke {
+    animation: none;
+  }
+  .hub-legend {
+    display: none;
+  }
+}
+@keyframes hub-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .hub-lines {
@@ -1991,15 +2166,7 @@ body:has(.theme-data) .subnav-note {
 /* teams that need acting on send a slow signal in to the core */
 .hub-spoke.is-bad {
   stroke: var(--critical);
-  stroke-dasharray: 0.9 1.6;
-  stroke-opacity: 0.6;
-  animation: hub-flow 1.6s linear infinite;
-}
-
-@keyframes hub-flow {
-  to {
-    stroke-dashoffset: -2.5;
-  }
+  stroke-opacity: 0.45;
 }
 
 .hub-core {
@@ -2414,6 +2581,7 @@ body:has(.theme-data) .subnav-note {
     display: flex;
     flex-direction: column;
   }
+  .hub-stage,
   .hub-orbit,
   .hub-side {
     display: none;
