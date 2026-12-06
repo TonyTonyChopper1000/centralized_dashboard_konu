@@ -424,6 +424,8 @@ export type ZohoSummary =
           prev7: number;
           last: string | null; // newest entry
           reasonField: string | null; // the CRM field the reasons come from
+          reasonFromNotes?: boolean; // no reason field, so the Follow-Up Notes text was read for reasons
+          unclearNotes?: number;
           reasons: ZCount[];
         } | null;
       };
@@ -829,7 +831,8 @@ async function readFollowUps(api: string, token: string, now: number) {
   const meta = await zget<{ fields?: FieldInfo[] }>(api, token, "/settings/fields?module=Follow_Up_Entries");
   const fields = meta.fields ?? [];
   if (!fields.length) return null;
-  const rank = [/reason/i, /purpose/i, /outcome|result|disposition/i, /follow.?up.?type|type|mode|status/i];
+  // only a field that records why; the follow-up type (Call, Email) or status is how, not why
+  const rank = [/reason/i, /purpose/i, /outcome|result|disposition/i];
   const usable = fields.filter((f) => /picklist|multiselectpicklist|text/i.test(f.data_type) && !/name|owner|email|phone|mobile|description|remark|note|comment/i.test(`${f.api_name} ${f.field_label ?? ""}`));
   let reason: FieldInfo | undefined;
   for (const re of rank) {
@@ -865,6 +868,8 @@ async function readFollowUps(api: string, token: string, now: number) {
     last: last === null ? null : new Date(last).toISOString(),
     reasonField: reason ? (reason.field_label ?? reason.api_name) : null,
     reasons: reason ? tally(values, [], "Not mentioned", 8) : [],
+    reasonFromNotes: false,
+    unclearNotes: 0,
   };
 }
 
@@ -1309,6 +1314,16 @@ export async function zohoSummary(
       say(who, c.Description, t, "Call notes");
     }
     for (const l of leads) for (const f of roundFields) say(personOfLead.get(String(l.id))!, l[f.api_name], dated(f.field_label ?? f.api_name), "Calling-round remarks");
+
+    // the follow-up log has no reason field: read its notes for reasons instead
+    const logSaid = said.filter((x) => x.source === "Follow-up log");
+    if (followUps && !followUps.reasonField && logSaid.length) {
+      const th = logSaid.map((x) => themesOf(x.text));
+      followUps.reasonField = "Follow-Up Notes";
+      followUps.reasonFromNotes = true;
+      followUps.unclearNotes = th.filter((t) => !t.length).length;
+      followUps.reasons = tally(th.flat(), [], "Not mentioned", 10);
+    }
 
     let notesRead: Extract<ZohoSummary, { ok: true }>["notesRead"] = null;
     type Person = { themes: Set<string>; recent: Set<string>; latest: { t: number; themes: string[] } | null; channels: Set<string>; first: number | null };

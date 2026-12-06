@@ -55,7 +55,11 @@ function FollowUpDays({ d }: { d: ZohoData }) {
           {f.reasonField && f.reasons.length > 0 ? (
             <>
               <RankBars items={f.reasons} />
-              <p className="zhint">From the “{f.reasonField}” field, all entries.</p>
+              <p className="zhint">
+                {f.reasonFromNotes
+                  ? `Read from the “Follow-Up Notes” text of every entry, since the log has no reason field; one note can give more than one reason.${f.unclearNotes ? ` ${f.unclearNotes} notes said nothing the reader could use.` : ""}`
+                  : `From the “${f.reasonField}” field, all entries.`}
+              </p>
             </>
           ) : (
             <p className="zhint">
