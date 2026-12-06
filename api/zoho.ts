@@ -1,5 +1,6 @@
 // Zoho CRM, read-only. GET /api/zoho returns sales totals for the dashboard; ?check=1 returns the
-// CRM's structure (modules, fields, picklists, counts). Neither sends names, phone numbers or e-mails.
+// CRM's structure (every module, field, dropdown option and count); ?check=1&module=Leads shows how
+// each of that module's columns is filled. Neither sends names, phone numbers or e-mails.
 //
 // Env: ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN,
 //      ZOHO_ACCOUNTS_URL (default https://accounts.zoho.in), ZOHO_API_DOMAIN (default https://www.zohoapis.in)
@@ -30,8 +31,22 @@ export type ZohoField = {
   api: string;
   label: string;
   type: string;
+  custom?: boolean;
   options?: string[];
+  lookup?: string;
 };
+// how one column is actually used: how many records fill it, and for dropdowns how often each option is picked
+export type ZohoFieldUse = {
+  api: string;
+  label: string;
+  type: string;
+  filled: number;
+  values?: { label: string; count: number }[];
+  unused?: string[];
+};
+export type ZohoProfile =
+  | { ok: true; checkedAt: string; module: string; total: number | null; read: number; fields: ZohoFieldUse[] }
+  | { ok: false; error: string; step?: string; missing?: string[] };
 export type ZohoModuleInfo = {
   module: string;
   count: number | null;
@@ -127,10 +142,6 @@ async function zget<T>(api: string, token: string, path: string): Promise<T> {
   return body;
 }
 
-// Fields worth knowing for the dashboard; picklist values are shown only for these.
-const KEY_PICKLISTS =
-  /^(lead_status|lead_source|stage|industry|rating|type|loss_reason|lost_reason|reason_for_loss|service_line|service_interest|micro_market|project)/i;
-
 async function moduleInfo(
   api: string,
   token: string,
@@ -143,7 +154,9 @@ async function moduleInfo(
           api_name: string;
           field_label: string;
           data_type: string;
+          custom_field?: boolean;
           pick_list_values?: { display_value: string }[];
+          lookup?: { module?: { api_name?: string } };
         }[];
       }>(api, token, `/settings/fields?module=${module}`),
       zget<{ count?: number }>(api, token, `/${module}/actions/count`).catch(
@@ -158,9 +171,11 @@ async function moduleInfo(
         api: f.api_name,
         label: f.field_label,
         type: f.data_type,
-        ...(f.data_type === "picklist" && KEY_PICKLISTS.test(f.api_name)
+        ...(f.custom_field ? { custom: true } : {}),
+        ...(/picklist/.test(f.data_type)
           ? { options: (f.pick_list_values ?? []).map((p) => p.display_value) }
           : {}),
+        ...(f.lookup?.module?.api_name ? { lookup: f.lookup.module.api_name } : {}),
       })),
     };
   } catch (e) {
@@ -219,18 +234,14 @@ export async function checkZoho(env: Env): Promise<ZohoCheck> {
       tok.token,
       "/users?type=ActiveUsers&per_page=200",
     ).catch(() => null);
-    const want = [
-      "Leads",
-      "Deals",
-      "Contacts",
-      "Accounts",
-      "Tasks",
-      "Calls",
-      "Events",
-    ].filter((m) => modules.some((x) => x.api === m));
-    const detail = await Promise.all(
-      want.map((m) => moduleInfo(api, tok.token, m)),
-    );
+    // every module the API can read, five at a time to stay inside Zoho's rate limit
+    const detail: ZohoModuleInfo[] = [];
+    for (let i = 0; i < modules.length; i += 5)
+      detail.push(
+        ...(await Promise.all(
+          modules.slice(i, i + 5).map((m) => moduleInfo(api, tok.token, m.api)),
+        )),
+      );
     return {
       ok: true,
       checkedAt: new Date().toISOString(),
@@ -535,6 +546,69 @@ async function readFollowUps(api: string, token: string, now: number) {
     reasonField: reason ? (reason.field_label ?? reason.api_name) : null,
     reasons: reason ? tally(values, [], "Not mentioned", 8) : [],
   };
+}
+
+
+// How one module's columns are really used, from its newest records (up to 2,000). Only counts leave the
+// server: how many records fill each column and, for dropdowns, how often each option is chosen.
+// Free text, names, phones and e-mails are counted, never returned.
+export async function profileZoho(env: Env, module: string): Promise<ZohoProfile> {
+  const missing = REQUIRED.filter((k) => !env[k]?.trim());
+  if (missing.length) return { ok: false, step: "settings", error: "Zoho details are not set", missing };
+  if (!/^[A-Za-z0-9_]{1,60}$/.test(module)) return { ok: false, step: "settings", error: "Module name is not valid" };
+  let api: string;
+  let tok: Awaited<ReturnType<typeof zohoToken>>;
+  try {
+    api = origin(env.ZOHO_API_DOMAIN, "https://www.zohoapis.in", APIS, "ZOHO_API_DOMAIN");
+    tok = await zohoToken(env);
+  } catch (e) {
+    return { ok: false, step: "sign-in", error: (e as Error).message };
+  }
+  try {
+    const info = await moduleInfo(api, tok.token, module);
+    if (info.error) return { ok: false, step: "read", error: info.error };
+    // Zoho returns at most 50 columns a request, so read the columns in groups and join by record id
+    const readable = info.fields.filter((f) => !/^(subform|formula_ai|profileimage|imageupload|fileupload|textarea_rich)$/i.test(f.type));
+    const groups: ZohoField[][] = [];
+    for (let i = 0; i < readable.length; i += 49) groups.push(readable.slice(i, i + 49));
+    const rows = new Map<string, Row>();
+    // column groups are read side by side; each group pages through the same newest records
+    await Promise.all(groups.map(async (g) => {
+      let pageToken: string | undefined;
+      for (let page = 1; page <= 10; page++) {
+        const q = new URLSearchParams({
+          fields: ["id", ...g.map((f) => f.api)].join(","),
+          per_page: "200",
+          sort_by: "Created_Time",
+          sort_order: "desc",
+          ...(pageToken ? { page_token: pageToken } : { page: String(page) }),
+        });
+        const body = await zget<{ data?: Row[]; info?: { more_records?: boolean; next_page_token?: string } }>(api, tok.token, `/${module}?${q}`);
+        for (const r of body.data ?? []) rows.set(String(r.id), { ...(rows.get(String(r.id)) ?? {}), ...r });
+        if (!body.info?.more_records) break;
+        pageToken = body.info.next_page_token ?? undefined;
+      }
+    }));
+    const list = [...rows.values()];
+    const isFilled = (v: unknown) =>
+      v !== null && v !== undefined && v !== false && !(typeof v === "string" && isNone(v.trim())) && !(Array.isArray(v) && v.length === 0);
+    const fields: ZohoFieldUse[] = readable.map((f) => {
+      const vals = list.map((r) => r[f.api]).filter(isFilled);
+      const use: ZohoFieldUse = { api: f.api, label: f.label, type: f.type, filled: vals.length };
+      if (f.options) {
+        const picked = vals.flatMap((v) => (Array.isArray(v) ? v.map(text) : [text(v)]));
+        use.values = tally(picked);
+        const seen = new Set(picked);
+        use.unused = f.options.filter((o) => !isNone(o) && !seen.has(o));
+      } else if (f.type === "boolean") {
+        use.values = tally(list.map((r) => (r[f.api] === true ? "Yes" : "No")));
+      }
+      return use;
+    });
+    return { ok: true, checkedAt: new Date().toISOString(), module, total: info.count, read: list.length, fields };
+  } catch (e) {
+    return { ok: false, step: "read", error: `Signed in, but reading ${module} failed: ${(e as Error).message}` };
+  }
 }
 
 let summaryCache: { at: number; data: ZohoSummary } | null = null;
@@ -915,7 +989,9 @@ export default async function handler(req: Req, res: Res) {
   const q = (k: string) => [req.query?.[k]].flat()[0];
   const data =
     q("check") === "1"
-      ? await checkZoho(env)
+      ? q("module")
+        ? await profileZoho(env, q("module")!)
+        : await checkZoho(env)
       : await zohoSummary(env, q("fresh") === "1");
   res.setHeader("Cache-Control", "no-store");
   res.status(data.ok ? 200 : 502).json(data);
