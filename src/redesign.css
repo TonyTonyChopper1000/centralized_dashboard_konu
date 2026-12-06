@@ -962,6 +962,18 @@ button,
   .zstep-l {
     min-height: 0;
   }
+  /* one column: every step sits flush left with its rate shown; the old two- and three-across offsets no longer apply */
+  .zpipe > .zstep {
+    padding: 12px 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+  .zpipe > .zstep:not(:first-child) .zstep-rate {
+    display: block;
+  }
+  .zpipe > .zstep .zstep-l {
+    padding-left: 0;
+  }
 }
 
 /* ---------- breakdown bar + tight legend ---------- */
@@ -3920,8 +3932,34 @@ body:has(.theme-data) .subnav-note {
 .qgroup > .panel + .panel,
 .qgroup > .panel + .mk-grid,
 .qgroup > .mk-grid + .panel,
-.qgroup > .mk-grid + .mk-grid {
+.qgroup > .mk-grid + .mk-grid,
+.qgroup-body > .panel + .panel,
+.qgroup-body > .panel + .mk-grid,
+.qgroup-body > .mk-grid + .panel,
+.qgroup-body > .mk-grid + .mk-grid {
   margin-top: 16px;
+}
+
+/* the fold button only exists on phones; wider screens always show the whole section */
+.qgroup-fold {
+  min-height: 44px;
+  margin-top: 12px;
+}
+.qgroup-fold.is-open .details-chev {
+  transform: rotate(180deg);
+}
+@media (min-width: 641px) {
+  .qgroup-fold {
+    display: none;
+  }
+  .qgroup-body[hidden] {
+    display: block;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .qgroup-body:not([hidden]) {
+    animation: details-in 220ms var(--ease-out);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5104,6 +5142,10 @@ body:has(.theme-data) .subnav-note {
   .hub-side,
   .hub-alerts {
     position: relative;
+  }
+  /* Needs attention sits right beside it with the same alerts, so the card skips its copy and fits without scrolling */
+  .hub-side .hub-top {
+    display: none;
   }
   .hub-side > .hub-peek {
     position: absolute;

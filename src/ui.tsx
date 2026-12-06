@@ -365,7 +365,11 @@ export function Details({ label = 'Show details', openLabel = 'Hide details', ch
 }
 
 // a page part that answers one founder question: a heading, its plain answer, then the cards
-export function Group({ id, n, title, summary, children }: { id: string; n: number; title: string; summary: ReactNode; children: ReactNode }) {
+// with `fold`, a phone shows only the heading and its answer until asked: a long page becomes a short list of answers
+const onPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
+export function Group({ id, n, title, summary, fold, children }: { id: string; n: number; title: string; summary: ReactNode; fold?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(() => !fold || !onPhone())
+  const bodyId = `${id}-body`
   return (
     <section className="qgroup" aria-labelledby={id}>
       <header className="qgroup-head">
@@ -377,9 +381,17 @@ export function Group({ id, n, title, summary, children }: { id: string; n: numb
             {title}
           </h2>
           <p className="qgroup-sum">{summary}</p>
+          {fold && (
+            <button type="button" className={`details-btn qgroup-fold ${open ? 'is-open' : ''}`} aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((v) => !v)}>
+              {open ? 'Hide the detail' : fold}
+              <ChevronDown size={16} className="details-chev" aria-hidden />
+            </button>
+          )}
         </div>
       </header>
-      {children}
+      <div id={bodyId} className="qgroup-body" hidden={!open}>
+        {children}
+      </div>
     </section>
   )
 }
