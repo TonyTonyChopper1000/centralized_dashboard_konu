@@ -221,6 +221,7 @@ export const zoho = {
     byLocation: zc([['Kokapet', 70], ['Tellapur', 52], ['Gachibowli', 31]]),
     byList: zc([['Nov list', 40]]), byClientType: zc([['Buyer', 190], ['Tenant', 30]]), byCampaign: [],
     followUpOpen: 88, followUpDone: 140, lastFollowUp: iso(600), nextDue: 34, nextOverdue: 19, siteVisitDone: 61, withEnquiry: 200,
+    journey: zc([['Start', 261], ['In Progress', 0], ['Completed', 0], ['Not set', 17]]), autoFollowUp: 278, enquiries: zc([['1 enquiry', 120], ['2 enquiries', 22], ['3 or more', 6], ['No enquiry', 130]]), enquiredAgain30: 41,
   },
   asks: {
     clients: 278, clear: 236,
@@ -283,7 +284,7 @@ export const zoho = {
     money: { agreedWon: 41500000, agreedCount: 6, booking: 3200000, bookingCount: 9, commissionWon: 830000, commissionAll: 2100000 },
   },
   activity: {
-    calls: { total: 6420, last30: 890, prev30: 940, avgMinutes: 3.4, byResult: zc([['Connected', 520], ['Not reachable', 240], ['Busy', 130]]), byType: zc([['Outbound', 800], ['Inbound', 90]]), byStatus: zc([['Completed', 610], ['Scheduled', 40], ['Overdue', 9]]), byPurpose: zc([['Follow-up', 400], ['Prospecting', 120], ['Negotiation', 40]]), overdue: 9, weekly: Array.from({ length: 12 }, (_, i) => ({ week: day(7 * (11 - i) + 4), count: 180 + ((i * 29) % 80) })) },
+    calls: { total: 6420, last30: 890, prev30: 940, avgMinutes: 3.4, byResult: zc([['Connected', 520], ['Not reachable', 240], ['Busy', 130]]), byType: zc([['Outbound', 800], ['Inbound', 90]]), byStatus: zc([['Completed', 610], ['Scheduled', 40], ['Overdue', 9]]), byPurpose: zc([['Follow-up', 400], ['Prospecting', 120], ['Negotiation', 40]]), overdue: 9, scheduledInCrm: 96, withAgenda: 14, weekly: Array.from({ length: 12 }, (_, i) => ({ week: day(7 * (11 - i) + 4), count: 180 + ((i * 29) % 80) })) },
     meetings: { last30: 34, next7: 6, byVenue: zc([['Client location', 20], ['Office', 12], ['Online', 2]]) },
     visits: { byStatus: zc([['Completed', 30], ['Scheduled', 9], ['Cancelled', 2]]), upcoming: 5, notUpdated: 4 },
     offerStatus: zc([['Accepted', 6], ['Negotiation', 5], ['Rejected', 2]]), offerValue: 39000000, notes: 1420,
@@ -295,6 +296,7 @@ export const zoho = {
       daily: Array.from({ length: 30 }, (_, i) => ({ date: day(29 - i), count: [12, 18, 9, 0, 22, 25, 17][i % 7] + (i % 5) })),
       last7: 118, prev7: 104, last: iso(180), reasonField: 'Follow-up reason',
       reasons: zc([['Site visit reminder', 410], ['Price discussion', 320], ['Documents pending', 190], ['Not reachable, call back', 170], ['Requirement change', 90], ['Not mentioned', 260]]),
+      byType: zc([['Call', 90], ['Email', 1], ['Meeting', 1], ['Not given', 138]]),
     },
   },
   alerts: [

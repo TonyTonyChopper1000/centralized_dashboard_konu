@@ -68,7 +68,7 @@ function FollowUpDays({ d }: { d: ZohoData }) {
           )}
         </>
       )}
-      <ChartSource from="Zoho CRM" detail="Follow-Up module: created time and reason" />
+      <ChartSource from="Zoho CRM" detail="Follow-Up module: created time and notes" />
     </section>
   );
 }
