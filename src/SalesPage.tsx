@@ -204,7 +204,7 @@ function ZohoSection() {
                 <p className="muted panel-sub">
                   {count(d.enquiries.new30)} enquiries in {D} days (
                   {d.enquiries.new30 >= d.enquiries.prev30 ? "+" : "−"}
-                  {count(Math.abs(d.enquiries.new30 - d.enquiries.prev30))} vs the
+                  {count(Math.abs(d.enquiries.new30 - d.enquiries.prev30))} vs the{" "}
                   {D} before) · point at a week
                 </p>
                 <ZWeeks
@@ -372,7 +372,7 @@ function ZohoSection() {
 
           </Group>
 
-          <Group id="zg2" n={2} title="What clients are asking for" summary="Read from the enquiry forms and from the notes the team writes after each call.">
+          <Group id="zg2" n={2} fold="Show what they ask for" title="What clients are asking for" summary="Read from the enquiry forms and from the notes the team writes after each call.">
             <div className="mk-grid two">
               <ZAsks d={d} />
               <ZNotes d={d} />
@@ -382,6 +382,7 @@ function ZohoSection() {
           <Group
             id="zg3"
             n={3}
+            fold="Show the follow-up detail"
             title="Are leads being followed up?"
             summary={
               <>
@@ -423,6 +424,7 @@ function ZohoSection() {
           <Group
             id="zg4"
             n={4}
+            fold="Show the record checks"
             title="Is Zoho kept up to date?"
             summary={
               <>
