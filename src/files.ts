@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { TeamFiles } from '../api/excel'
+import { apiFetch } from './session'
 
 type FilesOk = Extract<TeamFiles, { ok: true }>
 export type FileMark = 'new' | 'updated'
@@ -60,7 +61,7 @@ let baseline: Record<string, string> | null | undefined // what was seen before 
 export function refreshFiles(force = false) {
   if (inflight) return inflight
   emit({ loading: true })
-  inflight = fetch(`/api/excel?files=1${force ? '&fresh=1' : ''}`)
+  inflight = apiFetch(`/api/excel?files=1${force ? '&fresh=1' : ''}`)
     .then(async (r) => {
       const body = (await r.json().catch(() => null)) as TeamFiles | null
       if (!body) throw new Error(`Server returned ${r.status}`)
