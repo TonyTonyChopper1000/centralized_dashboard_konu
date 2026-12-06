@@ -125,11 +125,29 @@ export async function zohoToken(env: Env) {
   return tokenCache;
 }
 
+// At most eight Zoho requests in flight at once (Zoho limits concurrent calls per org); the rest wait their turn,
+// so the summary can ask for everything in one round instead of waiting for one batch before the next.
+const MAX_AT_ONCE = 8;
+let inFlight = 0;
+const queue: (() => void)[] = [];
+async function gate<T>(work: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_AT_ONCE) await new Promise<void>((go) => queue.push(go));
+  inFlight++;
+  try {
+    return await work();
+  } finally {
+    inFlight--;
+    queue.shift()?.();
+  }
+}
+
 async function zget<T>(api: string, token: string, path: string): Promise<T> {
-  const res = await fetch(`${api}/crm/v8${path}`, {
-    headers: { Authorization: `Zoho-oauthtoken ${token}` },
-    signal: AbortSignal.timeout(15_000),
-  });
+  const res = await gate(() =>
+    fetch(`${api}/crm/v8${path}`, {
+      headers: { Authorization: `Zoho-oauthtoken ${token}` },
+      signal: AbortSignal.timeout(15_000),
+    }),
+  );
   if (res.status === 204) return {} as T; // Zoho answers 204 when a list is empty
   const body = (await res.json().catch(() => ({}))) as T & {
     code?: string;
@@ -827,10 +845,7 @@ function stageKind(name: string, forecast?: string): ZStage["kind"] {
 type FieldInfo = { api_name: string; field_label?: string; data_type: string };
 
 // The follow-up module's own fields decide where the reason lives; nothing is assumed about its name.
-async function readFollowUps(api: string, token: string, now: number) {
-  const meta = await zget<{ fields?: FieldInfo[] }>(api, token, "/settings/fields?module=Follow_Up_Entries");
-  const fields = meta.fields ?? [];
-  if (!fields.length) return null;
+function followUpReason(fields: FieldInfo[]) {
   // only a field that records why; the follow-up type (Call, Email) or status is how, not why
   const rank = [/reason/i, /purpose/i, /outcome|result|disposition/i];
   const usable = fields.filter((f) => /picklist|multiselectpicklist|text/i.test(f.data_type) && !/name|owner|email|phone|mobile|description|remark|note|comment/i.test(`${f.api_name} ${f.field_label ?? ""}`));
@@ -839,7 +854,11 @@ async function readFollowUps(api: string, token: string, now: number) {
     reason = usable.find((f) => re.test(f.api_name) || re.test(f.field_label ?? ""));
     if (reason) break;
   }
-  const rows = await allRows(api, token, "Follow_Up_Entries", ["Created_Time", ...(reason ? [reason.api_name] : [])], new Set(fields.map((f) => f.api_name)));
+  return reason;
+}
+
+// Daily counts and reasons from the follow-up log, read once with the notes it carries.
+function readFollowUps(rows: Row[], reason: FieldInfo | undefined, now: number) {
   const ist = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10);
   const days = new Map<string, number>();
   for (let i = 29; i >= 0; i--) days.set(ist(now - i * DAY), 0);
@@ -986,10 +1005,13 @@ export async function zohoSummary(
   }
   try {
     const now = Date.now();
-    const [leadMeta, dealMeta, callMeta] = await Promise.all([
+    // round 1: every module's field list, so each read below asks only for columns that exist
+    const [leadMeta, dealMeta, callMeta, contactMeta, logMeta] = await Promise.all([
       fieldMeta(api, token, "Leads"),
       fieldMeta(api, token, "Deals"),
       fieldMeta(api, token, "Calls"),
+      fieldMeta(api, token, "Contacts"),
+      fieldMeta(api, token, "Follow_Up_Entries"),
     ]);
     const count = (m: string) =>
       zget<{ count?: number }>(api, token, `/${m}/actions/count`)
@@ -1000,42 +1022,49 @@ export async function zohoSummary(
     const roundFields = leadMeta.list
       .filter((f) => /^(text|textarea)$/i.test(f.data_type) && DATED.test(`${f.field_label ?? ""} ${f.api_name}`))
       .slice(0, 10);
+    const reason = logMeta.list.length ? followUpReason(logMeta.list) : undefined;
+    // round 2: everything else at once (zget lets eight run together). The modules with several pages go first,
+    // so their next pages are not stuck behind the one-page reads.
     const [
+      noteRows,
+      contacts,
       leads,
+      logRows,
       deals,
       calls,
       events,
       tasks,
+      showings,
+      offerRows,
       siteVisits,
       offers,
       followUpLogs,
+      notes,
     ] = await Promise.all([
+      allRows(api, token, "Notes", ["Note_Title", "Note_Content", "Parent_Id", "Created_Time"], null).catch(() => null),
+      contactMeta.names ? allRows(api, token, "Contacts", CONTACT_FIELDS, contactMeta.names).catch(() => null) : Promise.resolve(null),
       allRows(api, token, "Leads", [...LEAD_FIELDS, ...roundFields.map((f) => f.api_name)], leadMeta.names),
+      logMeta.names
+        ? allRows(
+            api,
+            token,
+            "Follow_Up_Entries",
+            ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time", ...(reason ? [reason.api_name] : [])],
+            logMeta.names,
+          ).catch(() => null)
+        : Promise.resolve(null),
       allRows(api, token, "Deals", DEAL_FIELDS, dealMeta.names),
-      allRows(api, token, "Calls", CALL_FIELDS, callMeta.names).catch(
-        () => [] as Row[],
-      ),
-      allRows(api, token, "Events", ["Start_DateTime", "Meeting_Venue__s"], null).catch(
-        () => [] as Row[],
-      ),
-      allRows(api, token, "Tasks", ["Status", "Due_Date"], null).catch(
-        () => [] as Row[],
-      ),
+      allRows(api, token, "Calls", CALL_FIELDS, callMeta.names).catch(() => [] as Row[]),
+      allRows(api, token, "Events", ["Start_DateTime", "Meeting_Venue__s"], null).catch(() => [] as Row[]),
+      allRows(api, token, "Tasks", ["Status", "Due_Date"], null).catch(() => [] as Row[]),
+      allRows(api, token, "Showings", ["Status", "Showing_DateTime"], null).catch(() => null),
+      allRows(api, token, "Offers", ["Offer_Status", "Offer_Price"], null).catch(() => [] as Row[]),
       count("Showings"),
       count("Offers"),
       count("Follow_Up_Entries"),
-    ]);
-    const followUps = await readFollowUps(api, token, now).catch(() => null);
-    // second round, so no more than eight requests run at once
-    const contactMeta = await fieldMeta(api, token, "Contacts");
-    const [contacts, showings, offerRows, notes, noteRows, logRows] = await Promise.all([
-      contactMeta.names ? allRows(api, token, "Contacts", CONTACT_FIELDS, contactMeta.names).catch(() => null) : Promise.resolve(null),
-      allRows(api, token, "Showings", ["Status", "Showing_DateTime"], null).catch(() => null),
-      allRows(api, token, "Offers", ["Offer_Status", "Offer_Price"], null).catch(() => [] as Row[]),
       count("Notes"),
-      allRows(api, token, "Notes", ["Note_Title", "Note_Content", "Parent_Id", "Created_Time"], null).catch(() => null),
-      allRows(api, token, "Follow_Up_Entries", ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time"], null).catch(() => null),
     ]);
+    const followUps = logRows ? readFollowUps(logRows, reason, now) : null;
 
     /* enquiries */
     const created = leads.map((l) => time(l.Created_Time));
@@ -1713,6 +1742,7 @@ export default async function handler(req: Req, res: Res) {
         ? await profileZoho(env, q("module")!)
         : await checkZoho(env)
       : await zohoSummary(env, q("fresh") === "1");
+  // never a shared edge copy: Vercel's edge would hand it out without the sign-in check above
   res.setHeader("Cache-Control", "no-store");
   res.status(data.ok ? 200 : 502).json(data);
 }
