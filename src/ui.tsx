@@ -1,6 +1,6 @@
 /* The shared building blocks every page uses: status pill, freshness pill, page header,
    KPI card and the alert list. Display only: they never compute a business number. */
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, CircleCheck, CircleDashed, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { Alert, Status, TeamId } from './data'
 import { ago } from './meta'
@@ -165,7 +165,6 @@ export function AlertList({
   showTeam = false,
   link = false,
   checked,
-  limit = 5,
   title = 'Needs attention',
   headingId,
 }: {
@@ -173,15 +172,12 @@ export function AlertList({
   showTeam?: boolean
   link?: boolean
   checked?: string
-  limit?: number
   title?: string
   headingId: string
 }) {
-  const [all, setAll] = useState(false)
   const sorted = [...alerts.filter((a) => a.level === 'bad'), ...alerts.filter((a) => a.level === 'warn')]
-  const shown = all ? sorted : sorted.slice(0, limit)
   const groups = (['bad', 'warn'] as const)
-    .map((lv) => ({ lv, rows: shown.filter((a) => a.level === lv), total: sorted.filter((a) => a.level === lv).length }))
+    .map((lv) => ({ lv, rows: sorted.filter((a) => a.level === lv) }))
     .filter((g) => g.rows.length)
 
   if (sorted.length === 0)
@@ -204,10 +200,11 @@ export function AlertList({
           {sorted.length}
         </span>
       </div>
-      {groups.map((g) => (
-        <div key={g.lv} className="alist-group">
+      <Scroller label={`${title}: all ${sorted.length}`} className="alist-scroll">
+        {groups.map((g) => (
+          <div key={g.lv} className="alist-group">
           <h3 className={`alist-gh is-${g.lv}`}>
-            {STATUS_WORD[g.lv]} <span className="alist-gn">{g.total}</span>
+            {STATUS_WORD[g.lv]} <span className="alist-gn">{g.rows.length}</span>
           </h3>
           <ul className="alist-rows">
             {g.rows.map((a) => {
@@ -238,13 +235,58 @@ export function AlertList({
             })}
           </ul>
         </div>
-      ))}
-      {sorted.length > limit && (
-        <button className="btn btn-quiet alist-more" onClick={() => setAll((v) => !v)} aria-expanded={all}>
-          {all ? 'Show fewer' : `Show all ${sorted.length}`}
-        </button>
-      )}
+        ))}
+      </Scroller>
     </section>
+  )
+}
+
+/* ---------- a box that scrolls inside itself, so a long list keeps its card a sensible size ----------
+   It becomes a focusable, labelled region only when its content is taller than the box (so keyboard users
+   can scroll it), and fades its bottom edge while more is below. */
+
+export function Scroller({ label, max, className = '', children }: { label: string; max?: string; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const cap = useRef(0)
+  const [st, setSt] = useState({ over: false, end: true, lift: false })
+  const read = () => {
+    const el = ref.current
+    if (!el) return
+    if (!el.style.maxHeight) {
+      const m = getComputedStyle(el).maxHeight
+      cap.current = m === 'none' ? 0 : parseFloat(m)
+    }
+    // a box that would hide only a line or two simply grows instead: scrolling for a few pixels feels broken
+    const lift = cap.current > 0 && el.scrollHeight <= cap.current + 64
+    const over = !lift && el.scrollHeight > el.clientHeight + 1
+    const end = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
+    setSt((s) => (s.over === over && s.end === end && s.lift === lift ? s : { over, end, lift }))
+  }
+  useLayoutEffect(read) // after every render: the content may have grown or shrunk
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.addEventListener('scroll', read, { passive: true })
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', read)
+      ro.disconnect()
+    }
+  }, [])
+  return (
+    <div
+      ref={ref}
+      className={`scrolly ${className}`}
+      data-over={st.over || undefined}
+      data-end={st.end || undefined}
+      tabIndex={st.over ? 0 : undefined}
+      role={st.over ? 'region' : undefined}
+      aria-label={st.over ? label : undefined}
+      style={{ ...(max ? { '--scroll-max': max } : {}), ...(st.lift ? { maxHeight: 'none' } : {}) } as CSSProperties}
+    >
+      {children}
+    </div>
   )
 }
 

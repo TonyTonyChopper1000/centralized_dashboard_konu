@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, Database, ExternalLink, Info } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
-import { AlertList, Details, Group, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, Details, Group, InShort, KpiCard, KpiGrid, PageHeader, Scroller, SnapshotPill, StatusIcon } from './ui'
 import { Nil } from './bits'
 import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
@@ -86,6 +86,7 @@ function SourceTable() {
           )
         })}
       </div>
+      <Scroller label="Every source in the brief" max="520px">
       <ul className="dsrc" aria-live="polite">
         {rows.map((r) => (
           <li key={r.name}>
@@ -102,6 +103,7 @@ function SourceTable() {
           </li>
         ))}
       </ul>
+      </Scroller>
     </>
   )
 }

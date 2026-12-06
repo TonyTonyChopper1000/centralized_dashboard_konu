@@ -1,6 +1,6 @@
 import { Code2, ExternalLink, TriangleAlert } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
-import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, Scroller, SnapshotPill, StatusIcon } from './ui'
 import { Breakdown } from './breakdown'
 import { compactRupees, count, rupees, shortDate } from './meta'
 import { MiniBars, RankBars } from './bizcharts'
@@ -376,6 +376,7 @@ export default function TechPage() {
         </InShort>
         <FixGroups />
         <Details label={`Show all ${FIXES.length} fixes`} openLabel="Hide the fixes">
+          <Scroller label="All clean-up fixes" max="480px">
           <table className="table tfix">
             <thead>
               <tr>
@@ -413,6 +414,7 @@ export default function TechPage() {
               </tbody>
             ))}
           </table>
+          </Scroller>
         </Details>
         <Src />
       </section>
