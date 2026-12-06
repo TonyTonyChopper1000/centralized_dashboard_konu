@@ -46,7 +46,7 @@ function engagementRows(d: MetaOk): Row[] {
 
 /* ---------- day by day, one campaign or all ---------- */
 
-export function CampaignDays({ d }: { d: MetaOk }) {
+export function CampaignDays({ d, period = "Last 30 days" }: { d: MetaOk; period?: string }) {
   const rows = engagementRows(d)
   const [pick, setPick] = useState('all')
   const id = useId()
@@ -64,7 +64,7 @@ export function CampaignDays({ d }: { d: MetaOk }) {
           <h2 id="ce-h" className="panel-title">
             Spend and engagement, day by day
           </h2>
-          <p className="muted panel-sub">Last 30 days · engagement is reactions, comments, shares, saves, clicks and video plays on the ads</p>
+          <p className="muted panel-sub">{period} · engagement is reactions, comments, shares, saves, clicks and video plays on the ads</p>
         </div>
         <label className="ce-pick" htmlFor={id}>
           <span className="sr-only">Campaign</span>
@@ -103,7 +103,7 @@ export function CampaignDays({ d }: { d: MetaOk }) {
 
 /* ---------- campaign comparison ---------- */
 
-export function EngagementTable({ d }: { d: MetaOk }) {
+export function EngagementTable({ d, period = "Last 30 days" }: { d: MetaOk; period?: string }) {
   const rows = engagementRows(d)
   const worst = Math.max(1, ...rows.map((r) => r.cpe ?? 0))
   const judged = rows.filter((r) => r.cpe !== null && r.spend30 >= MIN_SPEND).sort((a, b) => a.cpe! - b.cpe!)
@@ -113,7 +113,7 @@ export function EngagementTable({ d }: { d: MetaOk }) {
       <h2 id="ct-h" className="panel-title">
         Which campaigns get the most for the money
       </h2>
-      <p className="muted panel-sub">Last 30 days · a shorter bar is cheaper engagement</p>
+      <p className="muted panel-sub">{period} · a shorter bar is cheaper engagement</p>
       {(judged.length >= 2 || flagged.length > 0) && (
         <InShort>
           <strong>“{judged[0].name}”</strong> gets engagement cheapest ({each(judged[0].cpe!)} each); <strong>“{judged[judged.length - 1].name}”</strong> costs the most (

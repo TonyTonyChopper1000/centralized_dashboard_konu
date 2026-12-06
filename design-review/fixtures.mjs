@@ -47,11 +47,11 @@ export const meta = {
   totalCampaigns: 14,
   lastSpendDate: day(0),
   campaigns: [
-    { id: 'c1', name: 'Sky Villas Kokapet | Leads | Nov', project: PROJ[0], goal: 'Leads', hiring: false, running: true, dailyBudget: 1500, spend30: 41200, leads30: 102, updated: iso(600) },
-    { id: 'c2', name: 'Aurum Tellapur | Leads', project: PROJ[1], goal: 'Leads', hiring: false, running: true, dailyBudget: 1000, spend30: 26400, leads30: 61, updated: iso(3000) },
-    { id: 'c3', name: 'Konu Commercial | Awareness', project: PROJ[2], goal: 'Awareness', hiring: false, running: true, dailyBudget: 600, spend30: 14100, leads30: 18, updated: iso(9000) },
-    { id: 'c4', name: 'Hiring | Sales associates Hyderabad', project: 'Hiring', goal: 'Leads', hiring: true, running: true, dailyBudget: 400, spend30: 5200, leads30: 9, updated: iso(20000) },
-    { id: 'c5', name: 'Retargeting | All projects', project: 'Other', goal: 'Leads', hiring: false, running: true, dailyBudget: 300, spend30: 4300, leads30: 8, updated: iso(40000) },
+    { id: 'c1', name: 'Sky Villas Kokapet | Leads | Nov', project: PROJ[0], goal: 'Leads', hiring: false, running: true, dailyBudget: 1500, spend30: 41200, leads30: 102, impressions30: 2142400, clicks30: 4578, updated: iso(600) },
+    { id: 'c2', name: 'Aurum Tellapur | Leads', project: PROJ[1], goal: 'Leads', hiring: false, running: true, dailyBudget: 1000, spend30: 26400, leads30: 61, impressions30: 1372800, clicks30: 2933, updated: iso(3000) },
+    { id: 'c3', name: 'Konu Commercial | Awareness', project: PROJ[2], goal: 'Awareness', hiring: false, running: true, dailyBudget: 600, spend30: 14100, leads30: 18, impressions30: 733200, clicks30: 1567, updated: iso(9000) },
+    { id: 'c4', name: 'Hiring | Sales associates Hyderabad', project: 'Hiring', goal: 'Leads', hiring: true, running: true, dailyBudget: 400, spend30: 5200, leads30: 9, impressions30: 270400, clicks30: 578, updated: iso(20000) },
+    { id: 'c5', name: 'Retargeting | All projects', project: 'Other', goal: 'Leads', hiring: false, running: true, dailyBudget: 300, spend30: 4300, leads30: 8, impressions30: 223600, clicks30: 478, updated: iso(40000) },
   ],
   campaignDaily: {
     days: Array.from({ length: 30 }, (_, i) => day(29 - i)),
@@ -69,11 +69,11 @@ export const meta = {
     })),
   },
   projects: [
-    { name: PROJ[0], spend30: 41200, leads30: 102, running: true, hiring: false },
-    { name: PROJ[1], spend30: 26400, leads30: 61, running: true, hiring: false },
-    { name: PROJ[2], spend30: 14100, leads30: 18, running: true, hiring: false },
-    { name: 'Other', spend30: 4300, leads30: 8, running: true, hiring: false },
-    { name: 'Hiring', spend30: 5200, leads30: 9, running: true, hiring: true },
+    { name: PROJ[0], spend30: 41200, leads30: 102, impressions30: 2142400, clicks30: 4578, running: true, hiring: false },
+    { name: PROJ[1], spend30: 26400, leads30: 61, impressions30: 1372800, clicks30: 2933, running: true, hiring: false },
+    { name: PROJ[2], spend30: 14100, leads30: 18, impressions30: 733200, clicks30: 1567, running: true, hiring: false },
+    { name: 'Other', spend30: 4300, leads30: 8, impressions30: 223600, clicks30: 478, running: true, hiring: false },
+    { name: 'Hiring', spend30: 5200, leads30: 9, impressions30: 270400, clicks30: 578, running: true, hiring: true },
   ],
   recentEdits: [
     { name: 'Sky Villas Kokapet | Leads | Nov', when: iso(600) },

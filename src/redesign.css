@@ -5237,3 +5237,61 @@ body:has(.theme-data) .subnav-note {
 .scrolly.table-wrap {
   margin-top: 6px;
 }
+
+/* ---------- page filters (Marketing): range and project ---------- */
+
+.fbar {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.fbar-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fbar-chips {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fbar-chips .fchip {
+  min-height: 34px;
+}
+
+.fbar-reset {
+  margin-left: auto;
+}
+
+.fbar-note {
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.fbar-note strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .fbar-chips {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .fbar-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .fbar-chips .fchip {
+    flex: none;
+  }
+}

@@ -35,9 +35,10 @@ function niceMax(v: number) {
 type Metric = 'spend' | 'leads'
 const RANGES = [7, 30, 90] as const
 
-export function ProjectDays({ daily, projects }: { daily: DayPoint[]; projects: string[] }) {
+export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint[]; projects: string[]; range?: number }) {
   const [metric, setMetric] = useState<Metric>('spend')
-  const [range, setRange] = useState<(typeof RANGES)[number]>(30)
+  const [own, setRange] = useState<(typeof RANGES)[number]>(30)
+  const range = fixed ?? own // the page's filter sets the range when it has one
   const [hidden, setHidden] = useState<string[]>([])
 
   const series = [...projects, OTHER]
@@ -72,13 +73,13 @@ export function ProjectDays({ daily, projects }: { daily: DayPoint[]; projects: 
             </button>
           ))}
         </div>
-        <div className="seg seg-sm" role="radiogroup" aria-label="Range">
+        {fixed === undefined && <div className="seg seg-sm" role="radiogroup" aria-label="Range">
           {RANGES.map((r) => (
             <button key={r} role="radio" aria-checked={range === r} className="seg-btn" onClick={() => setRange(r)}>
               {r} days
             </button>
           ))}
-        </div>
+        </div>}
         <p className="pchart-total">
           <span className="muted">{metric === 'spend' ? 'Spent' : 'Business leads'}</span> {fmt(grand)}
         </p>
