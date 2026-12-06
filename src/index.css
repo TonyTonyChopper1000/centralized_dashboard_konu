@@ -19,19 +19,19 @@
 
 :root {
   /* Konu Pulse tokens. Every colour is defined once here so a dark theme can override this block later. */
-  --bg: #f7f5f0;
+  --bg: #f2f8fd;
   --surface: #ffffff;
-  --surface-2: #f1eee7;
-  --line: #e6e1d7;
-  --line-strong: #d0cbc0;
-  --ink: #1c1b19;
-  --ink-2: #5e5a52;
-  --ink-3: #6f6a60; /* meta text: 4.9:1 on --bg, 5.4:1 on white (the brief's #7A756B is 4.3:1 on --bg) */
-  --brand: #e0154f; /* Konu crimson: logo, current-page underline, focus ring on the primary button */
-  --action: #1c1b19;
+  --surface-2: #e9f2fb;
+  --line: #dae6f1;
+  --line-strong: #bfd0e0;
+  --ink: #0e1a27;
+  --ink-2: #475769;
+  --ink-3: #586a7e; /* meta text: 5.2:1 on --bg, 4.9:1 on --surface-2, 5.6:1 on white */
+  --brand: #0a6fbd; /* sky blue: current-page underline, links, focus rings (the logo image keeps Konu crimson) */
+  --action: #0a6fbd; /* primary buttons: white text 5.2:1 */
   --on-action: #ffffff;
   --on-ink: #ffffff; /* text on an --ink fill: tooltips, picked chips */
-  --top-glass: rgb(247 245 240 / 0.92);
+  --top-glass: rgb(242 248 253 / 0.9);
 
   /* status: only for Act now / Watch / On track, always with an icon and a word */
   --critical: #b42318;
@@ -46,14 +46,14 @@
   --live: #2e7cf6; /* the "Live" freshness dot, nothing else */
 
   /* chart categories: a project or portal keeps its slot on every chart */
-  --cat-1: #2e6fd8;
-  --cat-2: #7a5af8;
-  --cat-3: #0e9384;
-  --cat-4: #c11574;
-  --cat-5: #475467;
-  --cat-6: #8a7a2e;
-  --cat-unknown: #d0cbc0;
-  --hatch: repeating-linear-gradient(135deg, #d0cbc0 0 3px, #e6e1d7 3px 6px);
+  --cat-1: #073fe3;
+  --cat-2: #9783e7;
+  --cat-3: #1aa68f;
+  --cat-4: #c10a9b;
+  --cat-5: #4b575f;
+  --cat-6: #967a14;
+  --cat-unknown: #bfd0e0;
+  --hatch: repeating-linear-gradient(135deg, #bfd0e0 0 3px, #dae6f1 3px 6px);
 
   /* older names, kept as aliases so existing rules follow the new palette */
   --muted: var(--ink-2);
@@ -66,7 +66,7 @@
 
   --radius: 14px;
   --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(28, 27, 25, 0.04), 0 4px 16px rgba(28, 27, 25, 0.04);
+  --shadow: 0 1px 2px rgba(14, 26, 39, 0.04), 0 4px 16px rgba(14, 26, 39, 0.04);
   --header-h: 56px;
   --subnav-h: 0px;
 
@@ -75,9 +75,9 @@
   --fast: 150ms;
 
   /* section themes: each part of the company keeps one hue (light pages, dark hub) */
-  --t-today: #d0124a;
-  --t-today-dark: #ff6e93;
-  --t-today-soft: #fce4eb;
+  --t-today: #0a6fbd;
+  --t-today-dark: #6cc0ff;
+  --t-today-soft: #e1f0fc;
   --t-business: #3d5ad6;
   --t-business-dark: #93a6ff;
   --t-business-soft: #e9edfc;
@@ -100,24 +100,24 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Dark: the same roles on a warm near-black. Status keeps its icon and word; hues are lifted so they read on dark. */
+/* Dark: the same roles on a deep navy. Status keeps its icon and word; hues are lifted so they read on dark. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #151412;
-  --surface: #1e1d1a;
-  --surface-2: #272522;
-  --line: #34312c;
-  --line-strong: #4a463f;
-  --ink: #f1eee7;
-  --ink-2: #bdb7ab;
-  --ink-3: #a19b8f;
-  --brand: #ff5c86;
-  --action: #f1eee7;
-  --on-action: #151412;
-  --on-ink: #151412;
-  --top-glass: rgb(21 20 18 / 0.88);
-  --on-brand: #151412;
-  --on-t: #151412; /* text on a section colour fill, which is light here */
+  --bg: #0b131c;
+  --surface: #131c26;
+  --surface-2: #1b2633;
+  --line: #263444;
+  --line-strong: #3a4b5e;
+  --ink: #e9f2fb;
+  --ink-2: #b2c1d1;
+  --ink-3: #93a5b8;
+  --brand: #6cc0ff;
+  --action: #6cc0ff;
+  --on-action: #0b131c;
+  --on-ink: #0b131c;
+  --top-glass: rgb(11 19 28 / 0.88);
+  --on-brand: #0b131c;
+  --on-t: #0b131c; /* text on a section colour fill, which is light here */
 
   --critical: #ff8a80;
   --critical-bg: #3b1a17;
@@ -129,14 +129,14 @@
   --ok-bg: #143224;
   --live: #6aa5ff;
 
-  --cat-1: #5b93f0;
-  --cat-2: #9c85ff;
-  --cat-3: #2bb5a3;
-  --cat-4: #e2559e;
-  --cat-5: #8a95a6;
-  --cat-6: #b8a54f;
-  --cat-unknown: #4a463f;
-  --hatch: repeating-linear-gradient(135deg, #4a463f 0 3px, #34312c 3px 6px);
+  --cat-1: #3b9cf6;
+  --cat-2: #864df5;
+  --cat-3: #23af9e;
+  --cat-4: #d51cb2;
+  --cat-5: #546c7e;
+  --cat-6: #847e1a;
+  --cat-unknown: #3a4b5e;
+  --hatch: repeating-linear-gradient(135deg, #3a4b5e 0 3px, #263444 3px 6px);
 
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
 
