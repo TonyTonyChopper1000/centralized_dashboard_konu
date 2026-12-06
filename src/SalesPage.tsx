@@ -7,6 +7,7 @@ import { refreshBusiness, useBusiness, type BizOk } from "./business";
 import { ago, compactRupees, count, shortDate } from "./meta";
 import {
   AdFollowUp,
+  DailyBars,
   FollowUps,
   MiniBars,
   OwnerStack,
@@ -17,6 +18,8 @@ import {
 } from "./bizcharts";
 import { pipelineSteps, refreshZoho, statusCount, useZoho } from "./zoho";
 import { ZDeals, ZPipeline, ZTemperature, ZWeeks } from "./zohocharts";
+import { ZClients, ZFieldWork, ZHealth, ZOrigins } from "./zohomore";
+import { ZAdFollow, ZAsks, ZNotes } from "./zohoinsight";
 
 // biggest first, for the plain one-line summaries
 const bySize = <T extends { count: number }>(xs: T[]) => [...xs].sort((a, b) => b.count - a.count);
@@ -25,6 +28,103 @@ const topOf = <T extends { count: number }>(xs: T[]) => bySize(xs)[0];
 
 const secs = (min: number) =>
   min < 1 ? `${Math.round(min * 60)} s` : `${min.toFixed(1)} min`;
+
+type ZohoData = NonNullable<ReturnType<typeof useZoho>["data"]>;
+const DAY_MS = 86_400_000;
+const daysAgo = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / DAY_MS);
+
+// Sales asked for the latest daily follow-up activity and the reasons behind it
+function FollowUpDays({ d }: { d: ZohoData }) {
+  const f = d.activity.followUps;
+  return (
+    <section className="panel" aria-labelledby="zfu-h">
+      <h3 id="zfu-h" className="panel-title">
+        Follow-ups, day by day
+      </h3>
+      <p className="muted panel-sub">Entries in Zoho’s follow-up log, last 30 days</p>
+      {!f ? (
+        <p className="zhint">The follow-up log couldn’t be read from Zoho. Check that the connection can see the Follow-Up module.</p>
+      ) : (
+        <>
+          <InShort>
+            <strong>{count(f.last7)}</strong> follow-up{f.last7 === 1 ? "" : "s"} logged in the last 7 days ({f.last7 >= f.prev7 ? "up" : "down"} from {count(f.prev7)} the week before)
+            {f.last ? <>; the latest on {shortDate(f.last)}.</> : "."}
+          </InShort>
+          <DailyBars days={f.daily.map((x) => ({ date: x.date, value: x.count }))} noun="follow-ups" />
+          <h4 className="sub-h">Why the follow-ups were made</h4>
+          {f.reasonField && f.reasons.length > 0 ? (
+            <>
+              <RankBars items={f.reasons} />
+              <p className="zhint">
+                {f.reasonFromNotes
+                  ? `Read from the “Follow-Up Notes” text of every entry, since the log has no reason field; one note can give more than one reason.${f.unclearNotes ? ` ${f.unclearNotes} notes said nothing the reader could use.` : ""}`
+                  : `From the “${f.reasonField}” field, all entries.`}
+              </p>
+            </>
+          ) : (
+            <p className="zhint">
+              The follow-up log has no reason recorded yet. Add a “Reason” picklist to Zoho’s Follow-Up module and fill it in, and the reasons show here.
+            </p>
+          )}
+        </>
+      )}
+      <ChartSource from="Zoho CRM" detail="Follow-Up module: created time and reason" />
+    </section>
+  );
+}
+
+// Lost leads and deals won were not being kept up to date, so show how fresh each one is
+function WonLost({ d }: { d: ZohoData }) {
+  const rows = [
+    { key: "won", label: "Deals won", n: d.deals.won, recent: d.deals.won30, last: d.deals.lastWon },
+    { key: "lost", label: "Deals lost", n: d.deals.lost, recent: d.deals.lost30, last: d.deals.lastLost },
+    { key: "leads", label: "Leads lost", n: d.enquiries.lost, recent: null, last: d.enquiries.lastLost },
+  ];
+  const stale = rows.filter((r) => !r.last || daysAgo(r.last) > 30);
+  return (
+    <section className="panel" aria-labelledby="zwl-h">
+      <h3 id="zwl-h" className="panel-title">
+        Won and lost: is it up to date?
+      </h3>
+      <p className="muted panel-sub">Counts from Zoho, with the date each was last changed</p>
+      <InShort>
+        {stale.length === 0 ? (
+          <>All three were updated in the last 30 days.</>
+        ) : (
+          <>
+            <strong>{stale.map((r, i) => (i ? r.label.toLowerCase() : r.label)).join(" and ")}</strong> {stale.length === 1 ? "hasn’t" : "haven’t"} been updated in Zoho for over 30 days.
+            Ask Sales to mark won and lost in Zoho so these numbers are right.
+          </>
+        )}
+      </InShort>
+      <ul className="wl-list">
+        {rows.map((r) => {
+          const old = !r.last || daysAgo(r.last) > 30;
+          return (
+            <li key={r.key} className={old ? "is-stale" : ""}>
+              <span className="wl-n">{count(r.n)}</span>
+              <span className="wl-l">
+                {r.label}
+                {r.recent !== null && <span className="muted"> · {count(r.recent)} in the last 30 days</span>}
+              </span>
+              <span className="wl-when">
+                {old && <StatusIcon level="warn" size={14} />}
+                {r.last ? (old ? `Not updated since ${shortDate(r.last)}` : `Updated ${shortDate(r.last)}`) : "Never updated"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {d.enquiries.lostReasons.length > 0 && (
+        <>
+          <h4 className="sub-h">Why leads were lost</h4>
+          <RankBars items={d.enquiries.lostReasons} />
+        </>
+      )}
+      <ChartSource from="Zoho CRM" detail="Deals: Stage and stage-change time; Leads: Client Status" />
+    </section>
+  );
+}
 
 function ZohoSection() {
   const z = useZoho();
@@ -112,6 +212,8 @@ function ZohoSection() {
                   <p className="zhint">
                     No deal amounts are filled in Zoho yet. Add them and the
                     pipeline value shows here.
+                    {d.deals.money.agreedWon > 0 &&
+                      ` Won deals carry an agreed price of ${compactRupees(d.deals.money.agreedWon)}.`}
                   </p>
                 ) : (
                   <p className="zhint">
@@ -240,6 +342,26 @@ function ZohoSection() {
                 <ChartSource from="Zoho CRM" detail="Calls, Meetings, Tasks and Follow-Up Logs" />
               </section>
             </div>
+          </div>
+
+          <div className="mk-grid two">
+            <ZAsks d={d} />
+            <ZNotes d={d} />
+          </div>
+          <div className="mk-grid two">
+            <ZAdFollow d={d} />
+            <div className="stack">
+              <FollowUpDays d={d} />
+              <WonLost d={d} />
+            </div>
+          </div>
+          <div className="mk-grid two">
+            <ZClients d={d} />
+            <ZFieldWork d={d} />
+          </div>
+          <div className="mk-grid two">
+            <ZOrigins d={d} />
+            <ZHealth d={d} />
           </div>
         </>
       )}

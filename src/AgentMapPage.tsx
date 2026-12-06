@@ -3,10 +3,10 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { ArrowRight, MapPin, X } from 'lucide-react'
 import { HEX } from './palette'
-import { PageHeader, SnapshotPill } from './ui'
+import { PageHeader, SnapshotPill, UnverifiedNote } from './ui'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
-import { AGENTS_AS_OF, AGENTS_SOURCE, AREAS, LEADS, ONBOARDED, PLACES, type Group, type Lead } from './agents'
+import { AGENTS_AS_OF, AGENTS_VERIFIED, AGENTS_SOURCE, AREAS, LEADS, ONBOARDED, PLACES, type Group, type Lead } from './agents'
 import { AREA_STEPS, COVER_COLOR, GROUP_COLOR, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaColor, areaName } from './agentview'
 
 type Kind = 'agents' | 'all'
@@ -218,6 +218,8 @@ export default function AgentMapPage({ area }: { area?: string }) {
           </div>
         }
       />
+
+      {!AGENTS_VERIFIED && <UnverifiedNote asOf={shortDate(AGENTS_AS_OF)} />}
 
       <div className="mk-grid am-grid">
         <section className="panel am-map-panel" aria-label="Map of agents in Hyderabad">

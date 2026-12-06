@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { ChartSource } from './shared'
 import { Funnel, ProjectDays, WeeklyCpl } from './charts'
+import { CampaignDays, EngagementTable } from './engagement'
+import { SocialEngagement } from './social'
+import { MonthByMonth } from './monthly'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
 import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
@@ -22,9 +25,6 @@ import {
 } from './meta'
 
 /* ---------- page ---------- */
-
-const monthName = (m: string) =>
-  new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`))
 
 function Figures({ d, changed }: { d: MetaOk; changed: string[] }) {
   const now = leadCost(d.thisMonth)
@@ -58,73 +58,6 @@ function Figures({ d, changed }: { d: MetaOk; changed: string[] }) {
       />
       <KpiCard changed={changed.includes('hiring')} label="Hiring applicants" value={count(d.thisMonth.hiring)} note={`Last month ${count(d.lastMonth.hiring)}`} />
     </KpiGrid>
-  )
-}
-
-function Monthly({ d }: { d: MetaOk }) {
-  const peak = Math.max(1, ...d.monthly.map((m) => m.spend))
-  const rows = [...d.monthly].reverse()
-  const first = d.monthly[0]
-  const last = d.monthly[d.monthly.length - 1]
-  return (
-    <section className="panel" aria-labelledby="mon-h">
-      <h2 id="mon-h" className="panel-title">
-        Month by month
-      </h2>
-      <p className="muted panel-sub">Hiring applicants are kept out of leads and cost per lead</p>
-      {first && last && first !== last && (
-        <InShort>
-          Spend went from <strong>{rupees(first.spend)}</strong> in {monthName(first.month)} to <strong>{rupees(last.spend)}</strong> in {monthName(last.month)}
-          {leadCost(first) && leadCost(last) ? (
-            <>
-              ; cost per lead from {rupees(leadCost(first)!)} to <strong>{rupees(leadCost(last)!)}</strong>
-            </>
-          ) : null}
-          .
-        </InShort>
-      )}
-      <table className="table">
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col" className="t-bar">
-              Spend
-            </th>
-            <th scope="col" className="t-num">
-              Leads
-            </th>
-            <th scope="col" className="t-num">
-              Per lead
-            </th>
-            <th scope="col" className="t-num">
-              Hiring
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((m) => {
-            const c = leadCost(m)
-            return (
-              <tr key={m.month}>
-                <th scope="row">{monthName(m.month)}</th>
-                <td className="t-bar" data-label="Spend">
-                  <span className="cell-bar">
-                    <span className="cell-track" aria-hidden>
-                      <span className="cell-fill" style={{ transform: `scaleX(${m.spend / peak})` }} />
-                    </span>
-                    <span className="cell-val">{m.spend ? rupees(m.spend) : <Nil />}</span>
-                  </span>
-                </td>
-                <td className="t-num" data-label="Leads">{m.leads ? count(m.leads) : <Nil />}</td>
-                <td className="t-num" data-label="Per lead">{c ? rupees(c) : <Nil />}</td>
-                <td className="t-num muted" data-label="Hiring">{m.hiring ? count(m.hiring) : <Nil />}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
-    </section>
   )
 }
 
@@ -362,6 +295,33 @@ export default function MarketingPage() {
 
           <Projects d={d} />
 
+          <MonthByMonth d={d} colorOf={swatchOf(d)} thisMonth={d.thisMonth.from.slice(0, 7)} />
+                      <section className="panel life-panel is-row" aria-labelledby="life-h">
+              <h2 id="life-h" className="panel-title">
+                Since {d.lifetime.since ? shortDate(d.lifetime.since) + ' ' + d.lifetime.since.slice(0, 4) : 'the start'}
+              </h2>
+              <dl className="life">
+                <div>
+                  <dt className="muted">Total spend</dt>
+                  <dd>{compactRupees(d.lifetime.spend)}</dd>
+                </div>
+                <div>
+                  <dt className="muted">People reached</dt>
+                  <dd>{count(d.lifetime.reach)}</dd>
+                </div>
+                <div>
+                  <dt className="muted">Times seen</dt>
+                  <dd>{count(d.lifetime.impressions)}</dd>
+                </div>
+                <div>
+                  <dt className="muted">Clicks</dt>
+                  <dd>{count(d.lifetime.clicks)}</dd>
+                </div>
+              </dl>
+              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
+            </section>
+
+
           <div className="mk-grid">
             <section className="panel" aria-labelledby="daily-h">
               <h2 id="daily-h" className="panel-title">
@@ -407,33 +367,11 @@ export default function MarketingPage() {
             </section>
           </div>
 
-          <div className="mk-grid">
-            <Monthly d={d} />
-            <section className="panel life-panel" aria-labelledby="life-h">
-              <h2 id="life-h" className="panel-title">
-                Since {d.lifetime.since ? shortDate(d.lifetime.since) + ' ' + d.lifetime.since.slice(0, 4) : 'the start'}
-              </h2>
-              <dl className="life">
-                <div>
-                  <dt className="muted">Total spend</dt>
-                  <dd>{compactRupees(d.lifetime.spend)}</dd>
-                </div>
-                <div>
-                  <dt className="muted">People reached</dt>
-                  <dd>{count(d.lifetime.reach)}</dd>
-                </div>
-                <div>
-                  <dt className="muted">Times seen</dt>
-                  <dd>{count(d.lifetime.impressions)}</dd>
-                </div>
-                <div>
-                  <dt className="muted">Clicks</dt>
-                  <dd>{count(d.lifetime.clicks)}</dd>
-                </div>
-              </dl>
-              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
-            </section>
-          </div>
+          <CampaignDays d={d} />
+
+          <EngagementTable d={d} />
+
+          <SocialEngagement />
 
           <Campaigns d={d} />
 

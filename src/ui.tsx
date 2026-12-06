@@ -341,3 +341,15 @@ export function Group({ id, n, title, summary, children }: { id: string; n: numb
     </section>
   )
 }
+
+// shown on the agent pages until the source data has been rechecked
+export function UnverifiedNote({ asOf }: { asOf: string }) {
+  return (
+    <p className="notice is-warn unverified" role="note">
+      <StatusIcon level="warn" size={16} />
+      <span>
+        <strong>Not verified yet.</strong> These numbers and locations come from the agent data shared by Rohith (read {asOf}). It is being rechecked, so treat them as a draft for now.
+      </span>
+    </p>
+  )
+}

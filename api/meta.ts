@@ -41,7 +41,7 @@ export type ProjectDay = { spend: number; leads: number }
 export type DayPoint = { date: string; spend: number; leads: number; hiring: number; byProject: Record<string, ProjectDay> }
 export type WeekPoint = { week: string; spend: number; leads: number } // business only, week starts Monday
 export type MetaAlert = { id: string; level: 'bad' | 'warn'; text: string; since: string }
-export type MonthPoint = { month: string; spend: number; hiringSpend: number; leads: number; hiring: number }
+export type MonthPoint = { month: string; spend: number; hiringSpend: number; leads: number; hiring: number; byProject: Record<string, ProjectDay> }
 export type CampaignSummary = {
   id: string
   name: string
@@ -53,6 +53,24 @@ export type CampaignSummary = {
   spend30: number
   leads30: number
   updated: string | null
+  engagement30: number
+  clicks30: number
+  impressions30: number
+}
+// Last 30 days, one value per day per campaign, so spend and engagement can be read side by side
+export type CampaignDaily = {
+  days: string[] // 30 dates, oldest first
+  campaigns: {
+    id: string
+    name: string
+    project: string
+    goal: string
+    running: boolean
+    hiring: boolean
+    spend: number[]
+    engagement: number[]
+    leads: number[]
+  }[]
 }
 export type ProjectSummary = { name: string; spend30: number; leads30: number; running: boolean; hiring: boolean }
 // spend includes hiring ads; hiringSpend is the part spent on recruitment, so cost per lead = (spend - hiringSpend) / leads
@@ -78,6 +96,7 @@ export type MetaSummary =
       totalCampaigns: number
       lastSpendDate: string | null
       campaigns: CampaignSummary[]
+      campaignDaily: CampaignDaily
       projects: ProjectSummary[]
       recentEdits: { name: string; when: string }[]
     }
@@ -92,6 +111,14 @@ function leadsOf(actions: Action[] | undefined) {
   if (!actions) return 0
   const a = actions.find((x) => x.action_type === 'lead') ?? actions.find((x) => x.action_type === 'onsite_conversion.lead_grouped')
   return a ? num(a.value) : 0
+}
+
+// Meta's "post engagement": reactions, comments, shares, saves, clicks and video plays on the ad.
+function engagementOf(actions: Action[] | undefined) {
+  if (!actions) return 0
+  const a = actions.find((x) => x.action_type === 'post_engagement') ?? actions.find((x) => x.action_type === 'page_engagement')
+  if (a) return num(a.value)
+  return actions.filter((x) => ['post_reaction', 'comment', 'post', 'onsite_conversion.post_save', 'link_click', 'video_view'].includes(x.action_type)).reduce((s, x) => s + num(x.value), 0)
 }
 
 const isHiring = (name: string) => /hiring|recruit|intern/i.test(name)
@@ -304,6 +331,21 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
       projectSpend90.set(proj, (projectSpend90.get(proj) ?? 0) + s)
       if (s > 0 && (!lastSpendDate || r.date_start > lastSpendDate)) lastSpendDate = r.date_start
     }
+    // Per campaign, last 30 days: spend, engagement and leads per day
+    const days30 = Array.from({ length: 30 }, (_, i) => addDays(from30, i))
+    const dayIndex = new Map(days30.map((d, i) => [d, i]))
+    const perCampaign = new Map<string, { name: string; spend: number[]; engagement: number[]; leads: number[] }>()
+    for (const r of dailyRows) {
+      const i = dayIndex.get(r.date_start)
+      if (i === undefined) continue
+      const id = r.campaign_id ?? r.campaign_name ?? ''
+      const c = perCampaign.get(id) ?? { name: r.campaign_name ?? '', spend: Array(30).fill(0), engagement: Array(30).fill(0), leads: Array(30).fill(0) }
+      c.spend[i] = Math.round((c.spend[i] + num(r.spend)) * 100) / 100
+      c.engagement[i] += engagementOf(r.actions)
+      c.leads[i] += leadsOf(r.actions)
+      perCampaign.set(id, c)
+    }
+
     const chartProjects = [...projectSpend90.entries()]
       .filter(([name, s]) => s > 0 && name !== 'Other')
       .sort((a, b) => b[1] - a[1])
@@ -327,12 +369,15 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
     const months = new Map<string, MonthPoint>()
     for (let i = 5; i >= 0; i--) {
       const m = monthStart(today, i).slice(0, 7)
-      months.set(m, { month: m, spend: 0, hiringSpend: 0, leads: 0, hiring: 0 })
+      months.set(m, { month: m, spend: 0, hiringSpend: 0, leads: 0, hiring: 0, byProject: {} })
     }
     for (const r of monthlyRows) {
       const p = months.get(r.date_start.slice(0, 7))
       if (!p) continue
       p.spend = Math.round((p.spend + num(r.spend)) * 100) / 100
+      const pm = (p.byProject[projectOf(r.campaign_name ?? '')] ??= { spend: 0, leads: 0 })
+      pm.spend = Math.round((pm.spend + num(r.spend)) * 100) / 100
+      if (!isHiring(r.campaign_name ?? '')) pm.leads += leadsOf(r.actions)
       if (isHiring(r.campaign_name ?? '')) {
         p.hiring += leadsOf(r.actions)
         p.hiringSpend = Math.round((p.hiringSpend + num(r.spend)) * 100) / 100
@@ -370,6 +415,9 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
           spend30: Math.round(num(r?.spend) * 100) / 100,
           leads30: leadsOf(r?.actions),
           updated: c.updated_time ?? null,
+          engagement30: engagementOf(r?.actions),
+          clicks30: num(r?.clicks),
+          impressions30: num(r?.impressions),
         }
       })
       .sort((a, b) => Number(b.running) - Number(a.running) || b.spend30 - a.spend30 || (b.updated ?? '').localeCompare(a.updated ?? ''))
@@ -472,6 +520,27 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
       totalCampaigns: campaigns.length,
       lastSpendDate,
       campaigns: campaignList,
+      campaignDaily: {
+        days: days30,
+        campaigns: [...perCampaign.entries()]
+          .filter(([, c]) => c.spend.some((s) => s > 0))
+          .map(([id, c]) => {
+            const meta = campaigns.find((x) => x.id === id || x.name === c.name)
+            const pretty = c.name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim()
+            return {
+              id,
+              name: pretty,
+              project: projectOf(c.name),
+              goal: GOALS[meta?.objective ?? ''] ?? (meta?.objective ?? '').replace('OUTCOME_', '').toLowerCase(),
+              running: meta?.effective_status === 'ACTIVE',
+              hiring: isHiring(c.name),
+              spend: c.spend,
+              engagement: c.engagement,
+              leads: c.leads,
+            }
+          })
+          .sort((a, b) => b.spend.reduce((s, x) => s + x, 0) - a.spend.reduce((s, x) => s + x, 0)),
+      },
       projects,
       recentEdits,
     }

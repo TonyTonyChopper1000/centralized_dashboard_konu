@@ -14,11 +14,19 @@ function localApi(env: Record<string, string>): Plugin {
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
       })
+      server.middlewares.use('/api/social', async (req, res) => {
+        const mod = await server.ssrLoadModule('/api/social.ts')
+        const fresh = new URL(req.url ?? '', 'http://x').searchParams.get('fresh') === '1'
+        const data = await mod.socialSummary({ ...process.env, ...env }, fresh)
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(data))
+      })
       server.middlewares.use('/api/zoho', async (req, res) => {
         const mod = await server.ssrLoadModule('/api/zoho.ts')
         const q = new URL(req.url ?? '', 'http://x').searchParams
         const all = { ...process.env, ...env }
-        const data = q.get('check') === '1' ? await mod.checkZoho(all) : await mod.zohoSummary(all, q.get('fresh') === '1')
+        const data = q.get('check') === 'full' ? await mod.fullZoho(all) : q.get('check') === '1' ? (q.get('module') ? await mod.profileZoho(all, q.get('module')) : await mod.checkZoho(all)) : await mod.zohoSummary(all, q.get('fresh') === '1')
         res.statusCode = data.ok ? 200 : 502
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))

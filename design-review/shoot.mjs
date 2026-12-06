@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(process.env.PW_PATH ?? import.meta.url)('playwright')
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { NOW, meta, business, files, zoho } from './fixtures.mjs'
+import { NOW, meta, business, files, zoho, social } from './fixtures.mjs'
 
 const [phase = 'after', w = '1440,380', ...only] = process.argv.slice(2)
 const widths = w.split(',').map(Number)
@@ -33,6 +33,7 @@ for (const width of widths) {
   page.on('pageerror', (e) => errors.push(`${width} ${page.url()} ${e.message}`))
   await page.route('**/api/meta*', (r) => r.fulfill({ json: meta }))
   await page.route('**/api/zoho*', (r) => r.fulfill({ json: zoho }))
+  await page.route('**/api/social*', (r) => r.fulfill({ json: social }))
   await page.route('**/api/excel*', (r) => r.fulfill({ json: r.request().url().includes('files=1') ? files : business }))
   await page.route(/tile|basemaps|openstreetmap/, (r) => r.abort())
   for (const route of ROUTES) {
