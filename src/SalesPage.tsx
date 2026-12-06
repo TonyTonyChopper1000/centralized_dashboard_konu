@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { ChartSource, useLiveTeams } from "./shared";
-import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
+import { AlertList, Group, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
 import { Nil } from "./bits";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
 import { ago, compactRupees, count, shortDate } from "./meta";
@@ -33,6 +33,10 @@ const secs = (min: number) =>
 type ZohoData = NonNullable<ReturnType<typeof useZoho>["data"]>;
 const DAY_MS = 86_400_000;
 const daysAgo = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / DAY_MS);
+
+// same rule as the "Is Zoho filled in properly?" panel: under 80% filled, or values not on the dropdown list
+const weakFields = (d: ZohoData) =>
+  d.health.filter((h) => h.total > 0 && (Math.round((h.filled / h.total) * 100) < 80 || h.offList.length > 0)).length;
 
 // Sales asked for the latest daily follow-up activity and the reasons behind it
 function FollowUpDays({ d }: { d: ZohoData }) {
@@ -167,6 +171,18 @@ function ZohoSection() {
 
       {d && (
         <div className={`zview ${z.loading ? "is-loading" : ""}`}>
+          <Group
+            id="zg1"
+            n={1}
+            title="Where sales stand"
+            summary={
+              <>
+                <strong>{count(d.enquiries.new30)} enquiries</strong> in the last {D} days ({d.enquiries.new30 >= d.enquiries.prev30 ? "up" : "down"}{" "}
+                {count(Math.abs(d.enquiries.new30 - d.enquiries.prev30))} on the {D} before). <strong>{count(statusCount(d, "Warm", "Hot"))}</strong> are warm or hot, and{" "}
+                <strong>{d.deals.total} deal{d.deals.total === 1 ? "" : "s"}</strong> are in Zoho.
+              </>
+            }
+          >
           <section className="panel" aria-labelledby="zpipe-h">
             <h3 id="zpipe-h" className="panel-title">
               Pipeline, enquiry to deal
@@ -274,7 +290,7 @@ function ZohoSection() {
                 </div>
                 <ChartSource from="Zoho CRM" detail="Enquiries: Client Status, Lead Source and ad platform fields" />
               </section>
-              <section className="panel is-fill" aria-labelledby="zact-h">
+              <section className="panel" aria-labelledby="zact-h">
                 <h3 id="zact-h" className="panel-title">
                   Team activity
                 </h3>
@@ -354,25 +370,84 @@ function ZohoSection() {
             </div>
           </div>
 
-          <div className="mk-grid two">
-            <ZAsks d={d} />
-            <ZNotes d={d} />
-          </div>
-          <div className="mk-grid two">
-            <ZAdFollow d={d} />
-            <div className="stack">
-              <FollowUpDays d={d} />
-              <WonLost d={d} />
+          </Group>
+
+          <Group id="zg2" n={2} title="What clients are asking for" summary="Read from the enquiry forms and from the notes the team writes after each call.">
+            <div className="mk-grid two">
+              <ZAsks d={d} />
+              <ZNotes d={d} />
             </div>
-          </div>
-          <div className="mk-grid two">
-            <ZClients d={d} />
-            <ZFieldWork d={d} />
-          </div>
-          <div className="mk-grid two">
-            <ZOrigins d={d} />
-            <ZHealth d={d} />
-          </div>
+          </Group>
+
+          <Group
+            id="zg3"
+            n={3}
+            title="Are leads being followed up?"
+            summary={
+              <>
+                {d.adLeads && (
+                  <>
+                    <strong>
+                      {count(d.adLeads.followed)} of {count(d.adLeads.total)}
+                    </strong>{" "}
+                    ad enquiries were followed up.{" "}
+                  </>
+                )}
+                {d.activity.tasks.overdue > 0 ? (
+                  <>
+                    <strong>{d.activity.tasks.overdue} task{d.activity.tasks.overdue === 1 ? " is" : "s are"} overdue</strong>
+                  </>
+                ) : (
+                  "No tasks are overdue"
+                )}
+                {d.enquiries.untouched > 0 ? (
+                  <>
+                    {" "}and <strong>{count(d.enquiries.untouched)} enquiries</strong> still need a first call.
+                  </>
+                ) : (
+                  "."
+                )}
+              </>
+            }
+          >
+            <div className="mk-grid two">
+              <ZAdFollow d={d} />
+              <FollowUpDays d={d} />
+            </div>
+            <div className="mk-grid two">
+              <ZFieldWork d={d} />
+              <ZClients d={d} />
+            </div>
+          </Group>
+
+          <Group
+            id="zg4"
+            n={4}
+            title="Is Zoho kept up to date?"
+            summary={
+              <>
+                For the sales team: fields left empty, lists and forms, and deals not yet closed in Zoho.{" "}
+                {weakFields(d) === 0 ? (
+                  "Every key field is filled in well."
+                ) : (
+                  <>
+                    <strong>
+                      {weakFields(d)} key field{weakFields(d) === 1 ? "" : "s"}
+                    </strong>{" "}
+                    need{weakFields(d) === 1 ? "s" : ""} attention.
+                  </>
+                )}
+              </>
+            }
+          >
+            <div className="mk-grid two">
+              <ZHealth d={d} />
+              <div className="stack">
+                <WonLost d={d} />
+                <ZOrigins d={d} />
+              </div>
+            </div>
+          </Group>
         </div>
       )}
     </section>
