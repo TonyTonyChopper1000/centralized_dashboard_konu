@@ -311,6 +311,11 @@ export type ZohoSummary =
         nextOverdue: number; // next follow-up date set and already passed
         siteVisitDone: number;
         withEnquiry: number;
+        // Zoho's follow-up automation: every option of the journey dropdown, unused ones at 0
+        journey: ZCount[];
+        autoFollowUp: number; // clients with Auto Follow-Up on
+        enquiries: ZCount[]; // clients by how many enquiries they have made (Zoho's rollup)
+        enquiredAgain30: number; // clients whose latest enquiry is from the last 30 days
       } | null;
       // what clients ask for, grouped from their Requirement text and property fields
       asks: {
@@ -425,6 +430,8 @@ export type ZohoSummary =
           byPurpose: ZCount[];
           overdue: number;
           weekly: { week: string; count: number }[];
+          scheduledInCrm: number; // calls Zoho marks as scheduled in the CRM
+          withAgenda: number; // calls with a Call Agenda written (text is counted, never sent)
         };
         meetings: { last30: number; next7: number; byVenue: ZCount[] };
         tasks: { open: number; overdue: number };
@@ -445,6 +452,7 @@ export type ZohoSummary =
           reasonFromNotes?: boolean; // no reason field, so the Follow-Up Notes text was read for reasons
           unclearNotes?: number;
           reasons: ZCount[];
+          byType: ZCount[]; // how the follow-up was done: Call, Email, Meeting…
         } | null;
       };
       alerts: ZohoAlert[];
@@ -683,6 +691,10 @@ const CONTACT_FIELDS = [
   "Follow_Up_Notes",
   "Remarks",
   "Current_Status",
+  "journey_Status",
+  "Auto_Followup_Enabled",
+  "Total_Inquries_Count",
+  "Recent_Inquiry_Created_Time",
 ];
 const CALL_FIELDS = [
   "Call_Start_Time",
@@ -694,6 +706,8 @@ const CALL_FIELDS = [
   "Description",
   "Who_Id",
   "What_Id",
+  "Scheduled_In_CRM",
+  "Call_Agenda",
 ];
 
 async function allRows(
@@ -1049,7 +1063,7 @@ export async function zohoSummary(
             api,
             token,
             "Follow_Up_Entries",
-            ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time", ...(reason ? [reason.api_name] : [])],
+            ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time", "Follow_Up_Type", ...(reason ? [reason.api_name] : [])],
             logMeta.names,
           ).catch(() => null)
         : Promise.resolve(null),
@@ -1064,7 +1078,16 @@ export async function zohoSummary(
       count("Follow_Up_Entries"),
       count("Notes"),
     ]);
-    const followUps = logRows ? readFollowUps(logRows, reason, now) : null;
+    const followUps = logRows
+      ? {
+          ...readFollowUps(logRows, reason, now),
+          byType: tally(
+            logRows.map((r) => text(r.Follow_Up_Type)),
+            logMeta.pick("Follow_Up_Type").map((p) => p.display_value),
+            "Not given",
+          ),
+        }
+      : null;
 
     /* enquiries */
     const created = leads.map((l) => time(l.Created_Time));
@@ -1301,6 +1324,22 @@ export async function zohoSummary(
         nextOverdue: nextT.filter((t) => t < now).length,
         siteVisitDone: contacts.filter((c) => c.Site_Vist_Completed === true).length,
         withEnquiry: contacts.filter((c) => c.Recent_Inquiry !== null && c.Recent_Inquiry !== undefined && c.Recent_Inquiry !== "").length,
+        journey: (() => {
+          const opts = contactMeta.pick("journey_Status").map((p) => p.display_value).filter((v) => !isNone(v));
+          const counted = tally(contacts.map((c) => text(c.journey_Status)), opts, "Not set");
+          return [...opts.filter((o) => !counted.some((x) => x.label === o)).map((label) => ({ label, count: 0 })), ...counted].sort(
+            (a, b) => (opts.indexOf(a.label) === -1 ? 999 : opts.indexOf(a.label)) - (opts.indexOf(b.label) === -1 ? 999 : opts.indexOf(b.label)),
+          );
+        })(),
+        autoFollowUp: contacts.filter((c) => c.Auto_Followup_Enabled === true).length,
+        enquiries: tally(
+          contacts.map((c) => {
+            const n = num(c.Total_Inquries_Count);
+            return n <= 0 ? "No enquiry" : n === 1 ? "1 enquiry" : n === 2 ? "2 enquiries" : "3 or more";
+          }),
+          ["1 enquiry", "2 enquiries", "3 or more", "No enquiry"],
+        ),
+        enquiredAgain30: contacts.filter((c) => inWindow(time(c.Recent_Inquiry_Created_Time), 30, 0)).length,
       };
     }
 
@@ -1577,6 +1616,8 @@ export async function zohoSummary(
         ),
         overdue: calls.filter((c) => /overdue/i.test(text(c.Outgoing_Call_Status))).length,
         weekly: weekly(callTimes),
+        scheduledInCrm: calls.filter((c) => c.Scheduled_In_CRM === true || /^true$/i.test(text(c.Scheduled_In_CRM))).length,
+        withAgenda: calls.filter((c) => text(c.Call_Agenda).trim() !== "").length,
       },
       meetings: {
         byVenue: tally(events.map((e) => text(e.Meeting_Venue__s)).filter((x) => !isNone(x))),

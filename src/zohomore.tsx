@@ -10,6 +10,9 @@ import { ZTemperature } from "./zohocharts";
 import type { ZohoOk } from "./zoho";
 
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
+// the first stage holds everyone and no later stage has anyone
+const stuckAtStart = (xs: { label: string; count: number }[]) =>
+  xs.length > 1 && xs[0].count > 0 && xs.slice(1).every((x) => x.count === 0 || /^not\s/i.test(x.label));
 const top = (xs: { label: string; count: number }[]) => [...xs].sort((a, b) => b.count - a.count)[0];
 
 /* ---------- clients ---------- */
@@ -32,6 +35,12 @@ export function ZClients({ d }: { d: ZohoOk }) {
               <>
                 {" "}
                 <strong>{count(c.nextOverdue)}</strong> {c.nextOverdue === 1 ? "has a" : "have a"} next follow-up date that has passed.
+              </>
+            )}
+            {stuckAtStart(c.journey) && (
+              <>
+                {" "}
+                Zoho’s follow-up journey isn’t moving: every client with one is still at “{c.journey[0].label}”.
               </>
             )}
           </InShort>
@@ -70,12 +79,28 @@ export function ZClients({ d }: { d: ZohoOk }) {
           <h4 className="sub-h">How warm the clients are</h4>
           <ZTemperature items={c.byStatus} />
           <div className="zsrc">
+            {c.journey.length > 0 && (
+              <div>
+                <h4 className="sub-h">Follow-up journey in Zoho</h4>
+                <RankBars items={c.journey} />
+                <p className="zmini">
+                  Auto follow-up is on for {count(c.autoFollowUp)} of {count(c.total)}
+                </p>
+              </div>
+            )}
+            {c.enquiries.length > 0 && (
+              <div>
+                <h4 className="sub-h">How many times they enquired</h4>
+                <RankBars items={c.enquiries} />
+                <p className="zmini">{count(c.enquiredAgain30)} enquired in the last 30 days</p>
+              </div>
+            )}
+          </div>
+          <div className="zsrc">
             <div>
               <h4 className="sub-h">Where they came from</h4>
               <RankBars items={c.bySource} />
             </div>
-            
-            
             {c.byClientType.length > 0 && (
               <div>
                 <h4 className="sub-h">Buyer, seller or tenant</h4>
@@ -98,7 +123,7 @@ export function ZClients({ d }: { d: ZohoOk }) {
           <p className="zhint">A source like “Zoho CRM | Instagram” counts as Instagram; “Added in Zoho” means no other source was given.</p>
         </>
       )}
-      <ChartSource from="Zoho CRM" detail="Contacts: Client Status, Lead Source, Property Type, Preferred Locations, Client Type and follow-up dates" />
+      <ChartSource from="Zoho CRM" detail="Contacts: Client Status, Lead Source, Client Type, follow-up dates, Follow-Up Journey Status, Auto Follow-Up, Number of Client Enquiries and Latest Enquiry" />
     </section>
   );
 }
@@ -141,7 +166,6 @@ export function ZOrigins({ d }: { d: ZohoOk }) {
             <RankBars items={e.byForm} />
           </div>
         )}
-        
       </div>
       {e.rounds.length > 0 && (
         <>
@@ -186,12 +210,22 @@ export function ZFieldWork({ d }: { d: ZohoOk }) {
           <div>
             <h4 className="sub-h">Calls, by status</h4>
             <RankBars items={a.calls.byStatus} />
+            <p className="zmini">
+              {count(a.calls.scheduledInCrm)} scheduled in Zoho · {count(a.calls.withAgenda)} with an agenda written
+            </p>
           </div>
         )}
         {a.calls.byPurpose.length > 0 && (
           <div>
             <h4 className="sub-h">Why the calls were made</h4>
             <RankBars items={a.calls.byPurpose} />
+          </div>
+        )}
+        {(a.followUps?.byType.length ?? 0) > 0 && (
+          <div>
+            <h4 className="sub-h">How follow-ups were done</h4>
+            <RankBars items={a.followUps!.byType} />
+            <p className="zmini">From the follow-up log’s “Follow-Up Type”</p>
           </div>
         )}
         {v && v.byStatus.length > 0 && (
@@ -243,7 +277,7 @@ export function ZFieldWork({ d }: { d: ZohoOk }) {
       )}
       <ChartSource
         from="Zoho CRM"
-        detail={`Calls: status and purpose; Showings; Meetings: venue; Offers; Deals: type, agreed price, commission, booking${a.notes !== null ? ` · ${count(a.notes)} notes in Zoho` : ""}`}
+        detail={`Calls: status, purpose, scheduled in CRM and agenda (counted); Follow-Up type; Showings; Meetings: venue; Offers; Deals: type, agreed price, commission, booking${a.notes !== null ? ` · ${count(a.notes)} notes in Zoho` : ""}`}
       />
     </section>
   );
