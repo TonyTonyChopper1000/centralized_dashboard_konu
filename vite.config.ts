@@ -31,6 +31,26 @@ function localApi(env: Record<string, string>): Plugin {
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
       })
+      server.middlewares.use('/api/chat', async (req, res) => {
+        const mod = await server.ssrLoadModule('/api/chat.ts')
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        let opened = false
+        const out = await mod.streamAnswer({ ...process.env, ...env }, raw, (text: string) => {
+          if (!opened) {
+            opened = true
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          }
+          res.write(text)
+        })
+        if (!opened) {
+          res.statusCode = out.status
+          res.setHeader('Content-Type', 'application/json')
+          res.write(JSON.stringify({ ok: false, error: out.error ?? 'Claude sent an empty answer. Try again.' }))
+        }
+        res.end()
+      })
       server.middlewares.use('/api/excel', async (req, res) => {
         const mod = await server.ssrLoadModule('/api/excel.ts')
         const inspect = new URL(req.url ?? '', 'http://x').searchParams.get('inspect') === '1'
