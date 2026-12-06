@@ -14,6 +14,14 @@ function localApi(env: Record<string, string>): Plugin {
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
       })
+      server.middlewares.use('/api/social', async (req, res) => {
+        const mod = await server.ssrLoadModule('/api/social.ts')
+        const fresh = new URL(req.url ?? '', 'http://x').searchParams.get('fresh') === '1'
+        const data = await mod.socialSummary({ ...process.env, ...env }, fresh)
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(data))
+      })
       server.middlewares.use('/api/zoho', async (req, res) => {
         const mod = await server.ssrLoadModule('/api/zoho.ts')
         const q = new URL(req.url ?? '', 'http://x').searchParams

@@ -279,6 +279,9 @@ export type ZohoSummary =
         byCampaign: ZCount[];
         byInterest: ZCount[];
         byPlatform: ZCount[];
+        lost: number; // enquiries marked lost, not interested, junk and the like
+        lostReasons: ZCount[]; // from the Leads lost-reason field, when there is one
+        lastLost: string | null;
       };
       deals: {
         total: number;
@@ -295,6 +298,11 @@ export type ZohoSummary =
         closingSoon: number;
         pastClose: number;
         stuck14: number;
+        // freshness: when a deal last moved to won / lost, so stale data is visible
+        won30: number;
+        lost30: number;
+        lastWon: string | null;
+        lastLost: string | null;
       };
       activity: {
         calls: {
@@ -311,6 +319,15 @@ export type ZohoSummary =
         siteVisits: number | null;
         offers: number | null;
         followUpLogs: number | null;
+        // the follow-up log itself: when entries were made and why (null when the module can't be read)
+        followUps: {
+          daily: { date: string; count: number }[]; // last 30 days, India time, oldest first
+          last7: number;
+          prev7: number;
+          last: string | null; // newest entry
+          reasonField: string | null; // the CRM field the reasons come from
+          reasons: ZCount[];
+        } | null;
       };
       alerts: ZohoAlert[];
     }
@@ -343,6 +360,10 @@ const LEAD_FIELDS = [
   "I_m_interested_in",
   "Property_Category",
   "Last_Activity_Time",
+  "Lost_Reason",
+  "Reason_for_Lost",
+  "Lost_Reason__s",
+  "Reason_For_Loss__s",
 ];
 const DEAL_FIELDS = [
   "Created_Time",
@@ -470,6 +491,52 @@ function stageKind(name: string, forecast?: string): ZStage["kind"] {
   return "open";
 }
 
+type FieldInfo = { api_name: string; field_label?: string; data_type: string };
+
+// The follow-up module's own fields decide where the reason lives; nothing is assumed about its name.
+async function readFollowUps(api: string, token: string, now: number) {
+  const meta = await zget<{ fields?: FieldInfo[] }>(api, token, "/settings/fields?module=Follow_Up_Entries");
+  const fields = meta.fields ?? [];
+  if (!fields.length) return null;
+  const rank = [/reason/i, /purpose/i, /outcome|result|disposition/i, /follow.?up.?type|type|mode|status/i];
+  const usable = fields.filter((f) => /picklist|multiselectpicklist|text/i.test(f.data_type) && !/name|owner|email|phone|mobile|description|remark|note|comment/i.test(`${f.api_name} ${f.field_label ?? ""}`));
+  let reason: FieldInfo | undefined;
+  for (const re of rank) {
+    reason = usable.find((f) => re.test(f.api_name) || re.test(f.field_label ?? ""));
+    if (reason) break;
+  }
+  const rows = await allRows(api, token, "Follow_Up_Entries", ["Created_Time", ...(reason ? [reason.api_name] : [])], new Set(fields.map((f) => f.api_name)));
+  const ist = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10);
+  const days = new Map<string, number>();
+  for (let i = 29; i >= 0; i--) days.set(ist(now - i * DAY), 0);
+  let last: number | null = null;
+  let last7 = 0;
+  let prev7 = 0;
+  for (const r of rows) {
+    const t = time(r.Created_Time);
+    if (t === null) continue;
+    if (last === null || t > last) last = t;
+    const d = ist(t);
+    if (days.has(d)) days.set(d, (days.get(d) ?? 0) + 1);
+    if (now - t < 7 * DAY) last7++;
+    else if (now - t < 14 * DAY) prev7++;
+  }
+  const values = reason
+    ? rows.flatMap((r) => {
+        const v = r[reason!.api_name];
+        return Array.isArray(v) ? v.map(text) : [text(v)];
+      })
+    : [];
+  return {
+    daily: [...days].map(([date, count]) => ({ date, count })),
+    last7,
+    prev7,
+    last: last === null ? null : new Date(last).toISOString(),
+    reasonField: reason ? (reason.field_label ?? reason.api_name) : null,
+    reasons: reason ? tally(values, [], "Not mentioned", 8) : [],
+  };
+}
+
 let summaryCache: { at: number; data: ZohoSummary } | null = null;
 
 export async function zohoSummary(
@@ -539,6 +606,7 @@ export async function zohoSummary(
       count("Offers"),
       count("Follow_Up_Entries"),
     ]);
+    const followUps = await readFollowUps(api, token, now).catch(() => null);
 
     /* enquiries */
     const created = leads.map((l) => time(l.Created_Time));
@@ -585,7 +653,14 @@ export async function zohoSummary(
         l.I_m_interested_in ?? l.KONU_Property_Type ?? l.Property_Category;
       return Array.isArray(v) ? v.map(text) : [text(v)];
     });
+    const LOST = /lost|not interested|not intrested|junk|dead|invalid|wrong|fake|spam|duplicate|reject|drop/i;
+    const lostLeads = leads.filter((l) => LOST.test(text(l.Client_Status)));
+    const lostLeadTimes = lostLeads.map((l) => time(l.Modified_Time)).filter((t): t is number => t !== null);
+    const leadReason = (l: Row) => text(l.Lost_Reason ?? l.Reason_for_Lost ?? l.Lost_Reason__s ?? l.Reason_For_Loss__s);
     const enquiries = {
+      lost: lostLeads.length,
+      lostReasons: lostLeads.some((l) => !isNone(leadReason(l))) ? tally(lostLeads.map(leadReason), [], "Not mentioned", 6) : [],
+      lastLost: lostLeadTimes.length ? new Date(Math.max(...lostLeadTimes)).toISOString() : null,
       total: leads.length,
       converted: leads.filter((l) => l.Converted__s === true).length,
       new7: created.filter((t) => inWindow(t, 7, 0)).length,
@@ -677,6 +752,15 @@ export async function zohoSummary(
     const wonDeals = deals.filter((d) => kindOf(text(d.Stage)) === "won");
     const lostDeals = deals.filter((d) => kindOf(text(d.Stage)) === "lost");
     const closeT = (d: Row) => time(`${text(d.Closing_Date)}T23:59:59+05:30`);
+    const movedAt = (d: Row) => time(d.Stage_Modified_Time) ?? time(d.Modified_Time);
+    const movedWithin = (d: Row, days: number) => {
+      const t = movedAt(d);
+      return t !== null && now - t < days * DAY;
+    };
+    const newest = (list: Row[]) => {
+      const ts = list.map(movedAt).filter((t): t is number => t !== null);
+      return ts.length ? new Date(Math.max(...ts)).toISOString() : null;
+    };
     const dealsOut = {
       total: deals.length,
       open: openDeals.length,
@@ -707,6 +791,10 @@ export async function zohoSummary(
         const t = time(d.Stage_Modified_Time) ?? time(d.Modified_Time);
         return t !== null && now - t > 14 * DAY;
       }).length,
+      won30: wonDeals.filter((d) => movedWithin(d, 30)).length,
+      lost30: lostDeals.filter((d) => movedWithin(d, 30)).length,
+      lastWon: newest(wonDeals),
+      lastLost: newest(lostDeals),
     };
 
     /* activity */
@@ -753,6 +841,7 @@ export async function zohoSummary(
       siteVisits,
       offers,
       followUpLogs,
+      followUps,
     };
 
     /* alerts */

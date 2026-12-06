@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChartSource } from './shared'
 import { Funnel, ProjectDays, WeeklyCpl } from './charts'
+import { CampaignDays, EngagementGaps, EngagementTable } from './engagement'
+import { SocialEngagement } from './social'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
 import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
@@ -406,6 +408,15 @@ export default function MarketingPage() {
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
           </div>
+
+          <div className="mk-grid">
+            <CampaignDays d={d} />
+            <EngagementGaps d={d} />
+          </div>
+
+          <EngagementTable d={d} />
+
+          <SocialEngagement />
 
           <div className="mk-grid">
             <Monthly d={d} />

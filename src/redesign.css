@@ -4294,3 +4294,273 @@ body:has(.theme-data) .subnav-note {
     display: none;
   }
 }
+
+/* ---------- daily bars (follow-ups, campaign days) ---------- */
+.dbars {
+  margin: 4px 0 8px;
+}
+.dbars-read {
+  margin: 0 0 8px;
+  min-height: 1.4em;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.dbars-plot,
+.dbars-axis {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.dbars-plot {
+  height: 140px;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+}
+.dbar {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  cursor: default;
+}
+.dbar span {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: #257de0; /* the same single hue as the rank bars */
+  opacity: 0.7;
+  transition: opacity 120ms ease;
+}
+.dbar.is-on span {
+  opacity: 1;
+}
+.dbars-axis span {
+  overflow: visible;
+  white-space: nowrap;
+  padding-top: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* ---------- won and lost freshness ---------- */
+.wl-list {
+  display: grid;
+  gap: 0;
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.wl-list li {
+  display: grid;
+  grid-template-columns: 5ch 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wl-n {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.wl-l {
+  font-weight: 600;
+}
+.wl-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.wl-list li.is-stale .wl-when {
+  color: var(--warn);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .wl-list li {
+    grid-template-columns: 5ch 1fr;
+  }
+  .wl-when {
+    grid-column: 2;
+  }
+}
+
+/* ---------- campaign engagement ---------- */
+.ce-pick select {
+  max-width: 18rem;
+}
+.cg-list {
+  display: grid;
+  align-content: start;
+  flex: none;
+  gap: 12px;
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.cg-list li {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cg-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+}
+.cg-name svg {
+  flex: none;
+  color: var(--warn);
+}
+.cg-why {
+  padding-left: 20px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.cg-none {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 16px;
+  font-weight: 600;
+}
+.ce-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--warn);
+  white-space: nowrap;
+}
+.ce-cpe {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.ce-bar {
+  display: inline-block;
+  width: 96px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.ce-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #257de0;
+}
+@media (max-width: 640px) {
+  .ce-bar {
+    width: 64px;
+  }
+  .ce-pick,
+  .ce-pick select {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+/* ---------- social media engagement ---------- */
+.soc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 8px 0 16px;
+}
+.soc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.soc-card.is-off {
+  background: var(--bg);
+}
+.soc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.soc-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.soc-name {
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.soc-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.soc-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.soc-stats dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.soc-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.soc-noun,
+.soc-why {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.soc-card .dbars-plot {
+  height: 72px;
+}
+.soc-top {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.soc-card code {
+  font-size: 0.8125rem;
+}
+@media (max-width: 1100px) {
+  .soc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* the last day's label hangs inward, so it never spills past the panel */
+.dbars-axis span:last-child {
+  display: flex;
+  justify-content: flex-end; /* wider than its column, so it overflows to the left */
+}
+
+.notice.unverified {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.notice.unverified svg {
+  flex: none;
+  margin-top: 2px;
+}

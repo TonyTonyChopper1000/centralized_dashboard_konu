@@ -154,6 +154,142 @@ Business leads
 Source
 Meta Ads · ad account Konu Proptech Active
 
+Spend and engagement, day by day
+
+Last 30 days · engagement is reactions, comments, shares, saves, clicks and video plays on the ads
+
+Campaign
+All campaigns
+Sky Villas Kokapet | Leads | Nov
+Aurum Tellapur | Leads
+Konu Commercial | Awareness
+Retargeting | All projects
+Hiring | Sales associates Hyderabad
+
+IN SHORT
+All campaigns spent ₹88,886 for 31,150 engagements (₹2.85 each). The most engagement came on 17 Nov (1,521).
+
+Spent each day
+
+Peak ₹3,311 in a day · point at a day
+
+7 Nov
+14 Nov
+21 Nov
+28 Nov
+5 Dec
+Engagement each day
+
+Peak 1,521 in a day · point at a day
+
+7 Nov
+14 Nov
+21 Nov
+28 Nov
+5 Dec
+
+Source
+Meta Ads · daily campaign insights: spend and post engagement
+
+Needs attention
+
+Campaigns that spent ₹1,000+ in 30 days and got little engagement for it
+
+Retargeting | All projects
+₹45.16 per engagement, 4.2× the usual ₹10.69
+
+Each campaign is compared with others that have the same goal, so lead ads aren’t judged as if they were awareness ads.
+
+Which campaigns get the most for the money
+
+Last 30 days · a shorter bar is cheaper engagement
+
+IN SHORT
+“Konu Commercial | Awareness” gets engagement cheapest (₹0.58 each); “Retargeting | All projects” costs the most (₹45.16 each).
+
+Campaign	Goal	Spent	Engagements	Cost per engagement	Leads
+Sky Villas Kokapet | Leads | Nov	Leads	₹40,689	4,178	
+₹9.74	60
+Aurum Tellapur | Leads	Leads	₹26,224	2,252	
+₹11.64	60
+Konu Commercial | Awareness	Awareness	₹14,053	24,133	
+₹0.58	—
+Not recorded
+
+Retargeting | All projects
+Needs attention	Leads	₹4,290	95	
+₹45.16	—
+Not recorded
+
+Hiring | Sales associates Hyderabad	Leads	₹3,630	492	
+₹7.38	60
+
+Source
+Meta Ads · daily campaign insights: spend, post engagement and leads
+
+Social media engagement
+
+Facebook Page, Instagram and YouTube · posts from the last 30 days · not paid ads
+
+IN SHORT
+Instagram drew the most engagement: 3,910 from 14 posts. 1 platform is not connected yet.
+
+Facebook
+Konu Proptech
+Followers
+12,840
+Posts
+9
+Engagement
+2,140
+Per post
+238
+
+Engagement = reactions, comments and shares on posts from the last 30 days
+
+Peak 478 in a day · point at a day
+
+7 Nov
+14 Nov
+21 Nov
+28 Nov
+5 Dec
+
+Best post: Sky Villas Kokapet: site walk-through this Sunday · 29 Nov · 512
+
+Instagram
+@konu.proptech
+Followers
+8,710
+Posts
+14
+Engagement
+3,910
+Per post
+279
+
+Engagement = likes and comments on posts from the last 30 days
+
+Peak 464 in a day · point at a day
+
+7 Nov
+14 Nov
+21 Nov
+28 Nov
+5 Dec
+
+Best post: Before and after: a 3 BHK in Tellapur · 24 Nov · 864
+
+YouTube
+Not connected
+
+YouTube is not connected yet
+
+Add YOUTUBE_API_KEY and YOUTUBE_CHANNEL_ID in Vercel’s Environment Variables, then redeploy.
+
+Source
+Meta Graph API and YouTube Data API · Page posts, Instagram media and channel videos
+
 Month by month
 
 Hiring applicants are kept out of leads and cost per lead

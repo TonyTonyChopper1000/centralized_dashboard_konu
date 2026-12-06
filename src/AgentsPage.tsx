@@ -1,13 +1,13 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { ArrowRight, ExternalLink, MapPin, Search, TriangleAlert, X } from 'lucide-react'
 import type { Alert } from './data'
-import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon, UnverifiedNote } from './ui'
 import { Breakdown } from './breakdown'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
 import { ZPipeline } from './zohocharts'
-import { AGENTS_AS_OF, AGENTS_SHEET_URL, AGENTS_SOURCE, AREAS, FORM, LEADS, ONBOARDED, RAW_ROWS, type Group, type LeadStatus } from './agents'
+import { AGENTS_AS_OF, AGENTS_VERIFIED, AGENTS_SHEET_URL, AGENTS_SOURCE, AREAS, FORM, LEADS, ONBOARDED, RAW_ROWS, type Group, type LeadStatus } from './agents'
 import { BY_AREA, BY_GROUP, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
 
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0)
@@ -208,6 +208,8 @@ export default function AgentsPage() {
           </a>
         }
       />
+
+      {!AGENTS_VERIFIED && <UnverifiedNote asOf={shortDate(AGENTS_AS_OF)} />}
 
       <KpiGrid label="Agent numbers">
         {items.map((f) => (

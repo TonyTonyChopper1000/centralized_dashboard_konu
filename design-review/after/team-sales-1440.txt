@@ -197,3 +197,56 @@ Busy
 
 Source
 Zoho CRM · Calls, Meetings, Tasks and Follow-Up Logs
+
+Follow-ups, day by day
+
+Entries in Zoho’s follow-up log, last 30 days
+
+IN SHORT
+118 follow-ups logged in the last 7 days (up from 104 the week before); the latest on 5 Dec.
+
+Peak 29 in a day · point at a day
+
+7 Nov
+14 Nov
+21 Nov
+28 Nov
+5 Dec
+Why the follow-ups were made
+Site visit reminder
+410
+Price discussion
+320
+Documents pending
+190
+Not reachable, call back
+170
+Requirement change
+90
+Not mentioned
+260
+
+From the “Follow-up reason” field, all entries.
+
+Source
+Zoho CRM · Follow-Up module: created time and reason
+
+Won and lost: is it up to date?
+
+Counts from Zoho, with the date each was last changed
+
+IN SHORT
+Deals won hasn’t been updated in Zoho for over 30 days. Ask Sales to mark won and lost in Zoho so these numbers are right.
+
+6
+Deals won · 0 in the last 30 days
+Not updated since 19 Oct
+25
+Deals lost · 3 in the last 30 days
+Updated 29 Nov
+7
+Leads lost
+Updated 2 Dec
+
+Source
+Zoho CRM · Deals: Stage and stage-change time; Leads: Client Status

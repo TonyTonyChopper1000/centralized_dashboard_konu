@@ -6,6 +6,8 @@
 
 export const AGENTS_AS_OF = '2026-11-30'
 export const AGENTS_SOURCE = 'Hyd Agents & Developers sheet'
+// The action tracker (3 Dec) asks for this data to be rechecked before it is relied on. Set to true once it has been.
+export const AGENTS_VERIFIED = false
 export const AGENTS_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1QmV7dZLrODDX87kdjtBj-p8amHGSQp0dHSCIwueyOXM/edit'
 
 export type Group = 'agent' | 'developer' | 'project' | 'workspace' | 'untyped' | 'other'

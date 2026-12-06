@@ -5,6 +5,9 @@ Watch
 
 Snapshot · 30 Nov
 Open the sheet
+
+Not verified yet. These numbers and locations come from the agent data shared by Rohith (read 30 Nov). It is being rechecked, so treat them as a draft for now.
+
 Leads in the sheet
 849
 383 repeats removed from 1,232 rows

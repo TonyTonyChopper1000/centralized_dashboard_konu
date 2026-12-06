@@ -216,6 +216,44 @@ export function MiniBars({ items, format = count }: { items: { label: string; va
   )
 }
 
+/* ---------- one bar per day (30 days): a label once a week, the value on hover ---------- */
+
+const dayLabel = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+
+export function DailyBars({ days, noun, format = count }: { days: { date: string; value: number }[]; noun: string; format?: (n: number) => string }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const peak = Math.max(1, ...days.map((d) => d.value))
+  const total = days.reduce((s, d) => s + d.value, 0)
+  const on = hover === null ? null : days[hover]
+  return (
+    <figure className="dbars" aria-label={`${format(total)} ${noun} over ${days.length} days, ${dayLabel(days[0].date)} to ${dayLabel(days[days.length - 1].date)}`}>
+      <p className="dbars-read" aria-hidden>
+        {on ? (
+          <>
+            <strong>{format(on.value)}</strong> {noun} on {dayLabel(on.date)}
+          </>
+        ) : (
+          <>
+            Peak <strong>{format(peak === 1 && total === 0 ? 0 : peak)}</strong> in a day · point at a day
+          </>
+        )}
+      </p>
+      <div className="dbars-plot" onMouseLeave={() => setHover(null)} aria-hidden>
+        {days.map((d, i) => (
+          <span key={d.date} className={`dbar ${hover === i ? 'is-on' : ''} ${d.value === 0 ? 'is-zero' : ''}`} onMouseEnter={() => setHover(i)}>
+            <span style={{ height: `${d.value ? Math.max(4, (d.value / peak) * 100) : 0}%` }} />
+          </span>
+        ))}
+      </div>
+      <div className="dbars-axis" aria-hidden>
+        {days.map((d, i) => (
+          <span key={d.date}>{(days.length - 1 - i) % 7 === 0 ? dayLabel(d.date) : ''}</span>
+        ))}
+      </div>
+    </figure>
+  )
+}
+
 export function RankBars({ items }: { items: { label: string; count: number }[] }) {
   const peak = Math.max(1, ...items.map((i) => i.count))
   return (

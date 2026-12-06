@@ -5,6 +5,9 @@ Agent map
 Snapshot · 30 Nov
 Agents only
 All leads
+
+Not verified yet. These numbers and locations come from the agent data shared by Rohith (read 30 Nov). It is being rechecked, so treat them as a draft for now.
+
 On the map
 Leads by area
 Exact points (42)

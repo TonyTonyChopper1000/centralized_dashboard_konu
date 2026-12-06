@@ -41,6 +41,21 @@ export const meta = {
     { id: 'c4', name: 'Hiring | Sales associates Hyderabad', project: 'Hiring', goal: 'Leads', hiring: true, running: true, dailyBudget: 400, spend30: 5200, leads30: 9, updated: iso(20000) },
     { id: 'c5', name: 'Retargeting | All projects', project: 'Other', goal: 'Leads', hiring: false, running: true, dailyBudget: 300, spend30: 4300, leads30: 8, updated: iso(40000) },
   ],
+  campaignDaily: {
+    days: Array.from({ length: 30 }, (_, i) => day(29 - i)),
+    campaigns: [
+      ['c1', 'Sky Villas Kokapet | Leads | Nov', PROJ[0], 'Leads', 1370, 9.2],
+      ['c2', 'Aurum Tellapur | Leads', PROJ[1], 'Leads', 880, 11],
+      ['c3', 'Konu Commercial | Awareness', PROJ[2], 'Awareness', 470, 0.55],
+      ['c5', 'Retargeting | All projects', 'Other', 'Leads', 143, 42],
+      ['c4', 'Hiring | Sales associates Hyderabad', 'Hiring', 'Leads', 173, 7],
+    ].map(([id, name, project, goal, perDay, cpe], k) => ({
+      id, name, project, goal, running: true, hiring: project === 'Hiring',
+      spend: Array.from({ length: 30 }, (_, i) => Math.round(perDay * (0.7 + ((i * (k + 3)) % 7) / 10))),
+      engagement: Array.from({ length: 30 }, (_, i) => Math.round((perDay * (0.7 + ((i * (k + 3)) % 7) / 10)) / cpe * (0.8 + ((i * 5) % 4) / 10))),
+      leads: Array.from({ length: 30 }, (_, i) => (goal === 'Leads' ? (i * (k + 2)) % 5 : 0)),
+    })),
+  },
   projects: [
     { name: PROJ[0], spend30: 41200, leads30: 102, running: true, hiring: false },
     { name: PROJ[1], spend30: 26400, leads30: 61, running: true, hiring: false },
@@ -179,6 +194,7 @@ export const zoho = {
     byCampaign: zc([['Sky Villas Kokapet Nov', 410], ['Aurum Tellapur', 260], ['Retargeting', 150]]),
     byInterest: zc([['3 BHK', 700], ['Villa', 420], ['Commercial', 190], ['Plot', 140]]),
     byPlatform: zc([['Facebook', 520], ['Instagram', 300], ['NoBroker', 310], ['99acres', 290], ['Housing.com', 110]]),
+    lost: 7, lostReasons: [], lastLost: iso(1440 * 3),
   },
   deals: {
     total: 92, open: 61, openValue: 312000000, weighted: 88000000, won: 6, wonValue: 42200000, lost: 25, lostValue: 61000000, withAmount: 70,
@@ -192,6 +208,7 @@ export const zoho = {
     ],
     lossReasons: zc([['Budget', 9], ['Location', 7], ['Bought elsewhere', 5], ['No response', 4]]),
     closingSoon: 5, pastClose: 8, stuck14: 11,
+    won30: 0, lost30: 3, lastWon: iso(1440 * 47), lastLost: iso(1440 * 6),
   },
   activity: {
     calls: { total: 6420, last30: 890, prev30: 940, avgMinutes: 3.4, byResult: zc([['Connected', 520], ['Not reachable', 240], ['Busy', 130]]), byType: zc([['Outbound', 800], ['Inbound', 90]]), weekly: Array.from({ length: 12 }, (_, i) => ({ week: day(7 * (11 - i) + 4), count: 180 + ((i * 29) % 80) })) },
@@ -200,9 +217,28 @@ export const zoho = {
     siteVisits: 41,
     offers: 13,
     followUpLogs: 2210,
+    followUps: {
+      daily: Array.from({ length: 30 }, (_, i) => ({ date: day(29 - i), count: [12, 18, 9, 0, 22, 25, 17][i % 7] + (i % 5) })),
+      last7: 118, prev7: 104, last: iso(180), reasonField: 'Follow-up reason',
+      reasons: zc([['Site visit reminder', 410], ['Price discussion', 320], ['Documents pending', 190], ['Not reachable, call back', 170], ['Requirement change', 90], ['Not mentioned', 260]]),
+    },
   },
   alerts: [
     { id: 'untouched', level: 'bad', text: '664 enquiries have no status yet', },
     { id: 'pastclose', level: 'warn', text: '8 deals are past their closing date' },
+  ],
+}
+
+// organic social, last 30 days (YouTube not connected, to show that state)
+const sdays = Array.from({ length: 30 }, (_, i) => day(29 - i))
+const spark = (seed, every) => sdays.map((_, i) => (i % every === seed % every ? 80 + ((i * seed * 37) % 400) : 0))
+export const social = {
+  ok: true,
+  fetchedAt: iso(2),
+  days: sdays,
+  platforms: [
+    { key: 'facebook', ok: true, name: 'Konu Proptech', url: 'https://facebook.com/', followers: 12840, posts30: 9, engagement30: 2140, views30: null, daily: spark(3, 3), top: [{ title: 'Sky Villas Kokapet: site walk-through this Sunday', date: iso(1440 * 6), engagement: 512, url: null }] },
+    { key: 'instagram', ok: true, name: '@konu.proptech', url: 'https://instagram.com/', followers: 8710, posts30: 14, engagement30: 3910, views30: null, daily: spark(2, 2), top: [{ title: 'Before and after: a 3 BHK in Tellapur', date: iso(1440 * 11), engagement: 864, url: null }] },
+    { key: 'youtube', ok: false, error: 'YouTube is not connected yet', missing: ['YOUTUBE_API_KEY', 'YOUTUBE_CHANNEL_ID'] },
   ],
 }
