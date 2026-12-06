@@ -553,16 +553,55 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
 
 /* ---------- Vercel handler: GET /api/meta ---------- */
 
-type Req = { query?: Record<string, string | string[]> }
+type Req = { query?: Record<string, string | string[]>; headers?: Record<string, string | string[] | undefined> }
 type Res = {
   setHeader: (k: string, v: string) => void
   status: (code: number) => { json: (body: unknown) => void }
 }
 
+/* ---------- only signed-in dashboard users may read this ----------
+   The browser sends its Supabase session token; Supabase confirms it, and a confirmed token is trusted for five
+   minutes. Repeated in each api/*.ts on purpose: every file here is its own Vercel function. */
+const signedIn = new Map<string, number>()
+async function signInCheck(env: Env, header: string | string[] | undefined): Promise<'yes' | 'no' | 'unset' | 'down'> {
+  const token = [header].flat()[0]?.match(/^Bearer\s+(\S+)$/i)?.[1]
+  const url = (env.SUPABASE_URL ?? env.VITE_SUPABASE_URL)?.trim().replace(/\/+$/, '')
+  const key = (env.SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY)?.trim()
+  if (!url || !key) return 'unset'
+  if (!token) return 'no'
+  if ((signedIn.get(token) ?? 0) > Date.now()) return 'yes'
+  try {
+    const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8_000) })
+    if (res.status === 401 || res.status === 403) return 'no'
+    if (!res.ok) return 'down'
+    if (signedIn.size > 500) signedIn.clear()
+    signedIn.set(token, Date.now() + 5 * 60_000)
+    return 'yes'
+  } catch {
+    return 'down'
+  }
+}
+
+// answers the request itself and returns false when the caller isn't signed in
+async function allowed(env: Env, req: Req, res: Res) {
+  const check = await signInCheck(env, req.headers?.authorization)
+  if (check === 'yes') return true
+  const [code, error] =
+    check === 'no'
+      ? [401, 'Sign in to the dashboard to see this.']
+      : check === 'unset'
+        ? [500, 'The sign-in check isn’t set up on the server: add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or the VITE_ ones).']
+        : [503, 'Couldn’t confirm the sign-in just now. Try again in a minute.']
+  res.setHeader('Cache-Control', 'no-store')
+  res.status(code as number).json({ ok: false, step: 'sign-in', error })
+  return false
+}
+
 export default async function handler(req: Req, res: Res) {
   // process.env holds Vercel's environment variables (META_ACCESS_TOKEN, META_API_VERSION)
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
+  if (!(await allowed(env, req, res))) return
   const data = await getMetaSummary(env, req.query?.fresh === '1')
-  res.setHeader('Cache-Control', data.ok ? 's-maxage=120, stale-while-revalidate=300' : 'no-store')
+  res.setHeader('Cache-Control', 'no-store')
   res.status(data.ok ? 200 : 502).json(data)
 }
