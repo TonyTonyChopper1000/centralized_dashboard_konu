@@ -275,6 +275,33 @@ export type ZohoSummary =
       ok: true;
       checkedAt: string;
       lastChange: string | null;
+      // Zoho's client list (Contacts): every person, enquiry or not
+      clients: {
+        total: number;
+        new30: number;
+        byStatus: ZCount[];
+        bySource: ZCount[]; // a client tagged with two sources counts once in each
+        byPropertyType: ZCount[];
+        byLocation: ZCount[];
+        byList: ZCount[]; // imported lead lists, typed into the Client Type field
+        byClientType: ZCount[]; // Buyer, Seller, Tenant and the other real client types
+        byCampaign: ZCount[];
+        followUpOpen: number; // last follow-up marked Not Completed
+        followUpDone: number;
+        lastFollowUp: string | null;
+        nextDue: number; // next follow-up date set and still ahead
+        nextOverdue: number; // next follow-up date set and already passed
+        siteVisitDone: number;
+        withEnquiry: number;
+      } | null;
+      // how well the key fields are filled, and values typed in that are not one of the dropdown's options
+      health: {
+        module: string;
+        field: string;
+        filled: number;
+        total: number;
+        offList: ZCount[];
+      }[];
       enquiries: {
         total: number;
         converted: number;
@@ -293,6 +320,13 @@ export type ZohoSummary =
         lost: number; // enquiries marked lost, not interested, junk and the like
         lostReasons: ZCount[]; // from the Leads lost-reason field, when there is one
         lastLost: string | null;
+        byList: ZCount[]; // imported lead lists, typed into the Client Type field
+        byClientType: ZCount[];
+        byForm: ZCount[];
+        byArea: ZCount[]; // the "which area are you interested in" answer on the lead form
+        linkedToClient: number;
+        // the dated note columns added for each calling round, and how many enquiries each has a note in
+        rounds: { label: string; filled: number }[];
       };
       deals: {
         total: number;
@@ -314,6 +348,16 @@ export type ZohoSummary =
         lost30: number;
         lastWon: string | null;
         lastLost: string | null;
+        byType: ZCount[];
+        // money fields the team fills in instead of Amount
+        money: {
+          agreedWon: number; // Final Accepted Price on won deals
+          agreedCount: number;
+          booking: number; // Booking Amount, all deals
+          bookingCount: number;
+          commissionWon: number; // Company Net Commission on won deals
+          commissionAll: number;
+        };
       };
       activity: {
         calls: {
@@ -323,13 +367,20 @@ export type ZohoSummary =
           avgMinutes: number | null;
           byResult: ZCount[];
           byType: ZCount[];
+          byStatus: ZCount[]; // Completed, Cancelled, Overdue, Scheduled
+          byPurpose: ZCount[];
+          overdue: number;
           weekly: { week: string; count: number }[];
         };
-        meetings: { last30: number; next7: number };
+        meetings: { last30: number; next7: number; byVenue: ZCount[] };
         tasks: { open: number; overdue: number };
         siteVisits: number | null;
         offers: number | null;
         followUpLogs: number | null;
+        visits: { byStatus: ZCount[]; upcoming: number; notUpdated: number } | null;
+        offerStatus: ZCount[];
+        offerValue: number;
+        notes: number | null;
         // the follow-up log itself: when entries were made and why (null when the module can't be read)
         followUps: {
           daily: { date: string; count: number }[]; // last 30 days, India time, oldest first
@@ -347,6 +398,7 @@ export type ZohoSummary =
 type Row = Record<string, unknown>;
 type PickField = {
   api_name: string;
+  field_label?: string;
   data_type: string;
   pick_list_values?: {
     display_value: string;
@@ -371,6 +423,9 @@ const LEAD_FIELDS = [
   "I_m_interested_in",
   "Property_Category",
   "Last_Activity_Time",
+  "Client",
+  "which_area_are_you_interested_in",
+  "form_name",
   "Lost_Reason",
   "Reason_for_Lost",
   "Lost_Reason__s",
@@ -386,12 +441,33 @@ const DEAL_FIELDS = [
   "Reason_For_Loss__s",
   "Stage_Modified_Time",
   "Last_Activity_Time",
+  "Type",
+  "Final_Accepted_Price",
+  "Booking_Amount",
+  "Company_Net_Commission_Amount",
+];
+const CONTACT_FIELDS = [
+  "Created_Time",
+  "Modified_Time",
+  "Client_Status",
+  "Lead_Source",
+  "Property_Type",
+  "Preferred_Locations",
+  "Client_Type",
+  "Campaign_Name",
+  "Follow_Up_Status",
+  "Follow_Up_Date",
+  "Next_Follow_Up_Date",
+  "Site_Vist_Completed",
+  "Recent_Inquiry",
 ];
 const CALL_FIELDS = [
   "Call_Start_Time",
   "Call_Duration_in_seconds",
   "Call_Result",
   "Call_Type",
+  "Outgoing_Call_Status",
+  "Call_Purpose",
 ];
 
 async function allRows(
@@ -418,7 +494,15 @@ async function allRows(
     if (!body.info?.more_records) break;
     pageToken = body.info.next_page_token ?? undefined;
   }
-  return rows;
+  // a record that shifts between pages while they are read must count once
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const id = r.id === undefined || r.id === null ? "" : String(r.id);
+    if (!id) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 async function fieldMeta(api: string, token: string, module: string) {
@@ -430,6 +514,7 @@ async function fieldMeta(api: string, token: string, module: string) {
   const list = body.fields ?? [];
   return {
     names: list.length ? new Set(list.map((f) => f.api_name)) : null,
+    list,
     pick: (name: string) =>
       list.find((f) => f.api_name === name)?.pick_list_values ?? [],
   };
@@ -490,6 +575,35 @@ function weekly(times: (number | null)[], weeks = 12) {
     if (w) w.count++;
   }
   return out;
+}
+
+// "Warm Lead", "warm" and "Warm" are one status: drop a trailing "Lead" and fix the case
+const tidyStatus = (s: string) => {
+  if (isNone(s)) return "";
+  const t = s.replace(/\s+leads?$/i, "").trim() || s.trim();
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+};
+const values = (v: unknown): string[] => (Array.isArray(v) ? v.map(text) : [text(v)]).filter((x) => !isNone(x));
+const optionsOf = (picks: { display_value: string; actual_value?: string }[]) =>
+  new Set(picks.flatMap((p) => [p.display_value, p.actual_value ?? ""]).filter((x) => !isNone(x)));
+
+// Sources are typed by hand and by imports ("fb", "Zoho CRM | Instagram"): split them, use one name for each
+const SOURCE_ALIAS: Record<string, string> = { fb: "Facebook", facebook: "Facebook", ig: "Instagram", instagram: "Instagram", "meta ads": "Meta Ads", "zoho crm": "Added in Zoho" };
+function sourcesOf(v: unknown): string[] {
+  const parts = values(v)
+    .flatMap((x) => x.split("|"))
+    .map((x) => x.trim())
+    .filter((x) => !isNone(x))
+    .map((x) => SOURCE_ALIAS[x.toLowerCase()] ?? x);
+  const real = parts.filter((x) => x !== "Added in Zoho");
+  return [...new Set(real.length ? real : parts)];
+}
+
+// One CRM field: how many records fill it, and which typed-in values are not one of the dropdown's options
+function fieldHealth(module: string, field: string, rows: Row[], key: string, options: Set<string> | null) {
+  const filled = rows.filter((r) => (options ? values(r[key]).length > 0 : num(r[key]) > 0)).length;
+  const off = options && options.size ? rows.flatMap((r) => values(r[key]).filter((x) => !options.has(x))) : [];
+  return { module, field, filled, total: rows.length, offList: tally(off, [], "Not mentioned", 6) };
 }
 
 function stageKind(name: string, forecast?: string): ZStage["kind"] {
@@ -670,6 +784,11 @@ export async function zohoSummary(
       zget<{ count?: number }>(api, token, `/${m}/actions/count`)
         .then((c) => c.count ?? 0)
         .catch(() => null);
+    // the team adds a dated note column for each calling round ("Remarks(29-09-2026)"); find them by the date in the name
+    const DATED = /\d{1,2}[-/._]\d{1,2}[-/._]\d{2,4}/;
+    const roundFields = leadMeta.list
+      .filter((f) => /^(text|textarea)$/i.test(f.data_type) && DATED.test(`${f.field_label ?? ""} ${f.api_name}`))
+      .slice(0, 10);
     const [
       leads,
       deals,
@@ -680,12 +799,12 @@ export async function zohoSummary(
       offers,
       followUpLogs,
     ] = await Promise.all([
-      allRows(api, token, "Leads", LEAD_FIELDS, leadMeta.names),
+      allRows(api, token, "Leads", [...LEAD_FIELDS, ...roundFields.map((f) => f.api_name)], leadMeta.names),
       allRows(api, token, "Deals", DEAL_FIELDS, dealMeta.names),
       allRows(api, token, "Calls", CALL_FIELDS, callMeta.names).catch(
         () => [] as Row[],
       ),
-      allRows(api, token, "Events", ["Start_DateTime"], null).catch(
+      allRows(api, token, "Events", ["Start_DateTime", "Meeting_Venue__s"], null).catch(
         () => [] as Row[],
       ),
       allRows(api, token, "Tasks", ["Status", "Due_Date"], null).catch(
@@ -696,14 +815,21 @@ export async function zohoSummary(
       count("Follow_Up_Entries"),
     ]);
     const followUps = await readFollowUps(api, token, now).catch(() => null);
+    // second round, so no more than eight requests run at once
+    const contactMeta = await fieldMeta(api, token, "Contacts");
+    const [contacts, showings, offerRows, notes] = await Promise.all([
+      contactMeta.names ? allRows(api, token, "Contacts", CONTACT_FIELDS, contactMeta.names).catch(() => null) : Promise.resolve(null),
+      allRows(api, token, "Showings", ["Status", "Showing_DateTime"], null).catch(() => null),
+      allRows(api, token, "Offers", ["Offer_Status", "Offer_Price"], null).catch(() => [] as Row[]),
+      count("Notes"),
+    ]);
 
     /* enquiries */
     const created = leads.map((l) => time(l.Created_Time));
     const inWindow = (t: number | null, from: number, to: number) =>
       t !== null && t >= now - from * DAY && t < now - to * DAY;
     // lead temperature: same word in any case is one status; coldest first
-    const tidy = (s: string) =>
-      isNone(s) ? "" : s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    const tidy = tidyStatus;
     const statusOrder = [
       "Not mentioned",
       "New",
@@ -746,7 +872,20 @@ export async function zohoSummary(
     const lostLeads = leads.filter((l) => LOST.test(text(l.Client_Status)));
     const lostLeadTimes = lostLeads.map((l) => time(l.Modified_Time)).filter((t): t is number => t !== null);
     const leadReason = (l: Row) => text(l.Lost_Reason ?? l.Reason_for_Lost ?? l.Lost_Reason__s ?? l.Reason_For_Loss__s);
+    const leadTypes = optionsOf(leadMeta.pick("Lead_Type"));
+    const leadTypeVals = leads.flatMap((l) => values(l.Lead_Type));
     const enquiries = {
+      byList: tally(leadTypeVals.filter((v) => !leadTypes.has(v)), [], "Not mentioned", 8),
+      byClientType: tally(leadTypeVals.filter((v) => leadTypes.has(v))),
+      byForm: tally(leads.flatMap((l) => values(l.form_name)), [], "Not mentioned", 6),
+      byArea: tally(
+        leads.flatMap((l) => values(l.which_area_are_you_interested_in)).map((a) => a.replace(/_/g, " ").replace(/\s+/g, " ").trim()).map((a) => a.charAt(0).toUpperCase() + a.slice(1)),
+        [],
+        "Not mentioned",
+        8,
+      ),
+      linkedToClient: leads.filter((l) => l.Client !== null && l.Client !== undefined && l.Client !== "").length,
+      rounds: roundFields.map((f) => ({ label: f.field_label ?? f.api_name, filled: leads.filter((l) => values(l[f.api_name]).length > 0).length })),
       lost: lostLeads.length,
       lostReasons: lostLeads.some((l) => !isNone(leadReason(l))) ? tally(lostLeads.map(leadReason), [], "Not mentioned", 6) : [],
       lastLost: lostLeadTimes.length ? new Date(Math.max(...lostLeadTimes)).toISOString() : null,
@@ -884,7 +1023,60 @@ export async function zohoSummary(
       lost30: lostDeals.filter((d) => movedWithin(d, 30)).length,
       lastWon: newest(wonDeals),
       lastLost: newest(lostDeals),
+      byType: tally(deals.map((d) => text(d.Type))),
+      money: {
+        agreedWon: wonDeals.reduce((n, d) => n + num(d.Final_Accepted_Price), 0),
+        agreedCount: deals.filter((d) => num(d.Final_Accepted_Price) > 0).length,
+        booking: deals.reduce((n, d) => n + num(d.Booking_Amount), 0),
+        bookingCount: deals.filter((d) => num(d.Booking_Amount) > 0).length,
+        commissionWon: wonDeals.reduce((n, d) => n + num(d.Company_Net_Commission_Amount), 0),
+        commissionAll: deals.reduce((n, d) => n + num(d.Company_Net_Commission_Amount), 0),
+      },
     };
+
+    /* clients (Contacts) */
+    let clients: Extract<ZohoSummary, { ok: true }>["clients"] = null;
+    if (contacts) {
+      const clientTypes = optionsOf(contactMeta.pick("Client_Type"));
+      const typeVals = contacts.flatMap((c) => values(c.Client_Type));
+      const fuTimes = contacts.map((c) => time(c.Follow_Up_Date)).filter((t): t is number => t !== null);
+      const nextT = contacts.map((c) => time(c.Next_Follow_Up_Date)).filter((t): t is number => t !== null);
+      const cStatusOrder = ["Not mentioned", "New", "Cold", "Warm", "Hot", ...contactMeta.pick("Client_Status").map((p) => tidy(p.display_value))];
+      clients = {
+        total: contacts.length,
+        new30: contacts.filter((c) => inWindow(time(c.Created_Time), 30, 0)).length,
+        byStatus: tally(contacts.map((c) => tidy(text(c.Client_Status))), cStatusOrder),
+        bySource: tally(contacts.flatMap((c) => { const s = sourcesOf(c.Lead_Source); return s.length ? s : [""]; }), [], "Not mentioned", 7),
+        byPropertyType: tally(contacts.flatMap((c) => values(c.Property_Type))),
+        byLocation: tally(contacts.flatMap((c) => values(c.Preferred_Locations)).filter((x) => x.toLowerCase() !== "option"), [], "Not mentioned", 8),
+        byList: tally(typeVals.filter((v) => !clientTypes.has(v)), [], "Not mentioned", 8),
+        byClientType: tally(typeVals.filter((v) => clientTypes.has(v))),
+        byCampaign: tally(contacts.flatMap((c) => values(c.Campaign_Name)), [], "Not mentioned", 6),
+        followUpOpen: contacts.filter((c) => /not\s*completed/i.test(text(c.Follow_Up_Status))).length,
+        followUpDone: contacts.filter((c) => /^completed$/i.test(text(c.Follow_Up_Status))).length,
+        lastFollowUp: fuTimes.length ? new Date(Math.max(...fuTimes)).toISOString() : null,
+        nextDue: nextT.filter((t) => t >= now).length,
+        nextOverdue: nextT.filter((t) => t < now).length,
+        siteVisitDone: contacts.filter((c) => c.Site_Vist_Completed === true).length,
+        withEnquiry: contacts.filter((c) => c.Recent_Inquiry !== null && c.Recent_Inquiry !== undefined && c.Recent_Inquiry !== "").length,
+      };
+    }
+
+    /* CRM data health */
+    const health = [
+      fieldHealth("Enquiries", "Client Status", leads, "Client_Status", optionsOf(leadMeta.pick("Client_Status"))),
+      fieldHealth("Enquiries", "Enquiry Source", leads, "Lead_Source", optionsOf(leadMeta.pick("Lead_Source"))),
+      fieldHealth("Enquiries", "Client Type", leads, "Lead_Type", leadTypes),
+      ...(contacts
+        ? [
+            fieldHealth("Clients", "Client Status", contacts, "Client_Status", optionsOf(contactMeta.pick("Client_Status"))),
+            fieldHealth("Clients", "Enquiry Source", contacts, "Lead_Source", optionsOf(contactMeta.pick("Lead_Source"))),
+            fieldHealth("Clients", "Client Type", contacts, "Client_Type", optionsOf(contactMeta.pick("Client_Type"))),
+            fieldHealth("Clients", "Property Type", contacts, "Property_Type", optionsOf(contactMeta.pick("Property_Type"))),
+          ]
+        : []),
+      fieldHealth("Deals", "Amount", deals, "Amount", null),
+    ];
 
     /* activity */
     const callTimes = calls.map((c) => time(c.Call_Start_Time));
@@ -912,9 +1104,15 @@ export async function zohoSummary(
           6,
         ),
         byType: tally(calls.map((c) => text(c.Call_Type))),
+        byStatus: tally(calls.map((c) => text(c.Outgoing_Call_Status)).filter((x) => !isNone(x))),
+        byPurpose: tally(
+          calls.map((c) => text(c.Call_Purpose)).filter((x) => !isNone(x)).map((x) => (/^follow.?up$/i.test(x) ? "Follow-up" : x)),
+        ),
+        overdue: calls.filter((c) => /overdue/i.test(text(c.Outgoing_Call_Status))).length,
         weekly: weekly(callTimes),
       },
       meetings: {
+        byVenue: tally(events.map((e) => text(e.Meeting_Venue__s)).filter((x) => !isNone(x))),
         last30: eventTimes.filter((t) => inWindow(t, 30, 0)).length,
         next7: eventTimes.filter(
           (t) => t !== null && t >= now && t < now + 7 * DAY,
@@ -930,6 +1128,17 @@ export async function zohoSummary(
       siteVisits,
       offers,
       followUpLogs,
+      visits: showings
+        ? {
+            byStatus: tally(showings.map((v) => text(v.Status))),
+            upcoming: showings.filter((v) => { const t = time(v.Showing_DateTime); return t !== null && t >= now; }).length,
+            // still "Scheduled" after the visit time has passed: the result was never entered
+            notUpdated: showings.filter((v) => { const t = time(v.Showing_DateTime); return /scheduled/i.test(text(v.Status)) && t !== null && t < now; }).length,
+          }
+        : null,
+      offerStatus: tally(offerRows.map((o) => text(o.Offer_Status))),
+      offerValue: offerRows.filter((o) => /accept/i.test(text(o.Offer_Status))).reduce((n, o) => n + num(o.Offer_Price), 0),
+      notes,
       followUps,
     };
 
@@ -959,6 +1168,18 @@ export async function zohoSummary(
         level: "warn",
         text: `${dealsOut.stuck14} deal${dealsOut.stuck14 === 1 ? "" : "s"} stuck in one stage for 2+ weeks`,
       });
+    if (activity.calls.overdue > 0)
+      alerts.push({
+        id: "z-calls-overdue",
+        level: "warn",
+        text: `${activity.calls.overdue} scheduled call${activity.calls.overdue === 1 ? " is" : "s are"} overdue in Zoho`,
+      });
+    if (activity.visits && activity.visits.notUpdated > 0)
+      alerts.push({
+        id: "z-visits",
+        level: "warn",
+        text: `${activity.visits.notUpdated} site visit${activity.visits.notUpdated === 1 ? " has passed but still says" : "s have passed but still say"} Scheduled`,
+      });
     if (activity.tasks.overdue > 0)
       alerts.push({
         id: "z-tasks",
@@ -966,7 +1187,7 @@ export async function zohoSummary(
         text: `${activity.tasks.overdue} CRM task${activity.tasks.overdue === 1 ? "" : "s"} overdue`,
       });
 
-    const touched = [...leads, ...deals]
+    const touched = [...leads, ...deals, ...(contacts ?? [])]
       .map((r) => time(r.Modified_Time))
       .filter((t): t is number => t !== null);
     const data: ZohoSummary = {
@@ -975,6 +1196,8 @@ export async function zohoSummary(
       lastChange: touched.length
         ? new Date(Math.max(...touched)).toISOString()
         : null,
+      clients,
+      health,
       enquiries,
       deals: dealsOut,
       activity,

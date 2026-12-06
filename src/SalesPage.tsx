@@ -18,6 +18,7 @@ import {
 } from "./bizcharts";
 import { pipelineSteps, refreshZoho, statusCount, useZoho } from "./zoho";
 import { ZDeals, ZPipeline, ZTemperature, ZWeeks } from "./zohocharts";
+import { ZClients, ZFieldWork, ZHealth, ZOrigins } from "./zohomore";
 
 // biggest first, for the plain one-line summaries
 const bySize = <T extends { count: number }>(xs: T[]) => [...xs].sort((a, b) => b.count - a.count);
@@ -206,6 +207,8 @@ function ZohoSection() {
                   <p className="zhint">
                     No deal amounts are filled in Zoho yet. Add them and the
                     pipeline value shows here.
+                    {d.deals.money.agreedWon > 0 &&
+                      ` Won deals carry an agreed price of ${compactRupees(d.deals.money.agreedWon)}.`}
                   </p>
                 ) : (
                   <p className="zhint">
@@ -337,8 +340,16 @@ function ZohoSection() {
           </div>
 
           <div className="mk-grid two">
+            <ZClients d={d} />
+            <ZOrigins d={d} />
+          </div>
+          <div className="mk-grid two">
             <FollowUpDays d={d} />
             <WonLost d={d} />
+          </div>
+          <div className="mk-grid two">
+            <ZFieldWork d={d} />
+            <ZHealth d={d} />
           </div>
         </>
       )}
