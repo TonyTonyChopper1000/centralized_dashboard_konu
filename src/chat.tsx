@@ -9,6 +9,8 @@ import { useBusiness } from './business'
 import { useZoho } from './zoho'
 import { apiFetch } from './session'
 import { dashboardSnapshot, todayLabel } from './chatdata'
+import { ChartPending, ChatChart } from './chatchart'
+import { readChart } from './chatspec'
 
 type Msg = { id: number; who: 'you' | 'pulse'; text: string; busy?: boolean; failed?: boolean }
 
@@ -41,7 +43,24 @@ function inline(text: string): ReactNode[] {
   return out
 }
 
-function Answer({ text }: { text: string }) {
+// A chart arrives as a ```chart block of JSON (api/_chat-prompt.ts). An unclosed block is still streaming.
+function Answer({ text, done }: { text: string; done: boolean }) {
+  const parts: ReactNode[] = []
+  let last = 0
+  for (const m of text.matchAll(/```chart[^\S\n]*\n?([\s\S]*?)(```|$)/g)) {
+    if (m.index > last) parts.push(<Prose key={`t${last}`} text={text.slice(last, m.index)} />)
+    if (!m[2] && !done) parts.push(<ChartPending key={`c${m.index}`} />)
+    else {
+      const spec = readChart(m[1].trim())
+      parts.push(typeof spec === 'string' ? <p key={`c${m.index}`} className="cc-note">{spec}</p> : <ChatChart key={`c${m.index}`} spec={spec} />)
+    }
+    last = m.index + m[0].length
+  }
+  if (last < text.length) parts.push(<Prose key={`t${last}`} text={text.slice(last)} />)
+  return <>{parts}</>
+}
+
+function Prose({ text }: { text: string }) {
   const blocks: ReactNode[] = []
   let list: string[] = []
   const flush = () => {
@@ -273,7 +292,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
             ) : (
               <ol className="chat-log" aria-live="polite" aria-busy={busy}>
                 {msgs.map((m) => (
-                  <li key={m.id} className={`chat-msg is-${m.who} ${m.failed ? 'is-failed' : ''}`}>
+                  <li key={m.id} className={`chat-msg is-${m.who} ${m.failed ? 'is-failed' : ''} ${m.who === 'pulse' && m.text.includes('```chart') ? 'has-chart' : ''}`}>
                     <span className="sr-only">{m.who === 'you' ? 'You:' : 'Pulse:'}</span>
                     {m.who === 'you' ? (
                       <p>{m.text}</p>
@@ -285,7 +304,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
                         <i aria-hidden />
                       </p>
                     ) : (
-                      <Answer text={m.text} />
+                      <Answer text={m.text} done={!m.busy} />
                     )}
                   </li>
                 ))}

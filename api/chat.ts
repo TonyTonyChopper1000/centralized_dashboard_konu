@@ -11,7 +11,8 @@ type Turn = { role: 'user' | 'assistant'; content: string }
 export type ChatBody = { messages: Turn[]; data: unknown; today: string }
 
 const MAX_TURNS = 40
-const MAX_CHARS = 4_000 // one message
+const MAX_CHARS = 4_000 // one message from the person
+const MAX_ANSWER = 12_000 // one earlier answer sent back as history: a chart's numbers make answers longer
 const MAX_DATA = 600_000 // the dashboard snapshot, as JSON
 
 /* ---------- checking what the browser sent ---------- */
@@ -22,7 +23,7 @@ function readBody(raw: unknown): ChatBody | string {
   if (b.messages.length > MAX_TURNS) return 'This chat is long. Start a new one to keep going.'
   for (const [i, m] of b.messages.entries()) {
     if (!m || typeof m.content !== 'string' || !m.content.trim()) return 'A message was empty.'
-    if (m.content.length > MAX_CHARS) return 'That message is too long. Keep it under 4,000 characters.'
+    if (m.content.length > (m.role === 'assistant' ? MAX_ANSWER : MAX_CHARS)) return 'That message is too long. Keep it under 4,000 characters.'
     if (m.role !== (i % 2 === 0 ? 'user' : 'assistant')) return 'The conversation is out of order.'
   }
   if (b.messages.length % 2 === 0) return 'The last message must be yours.'
