@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { MetaSummary } from '../api/meta'
 import type { Alert, Metric, Status, Team } from './data'
+import { apiFetch } from './session'
 
 export type MetaOk = Extract<MetaSummary, { ok: true }>
 export type Change = { key: string; text: string; tone: 'up' | 'down' | 'info' }
@@ -137,7 +138,7 @@ let inflight: Promise<void> | null = null
 export function refreshMeta(force = false) {
   if (inflight) return inflight
   emit({ loading: true })
-  inflight = fetch(`/api/meta${force ? '?fresh=1' : ''}`, { headers: { Accept: 'application/json' } })
+  inflight = apiFetch(`/api/meta${force ? '?fresh=1' : ''}`, { headers: { Accept: 'application/json' } })
     .then(async (r) => {
       const body = (await r.json().catch(() => null)) as MetaSummary | null
       if (!body) throw new Error(`Server returned ${r.status}`)

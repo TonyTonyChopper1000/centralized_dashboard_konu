@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { ZohoSummary } from "../api/zoho";
 import type { Alert, Metric, Team } from "./data";
 import { ago, count, type Change } from "./meta";
+import { apiFetch } from "./session";
 
 export type ZohoOk = Extract<ZohoSummary, { ok: true }>;
 
@@ -183,7 +184,7 @@ let inflight: Promise<void> | null = null;
 export function refreshZoho(force = false) {
   if (inflight) return inflight;
   emit({ loading: true });
-  inflight = fetch(`/api/zoho${force ? "?fresh=1" : ""}`)
+  inflight = apiFetch(`/api/zoho${force ? "?fresh=1" : ""}`)
     .then(async (r) => {
       const body = (await r.json().catch(() => null)) as ZohoSummary | null;
       if (!body) throw new Error(`Server returned ${r.status}`);

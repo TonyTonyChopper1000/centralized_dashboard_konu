@@ -8,6 +8,7 @@ import { DailyBars } from './bizcharts'
 import { InShort, StatusIcon } from './ui'
 import { Nil } from './bits'
 import { count, shortDate } from './meta'
+import { apiFetch } from './session'
 
 let cached: SocialSummary | null = null
 
@@ -17,8 +18,11 @@ function useSocial() {
   useEffect(() => {
     if (cached) return
     let live = true
-    fetch('/api/social')
-      .then((r) => r.json() as Promise<SocialSummary>)
+    apiFetch('/api/social')
+      .then((r) => {
+        if (!r.ok) throw new Error(`Server returned ${r.status}`)
+        return r.json() as Promise<SocialSummary>
+      })
       .then((d) => {
         cached = d
         if (live) setData(d)

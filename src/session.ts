@@ -34,6 +34,17 @@ export function signOut() {
   void supabase?.auth.signOut({ scope: 'local' })
 }
 
+// Every /api call carries the signed-in session, because the data endpoints answer only signed-in users.
+// If the server says the session is no longer valid, return to the front door.
+export async function apiFetch(path: string, init: RequestInit = {}) {
+  const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
+  const headers = new Headers(init.headers)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(path, { ...init, headers })
+  if (res.status === 401) window.dispatchEvent(new Event(SIGN_OUT_EVENT))
+  return res
+}
+
 // a session that ends elsewhere (expired, signed out in another tab) also returns to the front door
 export function watchSession() {
   if (!supabase) return () => {}

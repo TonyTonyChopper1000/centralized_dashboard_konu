@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import type { Business, Stage } from '../api/excel'
 import type { Alert, Metric, Status, Team } from './data'
 import { ago, compactRupees, count, rupees, type Change } from './meta'
+import { apiFetch } from './session'
 
 export type BizOk = Extract<Business, { ok: true }>
 
@@ -119,7 +120,7 @@ let inflight: Promise<void> | null = null
 export function refreshBusiness(force = false) {
   if (inflight) return inflight
   emit({ loading: true })
-  inflight = fetch(`/api/excel?business=1${force ? '&fresh=1' : ''}`)
+  inflight = apiFetch(`/api/excel?business=1${force ? '&fresh=1' : ''}`)
     .then(async (r) => {
       const body = (await r.json().catch(() => null)) as Business | null
       if (!body) throw new Error(`Server returned ${r.status}`)
