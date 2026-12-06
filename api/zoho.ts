@@ -1,6 +1,6 @@
 // Zoho CRM, read-only. GET /api/zoho returns sales totals for the dashboard; ?check=1 returns the
 // CRM's structure (every module, field, dropdown option and count); ?check=1&module=Leads shows how
-// each of that module's columns is filled. Neither sends names, phone numbers or e-mails.
+// each of that module's columns is filled; ?check=full does both for every module. Neither sends names, phone numbers or e-mails.
 //
 // Env: ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN,
 //      ZOHO_ACCOUNTS_URL (default https://accounts.zoho.in), ZOHO_API_DOMAIN (default https://www.zohoapis.in)
@@ -611,6 +611,21 @@ export async function profileZoho(env: Env, module: string): Promise<ZohoProfile
   }
 }
 
+// Everything at once: the structure of every module, then column use for each module that has records
+// (largest first, at most 20), three modules at a time.
+export async function fullZoho(env: Env) {
+  const structure = await checkZoho(env);
+  if (!structure.ok) return structure;
+  const busy = structure.detail
+    .filter((m) => (m.count ?? 0) > 0 && !m.error)
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+    .slice(0, 20);
+  const usage: ZohoProfile[] = [];
+  for (let i = 0; i < busy.length; i += 3)
+    usage.push(...(await Promise.all(busy.slice(i, i + 3).map((m) => profileZoho(env, m.module)))));
+  return { ...structure, usage };
+}
+
 let summaryCache: { at: number; data: ZohoSummary } | null = null;
 
 export async function zohoSummary(
@@ -988,7 +1003,9 @@ export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env;
   const q = (k: string) => [req.query?.[k]].flat()[0];
   const data =
-    q("check") === "1"
+    q("check") === "full"
+      ? await fullZoho(env)
+      : q("check") === "1"
       ? q("module")
         ? await profileZoho(env, q("module")!)
         : await checkZoho(env)
