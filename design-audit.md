@@ -362,3 +362,30 @@ Every number is computed from the data each card already shows:
 - **Session:** Supabase keeps it in this browser and refreshes it, so a reload stays signed in. Sign out ends the session locally, and a session that ends elsewhere also returns to the login screen.
 - **Settings:** the URL and publishable key come from `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. They are in `.env.local` locally (not committed), and `.env.example` lists the names.
 - **Tests:** checked in a browser against faked Supabase responses: wrong password, offline, success, reload, sign out and reload. The password is never stored. `design-review/shoot.mjs` now seeds a fake session.
+
+### Follow-up 13: the 3 December action tracker
+
+The role-based login (RBAC) is left out for now, as asked.
+
+- **Sales: daily follow-ups and their reasons.**
+  - `api/zoho.ts` now reads Zoho's Follow-Up module itself, not just its count. It returns entries per day for 30 days (India time), the last 7 days against the 7 before, and the newest entry.
+  - Reasons come from the module's own reason-like field (reason, purpose, outcome, type or status), found from the CRM's field list rather than assumed.
+  - New panel: "Follow-ups, day by day", with the reasons underneath. If there is no reason field, the panel says how to add one.
+- **Sales: lost leads and deals won.**
+  - The data has to be updated by the team in Zoho, so the dashboard now shows how fresh it is. New panel: "Won and lost: is it up to date?".
+  - It lists deals won, deals lost and leads lost, each with a count, the last 30 days and the date last changed. Anything not updated in 30+ days is flagged with a warning icon and words.
+  - Lost-lead reasons show when the Leads module has a lost-reason field.
+- **Marketing: daily campaign engagement against spend.**
+  - `api/meta.ts` now returns per-campaign daily spend, post engagement and leads for 30 days, plus 30-day engagement, clicks and impressions per campaign. It reuses the daily insights call already made.
+  - "Spend and engagement, day by day" lets you pick one campaign or all of them.
+  - "Needs attention" flags campaigns that spent ₹1,000+ in 30 days with no engagement, or that pay over twice the usual cost per engagement among campaigns with the same goal.
+  - "Which campaigns get the most for the money" compares spend, engagement, cost per engagement and leads.
+- **Marketing: Facebook, Instagram and YouTube engagement.**
+  - New `api/social.ts` reads Page posts and Instagram media with the existing Meta token. That needs the `pages_show_list`, `pages_read_engagement` and `instagram_basic` permissions, plus `META_PAGE_ID` if the token can see several Pages.
+  - YouTube needs `YOUTUBE_API_KEY` and `YOUTUBE_CHANNEL_ID`.
+  - Each platform shows followers, posts, engagement per post or views, a daily chart and the best post. A platform that isn't connected says what to add.
+- **Agents map.** A "Not verified yet" note shows on both agent pages until `AGENTS_VERIFIED` in `src/agents.ts` is set to true.
+- **Finance.** Collecting the team's feedback is a step for people, so there is no code change.
+- **Checked:**
+  - With fixtures at 1440 and 380 px: Sales, Marketing, Agents and the Agent map have a clean axe check, no sideways scroll and no page errors.
+  - Not checked: the live Zoho, Meta and YouTube APIs can't be reached from the build container.
