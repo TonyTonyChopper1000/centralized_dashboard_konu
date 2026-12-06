@@ -5295,3 +5295,18 @@ body:has(.theme-data) .subnav-note {
     flex: none;
   }
 }
+
+/* a filtered Zoho read in flight: the last numbers stay, quieter, until the new ones land */
+.zview {
+  transition: opacity 160ms ease;
+}
+
+.zview.is-loading {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zview {
+    transition: none;
+  }
+}
