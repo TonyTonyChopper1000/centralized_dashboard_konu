@@ -1280,7 +1280,16 @@ button,
 /* ---------- tables ---------- */
 
 .table-wrap {
+  position: relative; /* hidden screen-reader labels inside cells stay inside the table's box */
   margin-top: 8px;
+}
+
+/* between phone cards and desktop width a wide table scrolls inside its card, never the page */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .table-wrap {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
 }
 
 .table thead th {
@@ -3221,6 +3230,11 @@ body:has(.theme-data) .subnav-note {
   margin-top: 16px;
 }
 
+/* the project cards and the chart under them are two blocks, not one */
+.proj-cards-wrap + .panel {
+  margin-top: 16px;
+}
+
 .proj-cards-head {
   display: flex;
   align-items: baseline;
@@ -3241,7 +3255,7 @@ body:has(.theme-data) .subnav-note {
 .proj-card {
   position: relative;
   min-width: 0;
-  padding: 14px 16px 14px 20px;
+  padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -3249,13 +3263,16 @@ body:has(.theme-data) .subnav-note {
   overflow: hidden;
 }
 
-/* the project's own chart colour, as a thin edge, so the card ties to the chart below */
-.proj-card::before {
+/* the project's own chart colour, as a dot beside its name, so the card ties to the chart below */
+.proj-card-name::before {
   content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
   background: var(--sw);
+  vertical-align: 0.05em;
 }
 
 .proj-card-top {
@@ -4370,6 +4387,9 @@ body:has(.theme-data) .subnav-note {
   font-size: 1rem;
 }
 .soc-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   margin-left: auto;
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -4934,12 +4954,13 @@ body:has(.theme-data) .subnav-note {
   padding-left: 0;
   border-left: 0;
 }
+/* same numerals as the key-number cards above, so the two rows read as one set */
 .life-panel.is-row .life dd {
   margin: 0;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: normal;
 }
 @media (max-width: 640px) {
   .life-panel.is-row .life {
@@ -5355,14 +5376,16 @@ body:has(.theme-data) .subnav-note {
 
 @media (max-width: 1100px) {
   .top-chat,
-  .top-files {
+  .top-files,
+  .top-logout {
     min-width: 40px;
     padding: 0 11px;
     justify-content: center;
   }
-  /* icon only, the word still read out */
+  /* icon only, the word still read out (Sign out ran off the edge at tablet width) */
   .top-chat span,
-  .top-files span {
+  .top-files span,
+  .top-logout span {
     position: absolute;
     width: 1px;
     height: 1px;
