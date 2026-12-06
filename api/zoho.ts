@@ -1742,9 +1742,7 @@ export default async function handler(req: Req, res: Res) {
         ? await profileZoho(env, q("module")!)
         : await checkZoho(env)
       : await zohoSummary(env, q("fresh") === "1");
-  // The summary (counts only) may be served from Vercel's edge for a minute and refreshed in the background
-  // for five more, so most page loads don't wait on Zoho at all. Checks, ?fresh=1 and errors are never cached.
-  const shared = data.ok && !q("check") && q("fresh") !== "1";
-  res.setHeader("Cache-Control", shared ? "public, max-age=0, s-maxage=60, stale-while-revalidate=300" : "no-store");
+  // never a shared edge copy: Vercel's edge would hand it out without the sign-in check above
+  res.setHeader("Cache-Control", "no-store");
   res.status(data.ok ? 200 : 502).json(data);
 }
