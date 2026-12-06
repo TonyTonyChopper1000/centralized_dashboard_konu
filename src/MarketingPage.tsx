@@ -4,6 +4,7 @@ import { Funnel, ProjectDays, WeeklyCpl } from './charts'
 import { CampaignDays, EngagementTable } from './engagement'
 import { SocialEngagement } from './social'
 import { MonthByMonth } from './monthly'
+import { FilterBar, projectsOf, scopeLabel, scopeMeta, useMarketingFilter, type MFilter, type Scoped } from './mfilter'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
 import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
@@ -26,37 +27,48 @@ import {
 
 /* ---------- page ---------- */
 
-function Figures({ d, changed }: { d: MetaOk; changed: string[] }) {
-  const now = leadCost(d.thisMonth)
-  const before = leadCost(d.lastMonth)
-  const paused = d.running.campaigns === 0
+function Figures({ s, f, changed }: { s: Scoped; f: MFilter; changed: string[] }) {
+  const { now, before, running } = s
+  const hiringOnly = f.project === 'Hiring'
+  const per = leadCost(now)
+  const perBefore = before ? leadCost(before) : null
+  const prev = `Previous ${f.days} days`
+  const paused = running.campaigns === 0
   return (
     <KpiGrid label="Marketing numbers">
-      <KpiCard changed={changed.includes('spend')} label="Ad spend this month" value={rupees(d.thisMonth.spend)} note={`Last month ${rupees(d.lastMonth.spend)}`} />
-      <KpiCard changed={changed.includes('leads')} label="Business leads this month" value={count(d.thisMonth.leads)} note={`Last month ${count(d.lastMonth.leads)}`} />
-      <KpiCard
-        changed={changed.includes('cpl')}
-        label="Cost per lead"
-        value={now ? rupees(now) : '—'}
-        note={before ? `Last month ${rupees(before)}` : 'No leads last month'}
-        dir={now && before && now !== before ? (now > before ? 'up' : 'down') : undefined}
-        tone={now && before && now > before ? 'warn' : undefined}
-      />
+      <KpiCard changed={changed.includes('spend')} label={`Ad spend, ${f.days} days`} value={rupees(now.spend)} note={before ? `${prev} ${rupees(before.spend)}` : 'Meta returns 90 days, so there is no earlier period'} />
+      {hiringOnly ? (
+        <KpiCard changed={changed.includes('hiring')} label={`Hiring applicants, ${f.days} days`} value={count(now.hiring)} note={before ? `${prev} ${count(before.hiring)}` : ' '} />
+      ) : (
+        <KpiCard changed={changed.includes('leads')} label={`Business leads, ${f.days} days`} value={count(now.leads)} note={before ? `${prev} ${count(before.leads)}` : ' '} />
+      )}
+      {!hiringOnly && (
+        <KpiCard
+          changed={changed.includes('cpl')}
+          label="Cost per lead"
+          value={per ? rupees(per) : '—'}
+          note={before ? (perBefore ? `${prev} ${rupees(perBefore)}` : `No leads in the ${prev.toLowerCase()}`) : ' '}
+          dir={per && perBefore && per !== perBefore ? (per > perBefore ? 'up' : 'down') : undefined}
+          tone={per && perBefore && per > perBefore ? 'warn' : undefined}
+        />
+      )}
       <KpiCard
         changed={changed.includes('running')}
         label="Ads running now"
-        value={`${d.running.campaigns} of ${d.totalCampaigns}`}
-        note={paused ? (d.lastSpendDate ? `Last spend ${shortDate(d.lastSpendDate)}` : 'None yet') : `${d.running.adSets} ad sets`}
+        value={`${running.campaigns} of ${running.total}`}
+        note={paused ? (f.project ? 'None running' : s.v.lastSpendDate ? `Last spend ${shortDate(s.v.lastSpendDate)}` : 'None yet') : f.project ? f.project : `${s.v.running.adSets} ad sets`}
         tone={paused ? 'warn' : undefined}
       />
       <KpiCard
         changed={changed.includes('budget')}
         label="Daily budget live"
-        value={rupees(d.running.dailyBudget)}
-        note={paused ? 'All campaigns paused' : `About ${rupees(d.running.dailyBudget * 30)} a month`}
+        value={rupees(running.dailyBudget)}
+        note={paused ? 'All paused' : `About ${rupees(running.dailyBudget * 30)} a month`}
         tone={paused ? 'warn' : undefined}
       />
-      <KpiCard changed={changed.includes('hiring')} label="Hiring applicants" value={count(d.thisMonth.hiring)} note={`Last month ${count(d.lastMonth.hiring)}`} />
+      {!f.project && (
+        <KpiCard changed={changed.includes('hiring')} label={`Hiring applicants, ${f.days} days`} value={count(now.hiring)} note={before ? `${prev} ${count(before.hiring)}` : ' '} />
+      )}
     </KpiGrid>
   )
 }
@@ -68,7 +80,7 @@ const swatchOf = (d: MetaOk) => {
 }
 
 // one card per project, right under the key numbers: spend, leads and cost per lead for the last 30 days
-function Projects({ d }: { d: MetaOk }) {
+function Projects({ d, period }: { d: MetaOk; period: string }) {
   const sw = swatchOf(d)
   const biz = d.projects.filter((p) => !p.hiring)
   // the 30-day blend across business projects, shown so "above average" is checkable
@@ -87,7 +99,7 @@ function Projects({ d }: { d: MetaOk }) {
         <h2 id="proj-h" className="panel-title">
           By project
         </h2>
-        <p className="muted">Last 30 days{avg ? ` · average ${rupees(avg)} per lead` : ''}</p>
+        <p className="muted">{period}{avg ? ` · average ${rupees(avg)} per lead` : ''}</p>
       </div>
       {ranked.length > 1 && (
         <InShort>
@@ -96,7 +108,7 @@ function Projects({ d }: { d: MetaOk }) {
         </InShort>
       )}
       {d.projects.length === 0 ? (
-        <p className="empty muted">No spend in the last 30 days.</p>
+        <p className="empty muted">No spend in this period.</p>
       ) : (
         <ul className="proj-cards">
           {d.projects.map((p) => {
@@ -246,8 +258,12 @@ function Edits({ d, changed }: { d: MetaOk; changed: boolean }) {
 export default function MarketingPage() {
   const meta = useMeta()
   const { alerts } = useLiveTeams()
-  const d = meta.data
-  const status = d ? marketingStatus(d) : null
+  const full = meta.data
+  const [f, setF] = useMarketingFilter()
+  const s = full ? scopeMeta(full, f) : null
+  const d = s?.v ?? null // the data cut to the filter; header and alerts use the full data
+  const period = scopeLabel(f)
+  const status = full ? marketingStatus(full) : null
   const mAlerts = alerts.filter((a) => a.team === 'marketing')
   // weeks that had leads, with their cost per lead, oldest first
   const weeks = (d?.weekly ?? []).map((w) => ({ week: w.week, c: cpl(w.spend, w.leads) })).filter((w): w is { week: string; c: number } => w.c !== null)
@@ -289,13 +305,15 @@ export default function MarketingPage() {
 
       {!d && !meta.error && <div className="skeleton" aria-hidden />}
 
-      {d && (
+      {d && full && s && (
         <>
-          <Figures d={d} changed={meta.changedKeys} />
+          <FilterBar f={f} setF={setF} projects={projectsOf(full)} />
 
-          <Projects d={d} />
+          <Figures s={s} f={f} changed={meta.changedKeys} />
 
-          <MonthByMonth d={d} colorOf={swatchOf(d)} thisMonth={d.thisMonth.from.slice(0, 7)} />
+          <Projects d={d} period={period} />
+
+          <MonthByMonth key={`mm-${f.project ?? 'all'}`} d={d} colorOf={swatchOf(full)} thisMonth={d.thisMonth.from.slice(0, 7)} />
                       <section className="panel life-panel is-row" aria-labelledby="life-h">
               <h2 id="life-h" className="panel-title">
                 Since {d.lifetime.since ? shortDate(d.lifetime.since) + ' ' + d.lifetime.since.slice(0, 4) : 'the start'}
@@ -327,8 +345,8 @@ export default function MarketingPage() {
               <h2 id="daily-h" className="panel-title">
                 Day by day, by project
               </h2>
-              <p className="muted panel-sub">Point at a day for details. Press a project to show or hide it.</p>
-              <ProjectDays daily={d.daily} projects={d.chartProjects} />
+              <p className="muted panel-sub">{period} · point at a day for details. Press a project to show or hide it.</p>
+              <ProjectDays key={`pd-${f.project ?? 'all'}`} daily={d.daily} projects={d.chartProjects} range={f.days} />
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
 
@@ -342,7 +360,7 @@ export default function MarketingPage() {
               <h2 id="cpl-h" className="panel-title">
                 Cost per lead, week by week
               </h2>
-              <p className="muted panel-sub">All ad spend except hiring, divided by business leads. Gaps are weeks with no leads.</p>
+              <p className="muted panel-sub">{period} · ad spend except hiring, divided by business leads. Gaps are weeks with no leads.</p>
               {weeks.length > 1 && (
                 <InShort>
                   The week of {shortDate(weeks[weeks.length - 1].week)} cost <strong>{rupees(weeks[weeks.length - 1].c)}</strong> per lead. The cheapest week was{' '}
@@ -356,20 +374,22 @@ export default function MarketingPage() {
               <h2 id="fun-h" className="panel-title">
                 From seen to lead
               </h2>
-              <p className="muted panel-sub">This month</p>
+              <p className="muted panel-sub">
+                {f.project ? `Last 30 days · ${f.project} · Meta gives views and clicks per campaign for 30 days only` : 'This month · not changed by the date range'}
+              </p>
               {d.funnel.leads > 0 && (
                 <InShort>
                   <strong>{count(d.funnel.seen)}</strong> views brought <strong>{count(d.funnel.leads)}</strong> business leads: about 1 in {count(d.funnel.clicks / d.funnel.leads)} clicks.
                 </InShort>
               )}
-              <Funnel seen={d.funnel.seen} clicks={d.funnel.clicks} leads={d.funnel.leads} spend={d.thisMonth.spend - d.thisMonth.hiringSpend} />
+              <Funnel seen={d.funnel.seen} clicks={d.funnel.clicks} leads={d.funnel.leads} spend={s.funnelSpend} />
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
           </div>
 
-          <CampaignDays d={d} />
+          <CampaignDays key={`cd-${f.project ?? 'all'}`} d={d} period={`Last ${s.campaignDays} days${f.project ? ` · ${f.project}` : ''}${f.days > s.campaignDays ? ' (per-campaign figures go back 30 days)' : ''}`} />
 
-          <EngagementTable d={d} />
+          <EngagementTable d={d} period={`Last ${s.campaignDays} days${f.project ? ` · ${f.project}` : ''}`} />
 
           <SocialEngagement />
 
