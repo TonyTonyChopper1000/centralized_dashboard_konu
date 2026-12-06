@@ -86,43 +86,18 @@ export function CampaignDays({ d }: { d: MetaOk }) {
       ) : (
         <p className="zhint">Nothing was spent in the last 30 days.</p>
       )}
-      <h3 className="sub-h">Spent each day</h3>
-      <DailyBars days={days.map((date, i) => ({ date, value: spend[i] }))} noun="spent" format={compactRupees} />
-      <h3 className="sub-h">Engagement each day</h3>
-      <DailyBars days={days.map((date, i) => ({ date, value: eng[i] }))} noun="engagements" />
+      <div className="ce-pair">
+        <div>
+          <h3 className="sub-h">Spent each day</h3>
+          <DailyBars days={days.map((date, i) => ({ date, value: spend[i] }))} noun="spent" format={compactRupees} />
+        </div>
+        <div>
+          <h3 className="sub-h">Engagement each day</h3>
+          <DailyBars days={days.map((date, i) => ({ date, value: eng[i] }))} noun="engagements" />
+        </div>
+      </div>
       <ChartSource from="Meta Ads" detail="daily campaign insights: spend and post engagement" />
     </section>
-  )
-}
-
-/* ---------- where engagement is weak ---------- */
-
-export function EngagementGaps({ d }: { d: MetaOk }) {
-  const rows = engagementRows(d).filter((r) => r.gap)
-  return (
-    <aside className="panel" aria-labelledby="cg-h">
-      <h2 id="cg-h" className="panel-title">
-        Needs attention
-      </h2>
-      <p className="muted panel-sub">Campaigns that spent {rupees(MIN_SPEND)}+ in 30 days and got little engagement for it</p>
-      {rows.length === 0 ? (
-        <p className="cg-none">
-          <StatusIcon level="ok" size={16} /> No campaign stands out as weak.
-        </p>
-      ) : (
-        <ul className="cg-list">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <span className="cg-name">
-                <StatusIcon level="warn" size={14} /> {r.name}
-              </span>
-              <span className="cg-why">{r.gap}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="zhint">Each campaign is compared with others that have the same goal, so lead ads aren’t judged as if they were awareness ads.</p>
-    </aside>
   )
 }
 
@@ -132,16 +107,25 @@ export function EngagementTable({ d }: { d: MetaOk }) {
   const rows = engagementRows(d)
   const worst = Math.max(1, ...rows.map((r) => r.cpe ?? 0))
   const judged = rows.filter((r) => r.cpe !== null && r.spend30 >= MIN_SPEND).sort((a, b) => a.cpe! - b.cpe!)
+  const flagged = rows.filter((r) => r.gap)
   return (
     <section className="panel" aria-labelledby="ct-h">
       <h2 id="ct-h" className="panel-title">
         Which campaigns get the most for the money
       </h2>
       <p className="muted panel-sub">Last 30 days · a shorter bar is cheaper engagement</p>
-      {judged.length >= 2 && (
+      {(judged.length >= 2 || flagged.length > 0) && (
         <InShort>
           <strong>“{judged[0].name}”</strong> gets engagement cheapest ({each(judged[0].cpe!)} each); <strong>“{judged[judged.length - 1].name}”</strong> costs the most (
           {each(judged[judged.length - 1].cpe!)} each).
+          {flagged.length === 0 ? (
+            <> No campaign stands out as weak.</>
+          ) : (
+            <>
+              {' '}
+              <strong>{flagged.length}</strong> need{flagged.length === 1 ? 's' : ''} attention: {flagged.map((r) => `“${r.name}”`).join(', ')}.
+            </>
+          )}
         </InShort>
       )}
       <div className="table-wrap">
@@ -170,6 +154,7 @@ export function EngagementTable({ d }: { d: MetaOk }) {
                   {r.gap && (
                     <span className="ce-flag">
                       <StatusIcon level="warn" size={13} /> Needs attention
+                      <span className="ce-why">{r.gap}</span>
                     </span>
                   )}
                 </th>
@@ -202,6 +187,10 @@ export function EngagementTable({ d }: { d: MetaOk }) {
           </tbody>
         </table>
       </div>
+      <p className="zhint">
+        A campaign that spent {rupees(MIN_SPEND)}+ in 30 days is flagged when its engagement costs over twice the usual for campaigns with the same goal, so lead ads
+        aren’t judged as if they were awareness ads.
+      </p>
       <ChartSource from="Meta Ads" detail="daily campaign insights: spend, post engagement and leads" />
     </section>
   )

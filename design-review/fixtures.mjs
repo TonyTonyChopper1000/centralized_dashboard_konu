@@ -30,7 +30,19 @@ export const meta = {
     { id: 'cpl-up', level: 'bad', text: 'Cost per lead is up 22% on last month', since: iso(180) },
     { id: 'adset-learning', level: 'warn', text: '4 ad sets are stuck in learning', since: iso(1500) },
   ],
-  monthly: Array.from({ length: 6 }, (_, i) => ({ month: `2026-${String(7 + i).padStart(2, '0')}`, spend: 60000 + i * 8000, hiringSpend: 3000 + i * 500, leads: 140 + i * 15, hiring: 6 + i })),
+  monthly: Array.from({ length: 6 }, (_, i) => {
+    // per-project split, varying month to month; totals are the sum of the parts
+    const sh = [[0.5, 0.3, 0.1], [0.45, 0.3, 0.15], [0.4, 0.35, 0.15], [0.55, 0.2, 0.15], [0.35, 0.4, 0.15], [0.5, 0.3, 0.12]][i]
+    const spend = [52000, 61000, 78000, 96000, 88000, 18420][i]
+    const leads = [120, 150, 190, 213, 170, 41][i]
+    const hiringSpend = [3000, 3500, 4000, 4500, 5000, 900][i]
+    const byProject = Object.fromEntries([
+      ...PROJ.map((p, k) => [p, { spend: Math.round((spend - hiringSpend) * sh[k]), leads: Math.round(leads * sh[k] * (k === 2 ? 0.6 : 1.1)) }]),
+      ['Other', { spend: Math.round((spend - hiringSpend) * (1 - sh[0] - sh[1] - sh[2])), leads: 4 }],
+      ['Hiring', { spend: hiringSpend, leads: 0 }],
+    ])
+    return { month: `2026-${String(7 + i).padStart(2, '0')}`, spend, hiringSpend, leads, hiring: 6 + i, byProject }
+  }),
   running: { campaigns: 5, adSets: 4, dailyBudget: 3800 },
   totalCampaigns: 14,
   lastSpendDate: day(0),
@@ -209,6 +221,44 @@ export const zoho = {
     byLocation: zc([['Kokapet', 70], ['Tellapur', 52], ['Gachibowli', 31]]),
     byList: zc([['Nov list', 40]]), byClientType: zc([['Buyer', 190], ['Tenant', 30]]), byCampaign: [],
     followUpOpen: 88, followUpDone: 140, lastFollowUp: iso(600), nextDue: 34, nextOverdue: 19, siteVisitDone: 61, withEnquiry: 200,
+  },
+  asks: {
+    clients: 278, clear: 236,
+    segments: [
+      { label: '2BHK apartment, resale', count: 96, warm: 14, lost: 22, visits: 3, budget: '₹50 L – 1 Cr', place: 'Medchal', purpose: 'To live in' },
+      { label: 'Plot', count: 88, warm: 6, lost: 31, visits: 1, budget: 'Under ₹50 L', place: 'Medchal', purpose: 'Investment' },
+      { label: '3BHK apartment', count: 18, warm: 6, lost: 2, visits: 1, budget: '₹1 – 2 Cr', place: 'Kondapur', purpose: null },
+      { label: 'Villa', count: 11, warm: 2, lost: 3, visits: 0, budget: '₹1 – 2 Cr', place: null, purpose: null },
+      { label: 'Land', count: 9, warm: 1, lost: 4, visits: 0, budget: null, place: 'Nawabpet', purpose: 'Investment' },
+      { label: '2BHK apartment, new', count: 7, warm: 2, lost: 1, visits: 0, budget: '₹50 L – 1 Cr', place: null, purpose: null },
+      { label: 'Commercial', count: 4, warm: 0, lost: 1, visits: 0, budget: '₹2 Cr and up', place: null, purpose: null },
+      { label: 'Commercial to rent', count: 3, warm: 1, lost: 0, visits: 0, budget: null, place: null, purpose: null },
+    ],
+    byBudget: zc([['Under ₹50 L', 61], ['₹50 L – 1 Cr', 70], ['₹1 – 2 Cr', 19], ['₹2 Cr and up', 4]]),
+    byKind: zc([['Apartment', 121], ['Plot', 88], ['Villa', 11], ['Land', 9], ['Commercial', 7]]),
+    byPurpose: zc([['Investment', 34], ['To live in', 22]]),
+    byPlace: zc([['Medchal', 64], ['Rudraram', 18], ['Kompally', 12], ['Kondapur', 9], ['Nawabpet', 6], ['Beeramguda', 4]]),
+  },
+  notesRead: {
+    texts: 1180, unclear: 212, people: 264, readable: 221,
+    sources: zc([['Notes', 544], ['Follow-up log', 230], ['Client follow-up notes', 223], ['Client remarks', 138], ['Call notes', 79], ['Calling-round remarks', 130]]),
+    blockers: [
+      { label: 'Can’t be reached', people: 96, recent: 18 }, { label: 'Not interested', people: 58, recent: 7 }, { label: 'Budget doesn’t fit', people: 31, recent: 4 },
+      { label: 'Not now, maybe later', people: 26, recent: 5 }, { label: 'Wants a different area', people: 19, recent: 2 }, { label: 'Only enquiring', people: 14, recent: 1 },
+      { label: 'Bought elsewhere', people: 11, recent: 2 }, { label: 'Needs family’s say', people: 9, recent: 3 }, { label: 'Wrong or invalid number', people: 7, recent: 0 },
+    ],
+    progress: [
+      { label: 'Details sent or asked for', people: 88, recent: 21 }, { label: 'Asked to call back', people: 64, recent: 12 }, { label: 'Interested', people: 41, recent: 9 },
+      { label: 'Site visit planned', people: 9, recent: 3 }, { label: 'Site visit done', people: 4, recent: 1 },
+    ],
+    standing: zc([['Can’t be reached', 62], ['Not interested', 44], ['Asked to call back', 31], ['Details sent or asked for', 27], ['Budget doesn’t fit', 16], ['Not now, maybe later', 12], ['Bought elsewhere', 9], ['Interested', 11], ['Site visit planned', 5], ['Nothing clear in the notes', 43]]),
+    lostSaid: zc([['Not interested', 38], ['Budget doesn’t fit', 14], ['Bought elsewhere', 9], ['Wants a different area', 6]]),
+  },
+  adLeads: {
+    total: 99, followed: 71, waiting3: 22, within1: 38, medianHours: 19, reached: 44, warm: 12, lost: 21,
+    how: zc([['Calling-round remarks', 65], ['Note added', 41], ['Call logged', 24], ['Client record notes', 52], ['Follow-up log', 30]]),
+    byCampaign: [{ label: 'Naveen_Leads_RainbowMedows', total: 38, followed: 31 }, { label: 'rainbowmeadows_leads_telangana_sep2026', total: 26, followed: 22 }, { label: 'SriSaiKrishna_Leads_Telegana+AP_Sep2026', total: 19, followed: 9 }, { label: 'Campaign not recorded', total: 16, followed: 9 }],
+    monthly: [{ month: '2026-07', total: 0, followed: 0 }, { month: '2026-08', total: 4, followed: 4 }, { month: '2026-09', total: 41, followed: 36 }, { month: '2026-10', total: 33, followed: 24 }, { month: '2026-11', total: 15, followed: 6 }, { month: '2026-12', total: 6, followed: 1 }],
   },
   health: [
     { module: 'Enquiries', field: 'Client Status', filled: 150, total: 1874, offList: zc([['Warm Lead', 12], ['Cold Lead', 30]]) },

@@ -294,6 +294,42 @@ export type ZohoSummary =
         siteVisitDone: number;
         withEnquiry: number;
       } | null;
+      // what clients ask for, grouped from their Requirement text and property fields
+      asks: {
+        clients: number;
+        clear: number;
+        segments: { label: string; count: number; warm: number; lost: number; visits: number; budget: string | null; place: string | null; purpose: string | null }[];
+        byBudget: ZCount[];
+        byKind: ZCount[];
+        byPurpose: ZCount[];
+        byPlace: ZCount[];
+      } | null;
+      // the team's typed notes, read for reasons; only counts of fixed labels, never the text
+      notesRead: {
+        texts: number;
+        unclear: number; // texts the reader found nothing in ("ok", "called")
+        people: number;
+        readable: number;
+        sources: ZCount[];
+        blockers: { label: string; people: number; recent: number }[];
+        progress: { label: string; people: number; recent: number }[];
+        standing: ZCount[];
+        lostSaid: ZCount[];
+      } | null;
+      // enquiries from ads (Meta) and whether anyone followed them up
+      adLeads: {
+        total: number;
+        followed: number;
+        waiting3: number;
+        within1: number;
+        medianHours: number | null;
+        reached: number;
+        warm: number;
+        lost: number;
+        how: ZCount[];
+        byCampaign: { label: string; total: number; followed: number }[];
+        monthly: { month: string; total: number; followed: number }[];
+      } | null;
       // how well the key fields are filled, and values typed in that are not one of the dropdown's options
       health: {
         module: string;
@@ -408,6 +444,155 @@ type PickField = {
   }[];
 };
 
+/* ---------- reading typed notes and requirements ---------- */
+// Reads the team's typed notes (follow-up notes, remarks, call notes, requirements) and turns them into
+// counts under fixed labels. The text itself never leaves the server: only the labels and how many
+// clients each one applies to are returned, so names or numbers written in a note can't leak.
+
+type Theme = { label: string; re: RegExp; kind: "blocker" | "progress" };
+
+const W = (s: string) => new RegExp(s, "i");
+
+// Why a client isn't moving. Checked in this order; one note can carry several.
+const THEMES: Theme[] = [
+  { kind: "blocker", label: "Can’t be reached", re: W(String.raw`\b(not|nt|n't|didn'?t|did\s*not|never)\s*(reachable|answer\w*|respond\w*|pick\w*|lift\w*|receiv\w*|connect\w*|available)|\bno\s*(answer|response|reply|pick)|switch\w*\s*off|out\s*of\s*(coverage|reach|station)|\brnr\b|\bringing\b|unreachable|\bbusy\b|call\s*not\s*(connect|pick)|disconnect\w*|not\s*lifting|phone\s*off`) },
+  { kind: "blocker", label: "Not interested", re: W(String.raw`\b(not|no|nt|n't|non)[\s-]*(intere?s?t\w*|intrest\w*)|no\s*need|not\s*looking|don'?t\s*(want|need)|not\s*required|no\s*requirement|intere?st\w*\s*ledu|\bvaddu\b|\bnahi\b|not\s*keen|dropped\s*(the\s*)?(plan|idea)`) },
+  { kind: "blocker", label: "Budget doesn’t fit", re: W(String.raw`(budget|price|rate|cost)\w*\s*(is\s*)?(issue|problem|constraint|mismatch|high|too|low|less|not\s*(match|fit|ok|suit))|(high|over|out\s*of|exceed\w*|beyond|above)\s*(the\s*|his\s*|her\s*|their\s*)?(budget|price|rate)|expensive|costly|can'?t\s*afford|not\s*affordable|low\s*budget|less\s*budget|budget\s*constraint`) },
+  { kind: "blocker", label: "Wants a different area", re: W(String.raw`(location|area|place|distance)\s*(is\s*)?(issue|problem|not\s*(suit|ok|match|good|prefer)|mismatch|far)|too\s*far|far\s*(away|from)|(other|different|another)\s*(location|area|side)|not\s*(in\s*)?(this|that)\s*(location|area)`) },
+  { kind: "blocker", label: "Bought elsewhere", re: W(String.raw`already\s*(bought|purchased|booked|took|taken|finali[sz]ed|has\s*a|have\s*a)|(bought|purchased|booked|finali[sz]ed)\s*(it\s*)?(else\w*|other|another|some\s*where|with\s*(other|another|someone))|went\s*with\s*(other|another)`) },
+  { kind: "blocker", label: "Not now, maybe later", re: W(String.raw`\bnot\s*now\b|next\s*(month|year)|after\s*\d+\s*(month|year|week)s?|in\s*\d+\s*(month|year)s?|postpon\w*|in\s*future|future\s*plan|few\s*months|not\s*(urgent|immediate\w*)|plan\w*\s*(for\s*)?(later|next\s*year)|on\s*hold|\bhold\b|later\s*(stage|date|on)|after\s*(diwali|sankranti|dasara|festival|marriage|wedding)`) },
+  { kind: "blocker", label: "Only enquiring", re: W(String.raw`just\s*(enquir|inquir|check|explor|brows|looking|asking|for\s*info)|only\s*(enquir|inquir|for\s*info|check)|casual\w*|time\s*pass|general\s*(enquiry|inquiry)|explor\w*\s*options|by\s*mistake|clicked\s*(by\s*)?mistake|didn'?t\s*(fill|apply|enquire)|not\s*(filled|enquired)`) },
+  { kind: "blocker", label: "Wrong or invalid number", re: W(String.raw`wrong\s*(number|no|person|contact)|invalid|not\s*(exist\w*|in\s*service|valid|a\s*valid)|does\s*not\s*exist|incorrect\s*(number|no)|number\s*(not\s*working|is\s*wrong)|not\s*working`) },
+  { kind: "blocker", label: "Needs family’s say", re: W(String.raw`\bfamily|discuss\w*\s*(with|at\s*home)|\b(wife|husband|parents|father|mother|brother|son|daughter|relatives)\b|consult\w*`) },
+  { kind: "blocker", label: "Waiting on a loan", re: W(String.raw`\b(loan|emi|mortgage|cibil|financ\w*)\b|bank\s*(approval|process)`) },
+  { kind: "blocker", label: "Property doesn’t match", re: W(String.raw`(size|sq\.?\s*ft|sft|sq\.?\s*yd|facing|vastu|layout|floor|amenit\w*|approval|dtcp|hmda|rera|legal|document\w*|construction|quality)\s*(is\s*)?(issue|problem|not|mismatch|concern)|not\s*(matching|suitable|satisf\w*|happy)|requirement\s*(not\s*match|mismatch|changed)|didn'?t\s*like|did\s*not\s*like|not\s*like`) },
+  { kind: "blocker", label: "Asked not to be called", re: W(String.raw`(don'?t|do\s*not|stop)\s*(call|contact|disturb|message)|\bdnd\b|blocked|\bspam\b`) },
+  { kind: "blocker", label: "Language barrier", re: W(String.raw`language|(only|speaks?)\s*(telugu|hindi|tamil|kannada|urdu|marathi)`) },
+  { kind: "progress", label: "Interested", re: W(String.raw`(?<!not\s|no\s|nt\s|n't\s|non[\s-])\b(intere?sted|intrested|keen|liked|likes\s*the|positive|good\s*response|ready\s*to)\b`) },
+  { kind: "progress", label: "Details sent or asked for", re: W(String.raw`\b(shared|sent|send|forwarded|whats\s*app|brochure|details|location\s*(pin|link)|photos|videos?|catalog\w*|pdf|quotation|proposal|price\s*list)\b`) },
+  { kind: "progress", label: "Asked to call back", re: W(String.raw`call\s*back|callback|call\s*(me\s*)?(later|tomorrow|evening|morning|afternoon|after|next|again|on\s)|asked\s*to\s*call|will\s*call|reschedul\w*`) },
+  { kind: "progress", label: "Site visit planned", re: W(String.raw`(site\s*visit|\bsv\b|visit)\s*(is\s*)?(plan\w*|schedul\w*|fix\w*|confirm\w*|tomorrow|on\s|this|next)|(plan\w*|will|going\s*to|ready\s*(for|to)|agreed\s*(for|to))\s*(a\s*|the\s*)?(site\s*)?visit|come\s*(to|for)\s*(the\s*)?(site|visit)`) },
+  { kind: "progress", label: "Site visit done", re: W(String.raw`visit\w*\s*(done|completed|over|finished)|\bvisited\b|came\s*to\s*(the\s*)?site|saw\s*the\s*(property|site|plot|flat|villa)|after\s*(the\s*)?(site\s*)?visit|site\s*seen`) },
+  { kind: "progress", label: "Negotiating or booking", re: W(String.raw`negotiat\w*|offer\s*(made|given|price)|discount|\btoken\b|advance|\bbooking\b|\bbooked\b|agreement|registration|deal\s*(done|closed)|final\s*price`) },
+];
+
+const CALL_LATER = /call\s*(back\s*)?(later|after)/gi;
+
+// The themes one piece of text carries. "Not interested" cancels "Interested"; "bought elsewhere" cancels
+// "booked"; a visit done cancels "visit planned"; "call later" is a call-back, not "maybe later".
+function themesOf(raw: string): string[] {
+  const t = ` ${raw.replace(/\s+/g, " ").trim()} `;
+  if (t.trim().length < 3) return [];
+  const hits = new Set<string>();
+  for (const th of THEMES) {
+    const probe = th.label === "Not now, maybe later" ? t.replace(CALL_LATER, " ") : t;
+    if (th.re.test(probe)) hits.add(th.label);
+  }
+  if (hits.has("Not interested")) hits.delete("Interested");
+  if (hits.has("Bought elsewhere")) hits.delete("Negotiating or booking");
+  if (hits.has("Site visit done")) hits.delete("Site visit planned");
+  return [...hits];
+}
+
+const BLOCKERS = THEMES.filter((t) => t.kind === "blocker").map((t) => t.label);
+const PROGRESS = THEMES.filter((t) => t.kind === "progress").map((t) => t.label);
+// when a note says several things, the one that best says where the client stands now
+const STANDING = [
+  "Bought elsewhere",
+  "Not interested",
+  "Wrong or invalid number",
+  "Asked not to be called",
+  "Negotiating or booking",
+  "Site visit done",
+  "Site visit planned",
+  "Budget doesn’t fit",
+  "Wants a different area",
+  "Property doesn’t match",
+  "Waiting on a loan",
+  "Needs family’s say",
+  "Not now, maybe later",
+  "Only enquiring",
+  "Language barrier",
+  "Can’t be reached",
+  "Asked to call back",
+  "Interested",
+  "Details sent or asked for",
+];
+const standingOf = (themes: string[]) => STANDING.find((s) => themes.includes(s)) ?? null;
+
+/* ---------- what a client is asking for ---------- */
+
+type Ask = {
+  kind: string | null; // Plot, Apartment, Villa, Land, Commercial
+  size: string | null; // 2BHK
+  build: string | null; // Resale, New
+  budget: number | null; // rupees, the highest mentioned
+  purpose: string | null; // Investment, To live in
+  rent: boolean;
+  locations: string[];
+};
+
+const KINDS: [string, RegExp][] = [
+  ["Commercial", /\b(commercial|shop|office|showroom|warehouse|godown|retail)\b/i],
+  ["Villa", /\bvilla/i],
+  ["Land", /\b(agri\w*|farm\s*land|acres?|land)\b/i],
+  ["Plot", /\b(open\s*plots?|plots?|sq\.?\s*y(ar)?ds?|gunta|yards?|venture)\b/i],
+  ["Apartment", /\b(apartment|flats?|\d(\.5)?\s*-?\s*bhk|gated\s*community)\b/i],
+];
+const KIND_ALIAS: Record<string, string> = { apartment: "Apartment", flat: "Apartment", plot: "Plot", "villa plot": "Plot", villa: "Villa", land: "Land", "commercial property": "Commercial", commercial: "Commercial", "individual villa": "Villa" };
+
+const lakhs = (n: number, unit: string) => (/^c/i.test(unit) ? n * 1e7 : /^l/i.test(unit) ? n * 1e5 : /^k/i.test(unit) ? n * 1e3 : n);
+function budgetIn(raw: string): number | null {
+  let best: number | null = null;
+  for (const m of raw.matchAll(/(\d+(?:\.\d+)?)\s*(crores?|cr|c\b|lakhs?|lacs?|lac|l\b|k\b)/gi)) {
+    const v = lakhs(Number.parseFloat(m[1]), m[2]);
+    if (v >= 1e5 && v <= 1e10 && (best === null || v > best)) best = v;
+  }
+  return best;
+}
+
+const firstMatch = (list: [string, RegExp][], s: string) => list.find(([, re]) => re.test(s))?.[0] ?? null;
+
+function requirementOf(text: string, fields: { kinds: string[]; sizes: string[]; builds: string[]; money: number[]; purpose: string; locations: string[] }, knownPlaces: string[]): Ask {
+  const kindF = fields.kinds.map((k) => KIND_ALIAS[k.toLowerCase()]).find(Boolean) ?? null;
+  const kind = firstMatch(KINDS, text) ?? kindF;
+  const sizeT = text.match(/(\d(?:\.5)?)\s*-?\s*bhk/i);
+  const size = sizeT ? `${sizeT[1]}BHK` : fields.sizes[0] ?? null;
+  const build = /\b(resale|second\s*hand|old\s*(flat|house))/i.test(text)
+    ? "Resale"
+    : /\b(new\s*(launch|project|construction)|under\s*construction|ready\s*to\s*move|pre-?launch)\b/i.test(text)
+      ? "New"
+      : fields.builds.length === 1
+        ? fields.builds[0] === "New Construction" ? "New" : fields.builds[0]
+        : null;
+  const money = [budgetIn(text), ...fields.money.filter((n) => n > 0)].filter((n): n is number => n !== null);
+  const purpose = /invest/i.test(`${text} ${fields.purpose}`) ? "Investment" : /\b(own|self)\s*(use|stay)|\bto\s*stay|for\s*living|end\s*use|\bself\b/i.test(`${text} ${fields.purpose}`) ? "To live in" : null;
+  const lower = text.toLowerCase();
+  const places = new Set(fields.locations);
+  for (const p of knownPlaces) if (p.length > 3 && new RegExp(`\\b${p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(lower)) places.add(p);
+  return {
+    kind: kind ?? (size ? "Apartment" : null),
+    size: kind && kind !== "Apartment" && kind !== "Villa" ? null : size,
+    build,
+    budget: money.length ? Math.max(...money) : null,
+    purpose,
+    rent: /\b(rent|rental|lease|tenant)\b/i.test(text),
+    locations: [...places],
+  };
+}
+
+const budgetBand = (n: number | null) =>
+  n === null ? null : n < 50e5 ? "Under ₹50 L" : n < 1e7 ? "₹50 L – 1 Cr" : n < 2e7 ? "₹1 – 2 Cr" : "₹2 Cr and up";
+const BAND_ORDER = ["Under ₹50 L", "₹50 L – 1 Cr", "₹1 – 2 Cr", "₹2 Cr and up"];
+
+function segmentOf(r: Ask): string {
+  if (!r.kind) return "Not clear yet";
+  const base = r.kind === "Apartment" || r.kind === "Villa" ? `${r.size ? `${r.size} ` : ""}${r.kind.toLowerCase()}` : r.kind.toLowerCase();
+  const name = base.charAt(0).toUpperCase() + base.slice(1);
+  return `${r.rent ? `${name} to rent` : name}${r.build ? `, ${r.build.toLowerCase()}` : ""}`;
+}
+
+
 const DAY = 86_400_000;
 const LEAD_FIELDS = [
   "Created_Time",
@@ -430,6 +615,9 @@ const LEAD_FIELDS = [
   "Reason_for_Lost",
   "Lost_Reason__s",
   "Reason_For_Loss__s",
+  "leadchain0__Social_Lead_ID",
+  "Preferred_Location",
+  "Description",
 ];
 const DEAL_FIELDS = [
   "Created_Time",
@@ -460,6 +648,21 @@ const CONTACT_FIELDS = [
   "Next_Follow_Up_Date",
   "Site_Vist_Completed",
   "Recent_Inquiry",
+  "Requirement",
+  "Special_Requirements",
+  "Description",
+  "Preferred_Property_Type",
+  "Unit_Type",
+  "Preferred_Unit_Types",
+  "Construction_Type",
+  "Preferred_Construction_Types",
+  "Budget",
+  "Minimum_Expected_Price",
+  "Maximum_Expected_Price",
+  "Purpose1",
+  "Follow_Up_Notes",
+  "Remarks",
+  "Current_Status",
 ];
 const CALL_FIELDS = [
   "Call_Start_Time",
@@ -468,6 +671,9 @@ const CALL_FIELDS = [
   "Call_Type",
   "Outgoing_Call_Status",
   "Call_Purpose",
+  "Description",
+  "Who_Id",
+  "What_Id",
 ];
 
 async function allRows(
@@ -817,11 +1023,13 @@ export async function zohoSummary(
     const followUps = await readFollowUps(api, token, now).catch(() => null);
     // second round, so no more than eight requests run at once
     const contactMeta = await fieldMeta(api, token, "Contacts");
-    const [contacts, showings, offerRows, notes] = await Promise.all([
+    const [contacts, showings, offerRows, notes, noteRows, logRows] = await Promise.all([
       contactMeta.names ? allRows(api, token, "Contacts", CONTACT_FIELDS, contactMeta.names).catch(() => null) : Promise.resolve(null),
       allRows(api, token, "Showings", ["Status", "Showing_DateTime"], null).catch(() => null),
       allRows(api, token, "Offers", ["Offer_Status", "Offer_Price"], null).catch(() => [] as Row[]),
       count("Notes"),
+      allRows(api, token, "Notes", ["Note_Title", "Note_Content", "Parent_Id", "Created_Time"], null).catch(() => null),
+      allRows(api, token, "Follow_Up_Entries", ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time"], null).catch(() => null),
     ]);
 
     /* enquiries */
@@ -1062,6 +1270,221 @@ export async function zohoSummary(
       };
     }
 
+    /* reading the notes: who each text is about, when, and what it says */
+    const idOf = (v: unknown) => (v && typeof v === "object" && "id" in v ? String((v as { id: unknown }).id) : "");
+    const personOfLead = new Map<string, string>();
+    for (const l of leads) personOfLead.set(String(l.id), idOf(l.Client) ? `c:${idOf(l.Client)}` : `l:${l.id}`);
+    const statusOf = new Map<string, string>();
+    for (const l of leads) statusOf.set(personOfLead.get(String(l.id))!, tidy(text(l.Client_Status)));
+    for (const c of contacts ?? []) if (!isNone(text(c.Client_Status))) statusOf.set(`c:${c.id}`, tidy(text(c.Client_Status)));
+    type Said = { key: string; text: string; t: number | null; source: string };
+    const said: Said[] = [];
+    const say = (key: string, v: unknown, t: number | null, source: string) => {
+      const s = values(v).join(" ");
+      if (key && s.length >= 2) said.push({ key, text: s, t, source });
+    };
+    const dated = (label: string) => {
+      const m = label.match(/(\d{1,2})[-/._](\d{1,2})[-/._](\d{4})/);
+      return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : null;
+    };
+    for (const n of noteRows ?? []) {
+      const par = n.Parent_Id as { id?: unknown; module?: { api_name?: string } } | undefined;
+      const pid = par?.id ? String(par.id) : "";
+      const mod = par?.module?.api_name ?? "";
+      const key = mod === "Contacts" ? `c:${pid}` : mod === "Leads" ? personOfLead.get(pid) ?? `l:${pid}` : pid ? `o:${pid}` : "";
+      say(key, `${text(n.Note_Title)} ${text(n.Note_Content)}`, time(n.Created_Time), "Notes");
+    }
+    for (const f of logRows ?? []) say(idOf(f.Associated_Client) ? `c:${idOf(f.Associated_Client)}` : "", f.Follow_Up_Notes, time(f.Follow_Up_Datetime) ?? time(f.Created_Time), "Follow-up log");
+    for (const c of contacts ?? []) {
+      say(`c:${c.id}`, c.Follow_Up_Notes, time(c.Follow_Up_Date) ?? time(c.Modified_Time), "Client follow-up notes");
+      say(`c:${c.id}`, `${text(c.Remarks)} ${text(c.Current_Status)}`.trim(), time(c.Modified_Time), "Client remarks");
+    }
+    const leadIds = new Set(leads.map((l) => String(l.id)));
+    const callPeople = new Map<string, number[]>();
+    for (const c of calls) {
+      const who = idOf(c.Who_Id) ? `c:${idOf(c.Who_Id)}` : leadIds.has(idOf(c.What_Id)) ? personOfLead.get(idOf(c.What_Id))! : "";
+      if (!who) continue;
+      const t = time(c.Call_Start_Time);
+      callPeople.set(who, [...(callPeople.get(who) ?? []), ...(t === null ? [] : [t])]);
+      say(who, c.Description, t, "Call notes");
+    }
+    for (const l of leads) for (const f of roundFields) say(personOfLead.get(String(l.id))!, l[f.api_name], dated(f.field_label ?? f.api_name), "Calling-round remarks");
+
+    let notesRead: Extract<ZohoSummary, { ok: true }>["notesRead"] = null;
+    type Person = { themes: Set<string>; recent: Set<string>; latest: { t: number; themes: string[] } | null; channels: Set<string>; first: number | null };
+    const people = new Map<string, Person>();
+    const personOf = (k: string) => {
+      let p = people.get(k);
+      if (!p) people.set(k, (p = { themes: new Set(), recent: new Set(), latest: null, channels: new Set(), first: null }));
+      return p;
+    };
+    let unclear = 0;
+    for (const s of said) {
+      const p = personOf(s.key);
+      p.channels.add(s.source);
+      // a client record's modified time isn't when anyone followed up, so only dated entries set the first touch
+      if (s.t !== null && !s.source.startsWith("Client ")) p.first = p.first === null ? s.t : Math.min(p.first, s.t);
+      const th = themesOf(s.text);
+      if (!th.length) unclear++;
+      for (const x of th) {
+        p.themes.add(x);
+        if (s.t !== null && now - s.t < 30 * DAY) p.recent.add(x);
+      }
+      const t = s.t ?? 0;
+      if (th.length && (!p.latest || t >= p.latest.t)) p.latest = { t, themes: th };
+    }
+    for (const [k, ts] of callPeople) {
+      const p = personOf(k);
+      p.channels.add("Call logged");
+      for (const t of ts) p.first = p.first === null ? t : Math.min(p.first, t);
+    }
+    if (said.length) {
+      const talked = [...people.entries()].filter(([, p]) => [...p.channels].some((c) => c !== "Call logged"));
+      const per = (labels: string[]) =>
+        labels
+          .map((label) => ({ label, people: talked.filter(([, p]) => p.themes.has(label)).length, recent: talked.filter(([, p]) => p.recent.has(label)).length }))
+          .filter((x) => x.people > 0)
+          .sort((a, b) => b.people - a.people);
+      const lostPeople = talked.filter(([k]) => statusOf.get(k) === "Lost");
+      notesRead = {
+        texts: said.length,
+        unclear,
+        people: talked.length,
+        readable: talked.filter(([, p]) => p.themes.size > 0).length,
+        sources: tally(said.map((s) => s.source)),
+        blockers: per(BLOCKERS),
+        progress: per(PROGRESS),
+        standing: tally(talked.map(([, p]) => (p.latest ? standingOf(p.latest.themes) ?? "" : "")), [], "Nothing clear in the notes"),
+        lostSaid: tally(lostPeople.flatMap(([, p]) => [...p.themes].filter((x) => BLOCKERS.includes(x))), [], "Not mentioned", 8),
+      };
+    }
+
+    /* what clients ask for */
+    let asks: Extract<ZohoSummary, { ok: true }>["asks"] = null;
+    if (contacts) {
+      const areaOf = new Map<string, string[]>();
+      for (const l of leads) {
+        const k = personOfLead.get(String(l.id))!;
+        areaOf.set(k, [...(areaOf.get(k) ?? []), ...values(l.which_area_are_you_interested_in), ...values(l.Preferred_Location), ...values(l.Description)]);
+      }
+      const places = [
+        ...contactMeta.pick("Preferred_Locations").map((p) => p.display_value),
+        ...enquiries.byArea.filter((a) => a.count >= 2).map((a) => a.label),
+      ].filter((x) => !isNone(x) && x.toLowerCase() !== "option");
+      const reqs = contacts.map((c) => {
+        const k = `c:${c.id}`;
+        const words = [text(c.Requirement), text(c.Special_Requirements), text(c.Description), ...(areaOf.get(k) ?? [])].join(" · ");
+        const r = requirementOf(
+          words,
+          {
+            kinds: [...values(c.Property_Type), ...values(c.Preferred_Property_Type)],
+            sizes: [...values(c.Unit_Type), ...values(c.Preferred_Unit_Types)],
+            builds: [...new Set([...values(c.Construction_Type), ...values(c.Preferred_Construction_Types)])],
+            money: [num(c.Budget), num(c.Maximum_Expected_Price), num(c.Minimum_Expected_Price)],
+            purpose: text(c.Purpose1),
+            locations: values(c.Preferred_Locations).filter((x) => x.toLowerCase() !== "option"),
+          },
+          places,
+        );
+        const st = statusOf.get(k) ?? "";
+        const p = people.get(k);
+        return { r, seg: segmentOf(r), warm: st === "Warm" || st === "Hot", lost: st === "Lost", visit: c.Site_Vist_Completed === true || !!p?.themes.has("Site visit done") };
+      });
+      const topOf = (xs: (string | null)[]) => {
+        const t = tally(xs.filter((x): x is string => !!x));
+        return t.length ? t.sort((a, b) => b.count - a.count)[0].label : null;
+      };
+      const clear = reqs.filter((x) => x.seg !== "Not clear yet");
+      const groups = new Map<string, typeof reqs>();
+      for (const x of clear) groups.set(x.seg, [...(groups.get(x.seg) ?? []), x]);
+      asks = {
+        clients: reqs.length,
+        clear: clear.length,
+        segments: [...groups.entries()]
+          .map(([label, xs]) => ({
+            label,
+            count: xs.length,
+            warm: xs.filter((x) => x.warm).length,
+            lost: xs.filter((x) => x.lost).length,
+            visits: xs.filter((x) => x.visit).length,
+            budget: topOf(xs.map((x) => budgetBand(x.r.budget))),
+            place: topOf(xs.flatMap((x) => x.r.locations)),
+            purpose: topOf(xs.map((x) => x.r.purpose)),
+          }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 8),
+        byBudget: tally(reqs.map((x) => budgetBand(x.r.budget) ?? "").filter((x) => !!x), BAND_ORDER),
+        byKind: tally(reqs.map((x) => x.r.kind).filter((x): x is string => !!x)),
+        byPurpose: tally(reqs.map((x) => x.r.purpose).filter((x): x is string => !!x)),
+        byPlace: tally(reqs.flatMap((x) => x.r.locations), [], "Not mentioned", 8),
+      };
+    }
+
+    /* ad enquiries: were they followed up? */
+    const isAd = (l: Row) => /meta|facebook|instagram|\bads?\b|\bfb\b|\big\b/i.test(text(l.Lead_Source)) || !isNone(text(l.platform)) || !isNone(text(l.leadchain0__Social_Lead_ID));
+    const ads = leads.filter(isAd);
+    let adLeads: Extract<ZohoSummary, { ok: true }>["adLeads"] = null;
+    if (ads.length) {
+      const rows = ads.map((l) => {
+        const k = personOfLead.get(String(l.id))!;
+        const p = people.get(k);
+        const created = time(l.Created_Time);
+        const rounds = roundFields.some((f) => values(l[f.api_name]).length > 0);
+        const WAY: Record<string, string> = { "Call notes": "Call logged", "Client follow-up notes": "Client record notes", "Client remarks": "Client record notes", Notes: "Note added" };
+        const channels = new Set([...(p?.channels ?? []), ...(rounds ? ["Calling-round remarks"] : [])].map((c) => WAY[c] ?? c));
+        const followed = channels.size > 0;
+        const first = p?.first !== null && p?.first !== undefined && created !== null && p.first >= created - DAY ? p.first : null;
+        const st = statusOf.get(k) ?? "";
+        return {
+          followed,
+          channels,
+          created,
+          wait: first !== null && created !== null ? Math.max(0, first - created) : null,
+          reached: !!p && [...p.themes].some((x) => x !== "Can’t be reached" && x !== "Wrong or invalid number"),
+          warm: st === "Warm" || st === "Hot",
+          lost: st === "Lost",
+          campaign: text(l.campaign_name),
+        };
+      });
+      const waits = rows.map((r) => r.wait).filter((w): w is number => w !== null).sort((a, b) => a - b);
+      const med = waits.length ? waits[Math.floor((waits.length - 1) / 2)] : null;
+      const monthKey = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 7);
+      const months = new Map<string, { month: string; total: number; followed: number }>();
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now + 5.5 * 3600_000);
+        const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7);
+        months.set(m, { month: m, total: 0, followed: 0 });
+      }
+      for (const r of rows) {
+        const m = r.created === null ? null : months.get(monthKey(r.created));
+        if (m) {
+          m.total++;
+          if (r.followed) m.followed++;
+        }
+      }
+      const camps = new Map<string, { label: string; total: number; followed: number }>();
+      for (const r of rows) {
+        const label = isNone(r.campaign) ? "Campaign not recorded" : r.campaign;
+        const c = camps.get(label) ?? { label, total: 0, followed: 0 };
+        c.total++;
+        if (r.followed) c.followed++;
+        camps.set(label, c);
+      }
+      adLeads = {
+        total: rows.length,
+        followed: rows.filter((r) => r.followed).length,
+        waiting3: rows.filter((r) => !r.followed && r.created !== null && now - r.created > 3 * DAY).length,
+        within1: waits.filter((w) => w <= DAY).length,
+        medianHours: med === null ? null : Math.round(med / 3600_000),
+        reached: rows.filter((r) => r.reached).length,
+        warm: rows.filter((r) => r.warm).length,
+        lost: rows.filter((r) => r.lost).length,
+        how: tally(rows.flatMap((r) => [...r.channels])),
+        byCampaign: [...camps.values()].sort((a, b) => b.total - a.total).slice(0, 6),
+        monthly: [...months.values()],
+      };
+    }
+
     /* CRM data health */
     const health = [
       fieldHealth("Enquiries", "Client Status", leads, "Client_Status", optionsOf(leadMeta.pick("Client_Status"))),
@@ -1197,6 +1620,9 @@ export async function zohoSummary(
         ? new Date(Math.max(...touched)).toISOString()
         : null,
       clients,
+      asks,
+      notesRead,
+      adLeads,
       health,
       enquiries,
       deals: dealsOut,

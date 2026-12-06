@@ -74,18 +74,8 @@ export function ZClients({ d }: { d: ZohoOk }) {
               <h4 className="sub-h">Where they came from</h4>
               <RankBars items={c.bySource} />
             </div>
-            {c.byPropertyType.length > 0 && (
-              <div>
-                <h4 className="sub-h">Property they want</h4>
-                <RankBars items={c.byPropertyType} />
-              </div>
-            )}
-            {c.byLocation.length > 0 && (
-              <div>
-                <h4 className="sub-h">Preferred locations</h4>
-                <RankBars items={c.byLocation} />
-              </div>
-            )}
+            
+            
             {c.byClientType.length > 0 && (
               <div>
                 <h4 className="sub-h">Buyer, seller or tenant</h4>
@@ -121,7 +111,7 @@ export function ZOrigins({ d }: { d: ZohoOk }) {
   return (
     <section className="panel" aria-labelledby="zor-h">
       <h3 id="zor-h" className="panel-title">
-        Lists, forms and areas
+        Lists and forms
       </h3>
       <p className="muted panel-sub">How the {count(e.total)} enquiries were added, and what they asked about</p>
       <InShort>
@@ -151,12 +141,7 @@ export function ZOrigins({ d }: { d: ZohoOk }) {
             <RankBars items={e.byForm} />
           </div>
         )}
-        {e.byArea.length > 0 && (
-          <div>
-            <h4 className="sub-h">Area they asked about</h4>
-            <RankBars items={e.byArea} />
-          </div>
-        )}
+        
       </div>
       {e.rounds.length > 0 && (
         <>

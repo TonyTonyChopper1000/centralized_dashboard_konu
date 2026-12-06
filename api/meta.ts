@@ -41,7 +41,7 @@ export type ProjectDay = { spend: number; leads: number }
 export type DayPoint = { date: string; spend: number; leads: number; hiring: number; byProject: Record<string, ProjectDay> }
 export type WeekPoint = { week: string; spend: number; leads: number } // business only, week starts Monday
 export type MetaAlert = { id: string; level: 'bad' | 'warn'; text: string; since: string }
-export type MonthPoint = { month: string; spend: number; hiringSpend: number; leads: number; hiring: number }
+export type MonthPoint = { month: string; spend: number; hiringSpend: number; leads: number; hiring: number; byProject: Record<string, ProjectDay> }
 export type CampaignSummary = {
   id: string
   name: string
@@ -369,12 +369,15 @@ export async function getMetaSummary(env: Env, force = false): Promise<MetaSumma
     const months = new Map<string, MonthPoint>()
     for (let i = 5; i >= 0; i--) {
       const m = monthStart(today, i).slice(0, 7)
-      months.set(m, { month: m, spend: 0, hiringSpend: 0, leads: 0, hiring: 0 })
+      months.set(m, { month: m, spend: 0, hiringSpend: 0, leads: 0, hiring: 0, byProject: {} })
     }
     for (const r of monthlyRows) {
       const p = months.get(r.date_start.slice(0, 7))
       if (!p) continue
       p.spend = Math.round((p.spend + num(r.spend)) * 100) / 100
+      const pm = (p.byProject[projectOf(r.campaign_name ?? '')] ??= { spend: 0, leads: 0 })
+      pm.spend = Math.round((pm.spend + num(r.spend)) * 100) / 100
+      if (!isHiring(r.campaign_name ?? '')) pm.leads += leadsOf(r.actions)
       if (isHiring(r.campaign_name ?? '')) {
         p.hiring += leadsOf(r.actions)
         p.hiringSpend = Math.round((p.hiringSpend + num(r.spend)) * 100) / 100

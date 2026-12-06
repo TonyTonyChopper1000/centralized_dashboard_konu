@@ -1,6 +1,6 @@
 /* Marketing: organic engagement on Facebook, Instagram and YouTube, last 30 days.
    A platform that isn't connected says so, and says what to add; nothing is guessed. */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Facebook, Instagram, Youtube, type LucideIcon } from 'lucide-react'
 import type { SocialPlatform, SocialSummary } from '../api/social'
 import { ChartSource } from './shared'
@@ -140,11 +140,21 @@ export function SocialEngagement() {
       {error && <p className="soc-why">{error}</p>}
       {!data && !error && <div className="skeleton" aria-hidden />}
       {data && (
-        <div className="soc-grid">
-          {data.platforms.map((p) => (
-            <PlatformCard key={p.key} p={p} days={data.days} />
-          ))}
-        </div>
+        <>
+          {/* connected platforms get the full cards; a platform that isn't connected is one slim line, not an empty card */}
+          {live.length > 0 && (
+            <div className="soc-grid" style={{ "--soc-n": live.length } as CSSProperties}>
+              {live.map((p) => (
+                <PlatformCard key={p.key} p={p} days={data.days} />
+              ))}
+            </div>
+          )}
+          {data.platforms
+            .filter((p) => !p.ok)
+            .map((p) => (
+              <PlatformCard key={p.key} p={p} days={data.days} />
+            ))}
+        </>
       )}
       <ChartSource from="Meta Graph API and YouTube Data API" detail="Page posts, Instagram media and channel videos" />
     </section>

@@ -19,6 +19,7 @@ import {
 import { pipelineSteps, refreshZoho, statusCount, useZoho } from "./zoho";
 import { ZDeals, ZPipeline, ZTemperature, ZWeeks } from "./zohocharts";
 import { ZClients, ZFieldWork, ZHealth, ZOrigins } from "./zohomore";
+import { ZAdFollow, ZAsks, ZNotes } from "./zohoinsight";
 
 // biggest first, for the plain one-line summaries
 const bySize = <T extends { count: number }>(xs: T[]) => [...xs].sort((a, b) => b.count - a.count);
@@ -340,15 +341,22 @@ function ZohoSection() {
           </div>
 
           <div className="mk-grid two">
+            <ZAsks d={d} />
+            <ZNotes d={d} />
+          </div>
+          <div className="mk-grid two">
+            <ZAdFollow d={d} />
+            <div className="stack">
+              <FollowUpDays d={d} />
+              <WonLost d={d} />
+            </div>
+          </div>
+          <div className="mk-grid two">
             <ZClients d={d} />
-            <ZOrigins d={d} />
-          </div>
-          <div className="mk-grid two">
-            <FollowUpDays d={d} />
-            <WonLost d={d} />
-          </div>
-          <div className="mk-grid two">
             <ZFieldWork d={d} />
+          </div>
+          <div className="mk-grid two">
+            <ZOrigins d={d} />
             <ZHealth d={d} />
           </div>
         </>
