@@ -1,6 +1,9 @@
 /* Chart category colours. The values live in index.css (--cat-1 … --cat-6, --cat-unknown);
    this file only decides which category gets which slot, so a project or portal keeps its colour
-   on every chart and page. Red, amber and green are never used here: they mean status. */
+   on every chart and page. Red, amber and green are never used here: they mean status.
+   Five hues plus slate, a deliberate grey-blue for "Other", hiring and similar background categories.
+   Checked with the dataviz palette validator against the chart surface, EVERY pair (not only neighbours),
+   light and dark: colour-blind separation >= 9.5, normal-vision >= 15.8, contrast >= 3:1. */
 
 export const CAT = {
   blue: 'var(--cat-1)',
@@ -8,12 +11,12 @@ export const CAT = {
   teal: 'var(--cat-3)',
   magenta: 'var(--cat-4)',
   slate: 'var(--cat-5)',
-  olive: 'var(--cat-6)',
+  ochre: 'var(--cat-6)',
 } as const
 
 /* "Not recorded" and similar: a pale hatched fill, never a hue */
 export const UNKNOWN = 'var(--hatch)'
-export const SLOTS = [CAT.blue, CAT.violet, CAT.teal, CAT.magenta, CAT.slate, CAT.olive]
+export const SLOTS = [CAT.blue, CAT.violet, CAT.teal, CAT.magenta, CAT.slate, CAT.ochre]
 
 const UNKNOWN_LABELS = /^(not mentioned|unknown|not typed|other reasons|none|—|-|n\/a)$/i
 export const isUnknown = (label: string) => UNKNOWN_LABELS.test(label.trim())
@@ -26,10 +29,10 @@ const FIXED: Record<string, string> = {
   MySecure: CAT.violet,
   'Cyber City Opus': CAT.teal,
   'Open Land Chevella': CAT.magenta,
-  'Fortune Valley': CAT.olive,
+  'Fortune Valley': CAT.ochre,
   'My Casa': CAT.teal,
   'Mango Leaf Villa': CAT.magenta,
-  Patiganapur: CAT.olive,
+  Patiganapur: CAT.ochre,
   'Sri Sai Krishna': CAT.violet,
   Leasing: CAT.slate,
   'Influencer collabs': CAT.magenta,
@@ -40,14 +43,14 @@ const FIXED: Record<string, string> = {
   MagicBricks: CAT.violet,
   SquareYards: CAT.teal,
   '99acres': CAT.magenta,
-  'Housing.com': CAT.olive,
+  'Housing.com': CAT.ochre,
   'Meta Ads': CAT.slate,
   Facebook: CAT.slate,
-  Instagram: CAT.olive,
+  Instagram: CAT.ochre,
   Website: CAT.teal,
   // lead warmth (ordered cold → hot, distinct hues, no status colours)
   Cold: CAT.blue,
-  Warm: CAT.olive,
+  Warm: CAT.ochre,
   Hot: CAT.magenta,
   'Not interested': CAT.slate,
   New: CAT.teal,
@@ -84,4 +87,4 @@ export function categoryColors(labels: string[]): Record<string, string> {
 export const colorOf = (label: string) => (isUnknown(label) ? UNKNOWN : (FIXED[label] ?? SLOTS[hash(label) % SLOTS.length]))
 
 /* The same slots as plain hex, for canvas and SVG drawing (Leaflet cannot read CSS variables) */
-export const HEX = { blue: '#2e6fd8', violet: '#7a5af8', teal: '#0e9384', magenta: '#c11574', slate: '#475467', olive: '#8a7a2e', unknown: '#d0cbc0', brand: '#e0154f' } as const
+export const HEX = { blue: '#073fe3', violet: '#9783e7', teal: '#1aa68f', magenta: '#c10a9b', slate: '#4b575f', ochre: '#967a14', unknown: '#bfd0e0', brand: '#0a6fbd' } as const

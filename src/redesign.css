@@ -99,7 +99,7 @@ button,
 }
 
 .top.is-scrolled {
-  box-shadow: 0 1px 2px rgb(28 27 25 / 0.04), 0 6px 20px rgb(28 27 25 / 0.06);
+  box-shadow: 0 1px 2px rgb(14 26 39 / 0.04), 0 6px 20px rgb(14 26 39 / 0.06);
 }
 
 .top-row,
@@ -589,7 +589,7 @@ button,
 @media (hover: hover) and (pointer: fine) {
   .kcard.is-link:hover {
     border-color: var(--line-strong);
-    box-shadow: 0 1px 2px rgb(28 27 25 / 0.05), 0 8px 24px rgb(28 27 25 / 0.07);
+    box-shadow: 0 1px 2px rgb(14 26 39 / 0.05), 0 8px 24px rgb(14 26 39 / 0.07);
   }
 }
 
@@ -824,7 +824,7 @@ button,
 @media (hover: hover) and (pointer: fine) {
   .tcard:hover {
     border-color: var(--line-strong);
-    box-shadow: 0 1px 2px rgb(28 27 25 / 0.05), 0 8px 24px rgb(28 27 25 / 0.07);
+    box-shadow: 0 1px 2px rgb(14 26 39 / 0.05), 0 8px 24px rgb(14 26 39 / 0.07);
   }
 }
 
@@ -997,7 +997,7 @@ button,
   margin-left: 4px;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgb(28 27 25 / 0.55);
+  background: rgb(14 26 39 / 0.55);
 }
 
 .bd-seg.is-unknown .bd-seg-l {
@@ -1445,7 +1445,7 @@ body:has(.top.has-sub) {
   z-index: 500;
   padding: 10px 16px;
   border-radius: 999px;
-  background: rgb(28 27 25 / 0.86);
+  background: rgb(14 26 39 / 0.86);
   color: #fff;
   font-size: 0.875rem;
   font-weight: 500;
@@ -1490,7 +1490,7 @@ body:has(.top.has-sub) {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgb(28 27 25 / 0.12);
+  box-shadow: 0 4px 20px rgb(14 26 39 / 0.12);
 }
 
 .am-side {
@@ -1679,7 +1679,7 @@ body:has(.top.has-sub) {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 12px;
-    box-shadow: 0 8px 28px rgb(28 27 25 / 0.14);
+    box-shadow: 0 8px 28px rgb(14 26 39 / 0.14);
   }
   .more-menu a {
     display: flex;
@@ -1995,7 +1995,7 @@ body:has(.theme-data) .subnav-note {
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--surface);
-  box-shadow: 0 2px 4px rgb(28 27 25 / 0.04), 0 16px 40px rgb(28 27 25 / 0.1);
+  box-shadow: 0 2px 4px rgb(14 26 39 / 0.04), 0 16px 40px rgb(14 26 39 / 0.1);
   color: var(--ink);
   cursor: pointer;
   transition:
@@ -2058,7 +2058,7 @@ body:has(.theme-data) .subnav-note {
   border: 1.5px solid color-mix(in srgb, var(--t) 40%, var(--line));
   background: var(--surface);
   color: var(--t);
-  box-shadow: 0 1px 2px rgb(28 27 25 / 0.05), 0 6px 16px rgb(28 27 25 / 0.08);
+  box-shadow: 0 1px 2px rgb(14 26 39 / 0.05), 0 6px 16px rgb(14 26 39 / 0.08);
   transition:
     transform var(--fast) var(--ease-out),
     background-color var(--fast) ease,
@@ -5950,20 +5950,12 @@ body:has(.theme-data) .subnav-note {
 }
 
 /* ---------- charts in Chat (src/chatchart.tsx) ----------
-   Three series at most, in this order. Checked with the dataviz palette validator against --surface, every pair
-   (lightness, chroma, colour-blind separation, normal-vision separation, 3:1 contrast): pass in light and dark.
-   Not the --cat-* project colours: those keep their slots on the team pages, and their teal and magenta sit too
-   close for colour-blind readers once a chart has no project names on the marks. */
+   Three series at most: blue, magenta and ochre from the chart palette in index.css, which is checked
+   for every pair in light and dark (see src/palette.ts). */
 :root {
-  --cc-1: #2e6fd8;
-  --cc-2: #c11574;
-  --cc-3: #8a6d00;
-}
-
-:root[data-theme='dark'] {
-  --cc-1: #5b93f0;
-  --cc-2: #e2559e;
-  --cc-3: #b8901a;
+  --cc-1: var(--cat-1);
+  --cc-2: var(--cat-4);
+  --cc-3: var(--cat-6);
 }
 
 .chat-msg.is-pulse.has-chart {

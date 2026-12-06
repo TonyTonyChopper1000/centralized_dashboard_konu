@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'react'
 
 export type Theme = 'light' | 'dark'
 const KEY = 'konu:theme'
-const BAR = { light: '#f7f5f0', dark: '#151412' } // the browser's own bar follows the page
+const BAR = { light: '#f2f8fd', dark: '#0b131c' } // the browser's own bar follows the page
 
 function saved(): Theme {
   try {
