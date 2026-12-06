@@ -720,10 +720,6 @@ button,
   }
 }
 
-.alist-more {
-  margin-top: 12px;
-}
-
 .alist.is-empty {
   display: flex;
   align-items: baseline;
@@ -2916,18 +2912,14 @@ body:has(.theme-data) .subnav-note {
 }
 
 @media (min-width: 1100px) {
-  .alerts-wide .alist {
+  .alerts-wide .alist-scroll {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 32px;
     align-items: start;
   }
-  .alerts-wide .card-head,
-  .alerts-wide .alist-more {
-    grid-column: 1 / -1;
-  }
-  .alerts-wide .alist-more {
-    justify-self: start;
+  .alerts-wide .alist-group + .alist-group {
+    margin-top: 0;
   }
 }
 
@@ -5162,4 +5154,86 @@ body:has(.theme-data) .subnav-note {
   .tm-tile.is-sm .tm-meta {
     white-space: normal;
   }
+}
+
+/* ---------- boxes that scroll inside themselves (Scroller in ui.tsx) ----------
+   A long list stays a sensible height; the bottom edge fades while more is below, and headings stay put. */
+@property --scroll-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.scrolly {
+  --scroll-fade: 0px;
+  max-height: var(--scroll-max, 440px);
+  overflow-y: auto;
+  /* room for row hover fills and focus rings, which sit a little outside the text */
+  padding: 2px 8px;
+  margin: -2px -8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+  transition: --scroll-fade var(--fast) ease;
+}
+
+.scrolly[data-over]:not([data-end]) {
+  --scroll-fade: 32px;
+}
+
+.scrolly:focus-visible {
+  outline-offset: 0;
+}
+
+/* table headings and alert groups stick to the top of the box, not the page */
+.scrolly .table thead th {
+  top: 0;
+}
+
+.alist-scroll .alist-gh {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 4px;
+  background: var(--surface);
+}
+
+/* Today: Needs attention is as tall as the cards beside it and scrolls inside */
+@media (min-width: 1241px) {
+  .hub-alerts {
+    position: relative;
+  }
+  .hub-alerts > .alist {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .hub-alerts .alist-scroll {
+    --scroll-max: none;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 1240px) {
+  .hub-alerts .alist-scroll {
+    --scroll-max: 460px;
+  }
+}
+
+@media (max-width: 860px) {
+  .hub-alerts .alist-scroll {
+    --scroll-max: min(560px, 70dvh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrolly {
+    transition: none;
+  }
+}
+
+.scrolly.table-wrap {
+  margin-top: 6px;
 }

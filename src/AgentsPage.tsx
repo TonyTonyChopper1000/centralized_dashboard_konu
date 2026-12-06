@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { ArrowRight, ExternalLink, MapPin, Search, TriangleAlert, X } from 'lucide-react'
 import type { Alert } from './data'
-import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon, UnverifiedNote } from './ui'
+import { AlertList, Details, InShort, KpiCard, KpiGrid, PageHeader, Scroller, SnapshotPill, StatusIcon, UnverifiedNote } from './ui'
 import { Breakdown } from './breakdown'
 import { ChartSource, href } from './shared'
 import { count, shortDate } from './meta'
@@ -114,7 +114,7 @@ function LeadTable() {
           </>
         )}
       </p>
-      <div className="table-wrap">
+      <Scroller label="Every lead" max="560px" className="table-wrap">
         <table className="table ag-table">
           <thead>
             <tr>
@@ -158,7 +158,7 @@ function LeadTable() {
             )}
           </tbody>
         </table>
-      </div>
+      </Scroller>
       {rows.length > shown && (
         <button className="btn ag-more" onClick={() => setShown((n) => n + PAGE)}>
           Show {Math.min(PAGE, rows.length - shown)} more of {count(rows.length - shown)}
@@ -305,14 +305,16 @@ export default function AgentsPage() {
                   {STATUS_LABEL[col.status]} <span className="ag-col-n">{rows.length}</span>
                 </h3>
                 {rows.length ? (
-                  <ul className="ag-col-list">
-                    {rows.map((o) => (
-                      <li key={o.name}>
-                        <span className="ag-col-name">{o.name}</span>
-                        <span className="ag-col-covers">{o.covers}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <Scroller label={`${STATUS_LABEL[col.status]}: all ${rows.length}`} max="360px">
+                    <ul className="ag-col-list">
+                      {rows.map((o) => (
+                        <li key={o.name}>
+                          <span className="ag-col-name">{o.name}</span>
+                          <span className="ag-col-covers">{o.covers}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Scroller>
                 ) : (
                   <p className="muted ag-col-empty">None yet</p>
                 )}
