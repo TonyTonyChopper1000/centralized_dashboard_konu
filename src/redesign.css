@@ -92,7 +92,7 @@ button,
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgb(247 245 240 / 0.92);
+  background: var(--top-glass);
   backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--line);
   transition: box-shadow var(--fast) ease;
@@ -1032,7 +1032,7 @@ button,
 /* ---------- range bar ---------- */
 
 .tspread-band {
-  background: color-mix(in srgb, var(--cat-1) 55%, white);
+  background: color-mix(in srgb, var(--cat-1) 55%, var(--surface));
 }
 
 .tspread-mid {
@@ -1224,7 +1224,7 @@ button,
 
 .ag-status.is-ok {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* ---------- running / paused (a state, not a status) ---------- */
@@ -1308,7 +1308,7 @@ button,
 }
 
 .table tbody tr:nth-child(even) > * {
-  background: color-mix(in srgb, var(--surface-2) 55%, white);
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1473,7 +1473,7 @@ body:has(.top.has-sub) {
   z-index: 400;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.92);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   color: var(--ink-2);
   pointer-events: none;
 }
@@ -1637,7 +1637,7 @@ body:has(.top.has-sub) {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-    background: rgb(255 255 255 / 0.96);
+    background: var(--top-glass);
     backdrop-filter: blur(10px);
     border-top: 1px solid var(--line);
   }
@@ -2234,7 +2234,7 @@ body:has(.theme-data) .subnav-note {
   padding: 0 18px;
   border-radius: 999px;
   background: var(--t);
-  color: #fff;
+  color: var(--on-t, #fff);
   font-size: 0.875rem;
   font-weight: 600;
   transition:
@@ -2773,7 +2773,7 @@ body:has(.theme-data) .subnav-note {
   align-self: flex-start;
   min-height: 40px;
   margin-top: 4px;
-  color: var(--t-dark);
+  color: var(--t);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: underline;
@@ -3591,127 +3591,6 @@ body:has(.theme-data) .subnav-note {
 .am-split-key i {
   width: 12px;
   height: 6px;
-}
-
-/* ---------- floating assistant button (placeholder) ---------- */
-.chat-fab-wrap {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.chat-fab {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 0;
-  border-radius: 50%;
-  color: #fff;
-  background: radial-gradient(120% 120% at 30% 20%, #ff4d7d 0%, #e0154f 45%, #a10a38 100%);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.3) inset,
-    0 10px 28px rgb(224 21 79 / 0.38),
-    0 2px 6px rgb(60 0 18 / 0.2);
-  cursor: pointer;
-  animation: chat-float 4s ease-in-out infinite;
-  transition: box-shadow 200ms ease;
-}
-
-/* a soft halo that breathes with the float */
-.chat-fab::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  z-index: -1;
-  border-radius: 50%;
-  background: rgb(224 21 79 / 0.16);
-  animation: chat-halo 4s ease-in-out infinite;
-}
-
-.chat-fab-spark {
-  position: absolute;
-  top: 12px;
-  right: 11px;
-  color: #ffe1ea;
-}
-
-@media (hover: hover) {
-  .chat-fab:hover {
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.3) inset,
-      0 14px 34px rgb(224 21 79 / 0.48),
-      0 2px 6px rgb(60 0 18 / 0.2);
-  }
-}
-
-.chat-fab:active {
-  scale: 0.95;
-}
-
-.chat-fab-tip {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  box-shadow: var(--shadow);
-  transform-origin: right center;
-  animation: chat-tip 200ms var(--ease-out) both;
-}
-
-@keyframes chat-float {
-  50% {
-    translate: 0 -4px;
-  }
-}
-
-@keyframes chat-halo {
-  50% {
-    scale: 1.12;
-    opacity: 0.6;
-  }
-}
-
-@keyframes chat-tip {
-  from {
-    opacity: 0;
-    scale: 0.95;
-  }
-}
-
-/* phones: sit above the bottom tab bar */
-@media (max-width: 640px) {
-  .chat-fab-wrap {
-    right: 16px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-  .chat-fab {
-    width: 52px;
-    height: 52px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chat-fab,
-  .chat-fab::before {
-    animation: none;
-  }
-}
-
-/* it holds still under the pointer */
-@media (hover: hover) {
-  .chat-fab:hover,
-  .chat-fab:hover::before {
-    animation-play-state: paused;
-  }
 }
 
 /* ---------- no holes: spare height is shared, not dumped at the foot of one card ---------- */
@@ -5200,8 +5079,17 @@ body:has(.theme-data) .subnav-note {
 
 /* Today: Needs attention is as tall as the cards beside it and scrolls inside */
 @media (min-width: 1241px) {
+  /* the orbit alone sets the row's height, so picking a part never moves it: the part's card scrolls inside */
+  .hub-side,
   .hub-alerts {
     position: relative;
+  }
+  .hub-side > .hub-peek {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
   .hub-alerts > .alist {
     position: absolute;
@@ -5370,5 +5258,544 @@ body:has(.theme-data) .subnav-note {
   }
   .mk-grid .panel.is-filled > .chart-src {
     margin-top: 0;
+  }
+}
+
+/* ---------- top bar: Chat and the light/dark switch ---------- */
+.top-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform var(--fast) var(--ease-out),
+    border-color var(--fast) ease,
+    background-color var(--fast) ease;
+}
+
+.top-chat svg {
+  color: var(--brand);
+}
+
+@media (hover: hover) {
+  .top-chat:hover {
+    border-color: var(--brand);
+    background: var(--t-today-soft);
+  }
+}
+
+.top-chat:active {
+  transform: scale(0.97);
+}
+
+.theme-switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin-left: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+/* a 40px target around the 28px track */
+.theme-switch::before {
+  content: '';
+  position: absolute;
+  inset: -7px -2px;
+}
+
+.theme-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--warning);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: transform 220ms var(--ease-out);
+}
+
+.theme-switch[aria-checked='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.theme-switch[aria-checked='true'] .theme-knob {
+  transform: translateX(20px);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.theme-switch:active .theme-knob {
+  scale: 0.92;
+}
+
+.theme-switch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) {
+  .top-chat,
+  .top-files {
+    min-width: 40px;
+    padding: 0 11px;
+    justify-content: center;
+  }
+  /* icon only, the word still read out */
+  .top-chat span,
+  .top-files span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- dark: the few places that were drawn for a light page ---------- */
+:root[data-theme='dark'] .fstep .fnote {
+  color: var(--ink-2);
+}
+
+/* lifted category colours are too light for white words: every label sits on a dark chip, as the light ones already do */
+:root[data-theme='dark'] .bd-seg:not(.is-unknown) .bd-seg-l {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.6);
+}
+
+@media (max-width: 640px) {
+  .top-chat,
+  .top-files {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0;
+  }
+  .top-chat,
+  .theme-switch,
+  .top-logout {
+    margin-left: 0;
+  }
+}
+
+/* small phones: the logo alone names the product, so the four buttons fit beside it */
+@media (max-width: 420px) {
+  .top-row .brand-name {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .top-row {
+    gap: 8px;
+  }
+}
+
+/* the whole page changes colour at once, without every card fading on its own */
+:root.theme-swap *:not(.theme-knob),
+:root.theme-swap *::before,
+:root.theme-swap *::after {
+  transition: none !important;
+}
+
+/* ---------- Chat: a panel at the right edge, a full sheet on phones ---------- */
+.chat {
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  width: min(420px, calc(100vw - 24px));
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.18);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 240ms var(--ease-out),
+    transform 280ms var(--ease-out),
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+
+.chat:not([open]) {
+  opacity: 0;
+  transform: translateX(16px);
+  transition-duration: 160ms;
+}
+
+@starting-style {
+  .chat[open] {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.chat::backdrop {
+  background: rgb(10 10 9 / 0.28);
+  transition:
+    opacity 240ms ease,
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+
+@starting-style {
+  .chat[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.chat-in {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.chat-title svg {
+  color: var(--brand);
+}
+
+.chat-x {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--ink-2);
+  transition: background-color var(--fast) ease;
+}
+
+@media (hover: hover) {
+  .chat-x:hover {
+    background: var(--surface-2);
+  }
+}
+
+.chat-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+
+.chat-hello {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  padding: 8px 4px 16px;
+}
+
+.chat-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: var(--t-today-soft);
+  color: var(--brand);
+}
+
+.chat-hello h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.chat-hello > p {
+  margin-top: 10px;
+  max-width: 32ch;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* the greeting arrives in a short sequence: mark, words, then the suggestions */
+.chat[open] .chat-hello > * {
+  animation: chat-rise 420ms var(--ease-out) both;
+}
+.chat[open] .chat-hello > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.chat[open] .chat-hello > :nth-child(3) {
+  animation-delay: 110ms;
+}
+.chat[open] .chat-hello > :nth-child(4) {
+  animation-delay: 160ms;
+}
+
+@keyframes chat-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.chat-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.chat-suggest button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.875rem;
+  transition:
+    transform var(--fast) var(--ease-out),
+    border-color var(--fast) ease;
+}
+
+@media (hover: hover) {
+  .chat-suggest button:hover {
+    border-color: var(--line-strong);
+  }
+}
+
+.chat-suggest button:active {
+  transform: scale(0.97);
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-msg {
+  max-width: 88%;
+  animation: chat-rise 260ms var(--ease-out) both;
+}
+
+.chat-msg p {
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.chat-msg.is-you {
+  align-self: flex-end;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.chat-msg.is-pulse {
+  align-self: flex-start;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--surface-2);
+}
+
+.chat-msg.is-pulse + .chat-msg.is-you {
+  margin-top: 6px;
+}
+
+.chat-msg a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 4px;
+  color: var(--brand);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.chat-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 0 12px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--bg);
+  transition: border-color var(--fast) ease;
+}
+
+.chat-form:focus-within {
+  border-color: var(--ink-3);
+}
+
+.chat-form textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 120px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.chat-form textarea:focus {
+  outline: none;
+}
+
+.chat-form textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.chat-mic,
+.chat-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  transition:
+    transform var(--fast) var(--ease-out),
+    background-color var(--fast) ease,
+    opacity var(--fast) ease;
+}
+
+.chat-mic {
+  position: relative;
+  color: var(--ink-2);
+}
+
+@media (hover: hover) {
+  .chat-mic:hover {
+    background: var(--surface-2);
+  }
+}
+
+.chat-mic[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+}
+
+/* listening: a soft ring that breathes, so it is plain the mic is open */
+.chat-mic[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 15px;
+  border: 2px solid var(--brand);
+  animation: chat-listen 1.4s ease-in-out infinite;
+}
+
+@keyframes chat-listen {
+  50% {
+    opacity: 0.25;
+    transform: scale(1.08);
+  }
+}
+
+.chat-send {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.chat-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.chat-mic:active,
+.chat-send:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.chat-foot {
+  padding: 8px 20px 14px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .chat {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: min(88dvh, 720px);
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+  }
+  .chat:not([open]) {
+    transform: translateY(24px);
+  }
+  @starting-style {
+    .chat[open] {
+      transform: translateY(100%);
+    }
+  }
+  .chat-foot {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat,
+  .chat::backdrop {
+    transition: opacity 160ms ease;
+  }
+  .chat:not([open]) {
+    transform: none;
+  }
+  @starting-style {
+    .chat[open] {
+      transform: none;
+    }
+  }
+  .chat[open] .chat-hello > *,
+  .chat-msg,
+  .chat-mic[aria-pressed='true']::after {
+    animation: none;
   }
 }

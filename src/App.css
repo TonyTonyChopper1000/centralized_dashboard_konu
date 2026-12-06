@@ -102,7 +102,7 @@ a {
   padding: 6px 10px;
   border-radius: 999px;
   background: var(--warn-soft);
-  color: #7a4a08;
+  color: var(--warning-ink);
   white-space: nowrap;
 }
 
@@ -141,7 +141,7 @@ a {
 
 .seg-btn[aria-checked='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /* ---------- KPI strip / figures ---------- */
@@ -687,7 +687,7 @@ a {
 
 .notice.is-warn {
   background: var(--warn-soft);
-  color: #6b4106;
+  color: var(--warning-ink);
 }
 
 /* what moved since the last check */
@@ -729,7 +729,7 @@ a {
 
 .change.is-down {
   background: var(--warn-soft);
-  color: #7a4a08;
+  color: var(--warning-ink);
 }
 
 /* a figure that just changed glows once, then settles */
@@ -792,7 +792,7 @@ a {
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1192,7 +1192,7 @@ a {
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 0.8125rem;
   pointer-events: none;
   box-shadow: 0 10px 24px -10px rgb(23 25 28 / 0.5);
@@ -1453,8 +1453,8 @@ a {
 }
 
 .fbadge.is-updated {
-  background: #fff3c4;
-  color: #7a4a08;
+  background: var(--highlight);
+  color: var(--warning-ink);
 }
 
 .fopen {
@@ -1478,7 +1478,7 @@ a {
   .fopen:hover {
     border-color: var(--ink);
     background: var(--ink);
-    color: #fff;
+    color: var(--on-ink);
   }
 }
 
@@ -1491,8 +1491,8 @@ a {
 }
 
 .change.is-info {
-  background: #fff3c4;
-  color: #7a4a08;
+  background: var(--highlight);
+  color: var(--warning-ink);
 }
 
 @media (max-width: 720px) {
@@ -1640,11 +1640,11 @@ a {
 .fchip[aria-checked='true'] {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .fchip[aria-checked='true'] .fchip-n {
-  background: rgb(255 255 255 / 0.18);
+  background: color-mix(in srgb, var(--on-ink) 18%, transparent);
   color: #fff;
 }
 
@@ -1733,7 +1733,7 @@ a {
 }
 
 .frow mark {
-  background: #fff3c4;
+  background: var(--highlight);
   color: inherit;
   border-radius: 3px;
   padding: 0 1px;
@@ -1910,7 +1910,7 @@ a {
   padding: 8px 12px;
   border-radius: 10px;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 0.75rem;
   font-weight: 600;
   z-index: 3;
@@ -1970,12 +1970,12 @@ a {
 
 .fup-tile.is-warn {
   background: var(--warn-soft);
-  color: #7a4a08;
+  color: var(--warning-ink);
 }
 
 .fup-tile.is-info {
-  background: #fff3c4;
-  color: #6b4106;
+  background: var(--highlight);
+  color: var(--warning-ink);
 }
 
 .fup-tile.is-ok {
@@ -2202,7 +2202,7 @@ a {
 }
 
 .svup li.is-today {
-  background: #fff3c4;
+  background: var(--highlight);
 }
 
 .svup-date {
@@ -2482,7 +2482,7 @@ a {
   padding: 14px 16px;
   border-radius: 12px;
   background: var(--warn-soft);
-  color: #5c3a06;
+  color: var(--warning-ink);
   font-size: 0.9375rem;
 }
 
@@ -2585,7 +2585,7 @@ a {
   padding: 8px 12px;
   border-radius: 10px;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 0.75rem;
   font-weight: 600;
   z-index: 3;
@@ -3695,7 +3695,7 @@ a {
 .dstate.is-partial,
 .dstate.is-running {
   background: var(--warn-soft);
-  color: #7a4a08;
+  color: var(--warning-ink);
 }
 
 .dstate.is-stopped {
@@ -4196,7 +4196,7 @@ a {
 }
 .ag-status.is-warn {
   background: var(--warn-soft);
-  color: #7a4a08;
+  color: var(--warning-ink);
 }
 .ag-status.is-ok {
   background: var(--ok-soft);
