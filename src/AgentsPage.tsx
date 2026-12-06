@@ -9,6 +9,40 @@ import { RankBars } from './bizcharts'
 import { ZPipeline } from './zohocharts'
 import { AGENTS_AS_OF, AGENTS_VERIFIED, AGENTS_SHEET_URL, AGENTS_SOURCE, AREAS, FORM, LEADS, ONBOARDED, RAW_ROWS, type Group, type LeadStatus } from './agents'
 import { BY_AREA, BY_GROUP, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
+import { Chips, PageFilterBar, PickList, useSessionFilter } from './pagefilter'
+
+/* ---------- filters: an area and a kind of business ---------- */
+
+type AFilter = { area: string | null; kind: number | null } // kind: index into KIND_KEYS
+const A_DEFAULT: AFilter = { area: null, kind: null }
+const isAFilter = (v: unknown): v is AFilter =>
+  !!v &&
+  typeof v === 'object' &&
+  ((v as AFilter).area === null || typeof (v as AFilter).area === 'string') &&
+  ((v as AFilter).kind === null || (typeof (v as AFilter).kind === 'number' && (v as AFilter).kind! >= 0 && (v as AFilter).kind! < KIND_KEYS.length))
+type ALead = (typeof LEADS)[number]
+const inArea = (area: string | null) => (l: ALead) => !area || l.area === area
+const inKind = (kind: number | null) => (l: ALead) => kind === null || KIND_KEYS[kind].groups.includes(l.group)
+// an onboarded agent belongs to an area when they cover it, or the whole city
+const coversArea = (area: string | null) => (o: (typeof ONBOARDED)[number]) => !area || o.citywide || o.places.includes(area)
+
+// the same counts as SUM in agentview.ts, for the leads the filter keeps
+function sumOf(leads: ALead[], area: string | null) {
+  const onb = ONBOARDED.filter(coversArea(area))
+  return {
+    leads: leads.length,
+    agents: leads.filter((l) => l.group === 'agent').length,
+    withPhone: leads.filter((l) => l.phone).length,
+    agentsWithPhone: leads.filter((l) => l.group === 'agent' && l.phone).length,
+    noStatus: leads.filter((l) => l.status === 'new').length,
+    approx: leads.filter((l) => l.located === 'search').length,
+    developers: leads.filter((l) => l.group === 'developer').length,
+    called: onb.length,
+    onboarded: onb.filter((o) => o.status === 'onboarded').length,
+    callback: onb.filter((o) => o.status === 'callback').length,
+    declined: onb.filter((o) => o.status === 'declined').length,
+  }
+}
 
 const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0)
 const Src = ({ detail }: { detail?: string }) => <ChartSource from={AGENTS_SOURCE} detail={detail ?? `read ${shortDate(AGENTS_AS_OF)}`} />
@@ -25,17 +59,17 @@ const BOARD: { status: LeadStatus; tone: 'ok' | 'warn' | 'bad' }[] = [
   { status: 'declined', tone: 'bad' },
 ]
 
-function Kinds() {
-  const items = KIND_KEYS.map((k) => ({ label: k.label, color: k.color, count: k.groups.reduce((t, g) => t + (BY_GROUP.get(g) ?? 0), 0) })).filter((i) => i.count)
+function Kinds({ leads }: { leads: ALead[] }) {
+  const items = KIND_KEYS.map((k) => ({ label: k.label, color: k.color, count: leads.filter((l) => k.groups.includes(l.group)).length })).filter((i) => i.count)
   return <Breakdown items={items} label="Kind of business" />
 }
 
 /* ---------- every lead, searchable ---------- */
 
-function LeadTable() {
+function LeadTable({ startArea, startGroup }: { startArea: string; startGroup: 'all' | Group }) {
   const [q, setQ] = useState('')
-  const [area, setArea] = useState('all')
-  const [group, setGroup] = useState<'all' | Group>('agent')
+  const [area, setArea] = useState(startArea)
+  const [group, setGroup] = useState<'all' | Group>(startGroup)
   const [status, setStatus] = useState<'all' | LeadStatus>('all')
   const [shown, setShown] = useState(PAGE)
   const query = useDeferredValue(q.trim().toLowerCase())
@@ -172,27 +206,54 @@ function LeadTable() {
 
 export default function AgentsPage() {
   const formsInHyd = FORM.inHyderabad
+  const [f, setF] = useSessionFilter<AFilter>('konu:ag-filter', A_DEFAULT, isAFilter)
+  const filtered = f.area !== null || f.kind !== null
+  const pool = useMemo(() => LEADS.filter((l) => inArea(f.area)(l) && inKind(f.kind)(l)), [f.area, f.kind])
+  const S = filtered ? sumOf(pool, f.area) : { ...SUM, developers: BY_GROUP.get('developer') ?? 0 }
+  const scope = [f.kind !== null ? KIND_KEYS[f.kind].label.toLowerCase() : null, f.area ? `in ${areaName(f.area)}` : null].filter(Boolean).join(' ')
   const items = [
-    { k: 'leads', label: 'Leads in the sheet', value: count(SUM.leads), note: `${count(RAW_ROWS - SUM.leads)} repeats removed from ${count(RAW_ROWS)} rows` },
-    { k: 'agents', label: 'Agents and brokers', value: count(SUM.agents), note: `${pct(SUM.agents, SUM.leads)}% of leads; the rest are builders, projects, offices` },
-    { k: 'phone', label: 'Phone on file', value: `${pct(SUM.withPhone, SUM.leads)}%`, note: `${count(SUM.leads - SUM.withPhone)} leads have no number`, tone: 'warn' as const },
-    { k: 'worked', label: 'Leads with a status', value: count(SUM.leads - SUM.noStatus), note: `${count(SUM.noStatus)} not yet marked`, tone: 'bad' as const },
-    { k: 'onb', label: 'Agents onboarded', value: count(SUM.onboarded), note: `Of ${SUM.called} called · ${SUM.callback} to call back` },
-    { k: 'form', label: 'Intake forms back', value: count(FORM.replies), note: `${formsInHyd} from Hyderabad, vs ${SUM.onboarded} onboarded`, tone: 'bad' as const },
+    {
+      k: 'leads',
+      label: filtered ? 'Leads in this filter' : 'Leads in the sheet',
+      value: count(S.leads),
+      note: filtered ? `${pct(S.leads, SUM.leads)}% of ${count(SUM.leads)} leads` : `${count(RAW_ROWS - SUM.leads)} repeats removed from ${count(RAW_ROWS)} rows`,
+    },
+    { k: 'agents', label: 'Agents and brokers', value: count(S.agents), note: `${pct(S.agents, S.leads)}% of leads; the rest are builders, projects, offices` },
+    { k: 'phone', label: 'Phone on file', value: `${pct(S.withPhone, S.leads)}%`, note: `${count(S.leads - S.withPhone)} leads have no number`, tone: 'warn' as const },
+    { k: 'worked', label: 'Leads with a status', value: count(S.leads - S.noStatus), note: `${count(S.noStatus)} not yet marked`, tone: 'bad' as const },
+    {
+      k: 'onb',
+      label: f.area ? 'Agents onboarded here' : 'Agents onboarded',
+      value: count(S.onboarded),
+      note: `Of ${S.called} called · ${S.callback} to call back${f.area ? ' · counts agents who cover the whole city' : ''}`,
+    },
+    { k: 'form', label: 'Intake forms back', value: count(FORM.replies), note: `${formsInHyd} from Hyderabad, vs ${SUM.onboarded} onboarded${filtered ? ' · not split by area' : ''}`, tone: 'bad' as const },
   ]
-  const topAreas = [...BY_AREA.entries()]
+  // each chart shows the filter it isn't about: areas follow the kind, kinds follow the area
+  const areaCounts = new Map<string, number>()
+  for (const l of LEADS) if (inKind(f.kind)(l)) areaCounts.set(l.area, (areaCounts.get(l.area) ?? 0) + 1)
+  const topAreas = [...areaCounts.entries()]
     .filter(([id]) => id !== 'unknown')
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12)
     .map(([id, n]) => ({ label: areaName(id), count: n }))
+  const areaLeads = LEADS.filter(inArea(f.area))
+  const board = ONBOARDED.filter(coversArea(f.area))
+  const areaChoices = [...BY_AREA.entries()]
+    .filter(([id]) => id !== 'unknown')
+    .sort((a, b) => areaName(a[0]).localeCompare(areaName(b[0])))
+    .map(([id, n]) => ({ value: id, label: areaName(id), n }))
+  const startGroup: 'all' | Group = f.kind === null ? 'agent' : KIND_KEYS[f.kind].groups.length === 1 ? KIND_KEYS[f.kind].groups[0] : 'all'
   const read = `read ${shortDate(AGENTS_AS_OF)}`
   const alerts: Alert[] = [
-    { id: 'status', level: 'bad', text: `${count(SUM.noStatus)} of ${count(SUM.leads)} leads have no status: no call result, date or next step.` },
+    { id: 'status', level: 'bad', text: `${count(S.noStatus)} of ${count(S.leads)} leads have no status: no call result, date or next step.` },
     { id: 'form', level: 'bad', text: `${FORM.replies} intake forms back (${formsInHyd} from Hyderabad) for ${SUM.onboarded} onboarded agents.` },
-    { id: 'cb', level: 'warn', text: `${SUM.callback} agents said they would call back; 1 declined.` },
-    { id: 'approx', level: 'warn', text: `${count(SUM.approx)} leads have no area of their own; the map places them by the area searched.` },
-    { id: 'kind', level: 'warn', text: `${count(SUM.leads - SUM.agents - (BY_GROUP.get('developer') ?? 0))} leads are buildings, offices or other, not agents.` },
-  ].map((a) => ({ ...a, level: a.level as Alert['level'], team: 'sales' as const, source: 'Agents sheet', ago: read }))
+    { id: 'cb', level: 'warn', text: `${S.callback} agents said they would call back; ${S.declined} declined.` },
+    { id: 'approx', level: 'warn', text: `${count(S.approx)} leads have no area of their own; the map places them by the area searched.` },
+    { id: 'kind', level: 'warn', text: `${count(S.leads - S.agents - S.developers)} leads are buildings, offices or other, not agents.` },
+  ]
+    .filter((a) => (a.id === 'cb' ? S.callback + S.declined > 0 : a.id === 'approx' ? S.approx > 0 : a.id === 'kind' ? S.leads - S.agents - S.developers > 0 : a.id === 'status' ? S.noStatus > 0 : true))
+    .map((a) => ({ ...a, level: a.level as Alert['level'], team: 'sales' as const, source: 'Agents sheet', ago: read }))
 
   return (
     <>
@@ -211,13 +272,37 @@ export default function AgentsPage() {
 
       {!AGENTS_VERIFIED && <UnverifiedNote asOf={shortDate(AGENTS_AS_OF)} />}
 
+      <PageFilterBar
+        label="Filter this page"
+        changed={filtered}
+        onReset={() => setF(A_DEFAULT)}
+        note={
+          filtered ? (
+            <>
+              Showing <strong>{scope || 'every lead'}</strong>: {count(pool.length)} of {count(SUM.leads)} leads. “Where they are” follows the kind and “What kind of business” follows
+              the area, so each still shows the full spread of the other.
+            </>
+          ) : (
+            'Pick an area or a kind of business and the numbers, funnel, board and lead list below follow it.'
+          )
+        }
+      >
+        <PickList label="Area" value={f.area ?? ''} onPick={(v) => setF({ ...f, area: v || null })} choices={[{ value: '', label: 'All areas', n: SUM.leads }, ...areaChoices]} />
+        <Chips
+          label="Kind of business"
+          value={f.kind}
+          onPick={(v) => setF({ ...f, kind: v })}
+          choices={[{ value: null as number | null, label: 'All kinds' }, ...KIND_KEYS.map((k, i) => ({ value: i as number | null, label: k.label }))]}
+        />
+      </PageFilterBar>
+
       <KpiGrid label="Agent numbers">
         {items.map((f) => (
           <KpiCard key={f.k} label={f.label} value={f.value} note={f.note} tone={f.tone} />
         ))}
       </KpiGrid>
 
-      <div className="mk-grid">
+      <div className="mk-grid" data-balance>
         <div className="stack">
           <section className="panel" aria-labelledby="ag-funnel-h">
             <h2 id="ag-funnel-h" className="panel-title">
@@ -225,17 +310,32 @@ export default function AgentsPage() {
             </h2>
             <p className="muted panel-sub">Each step out of the one before it</p>
             <InShort>
-              Of <strong>{count(SUM.agentsWithPhone)}</strong> agents we can call, <strong>{SUM.called}</strong> have been called and <strong>{SUM.onboarded}</strong> said yes.{' '}
-              {formsInHyd} {formsInHyd === 1 ? 'has' : 'have'} sent the intake form.
+              {f.area ? (
+                <>
+                  <strong>{count(S.agentsWithPhone)}</strong> agents here can be called. On the onboarding list, <strong>{S.called}</strong> cover {areaName(f.area)} or the whole
+                  city and <strong>{S.onboarded}</strong> of them said yes.
+                </>
+              ) : (
+                <>
+                  Of <strong>{count(S.agentsWithPhone)}</strong> agents we can call, <strong>{S.called}</strong> have been called and <strong>{S.onboarded}</strong> said yes.{' '}
+                  {filtered ? '' : `${formsInHyd} ${formsInHyd === 1 ? 'has' : 'have'} sent the intake form.`}
+                </>
+              )}
             </InShort>
             <ZPipeline
               steps={[
-                { k: 'leads', label: 'Leads found', n: SUM.leads, note: 'Google Maps search by area' },
-                { k: 'agents', label: 'Agents and brokers', n: SUM.agents, note: 'Builders, buildings and offices out' },
-                { k: 'phone', label: 'With a phone', n: SUM.agentsWithPhone, note: 'Agents that can be called' },
-                { k: 'called', label: 'Called', n: SUM.called, note: 'On the onboarding list' },
-                { k: 'onb', label: 'Onboarded', n: SUM.onboarded, note: 'Said yes on the call' },
-                { k: 'form', label: 'Form filled', n: formsInHyd, note: 'Intake form, Hyderabad' },
+                { k: 'leads', label: 'Leads found', n: S.leads, note: 'Google Maps search by area' },
+                { k: 'agents', label: 'Agents and brokers', n: S.agents, note: 'Builders, buildings and offices out' },
+                { k: 'phone', label: 'With a phone', n: S.agentsWithPhone, note: 'Agents that can be called' },
+                // the onboarding list isn't a subset of an area's leads (some agents cover the whole city), so with an
+                // area picked the funnel stops at the leads and the calls are told in words above
+                ...(f.area
+                  ? []
+                  : [
+                      { k: 'called', label: 'Called', n: S.called, note: 'On the onboarding list' },
+                      { k: 'onb', label: 'Onboarded', n: S.onboarded, note: 'Said yes on the call' },
+                    ]),
+                ...(filtered ? [] : [{ k: 'form', label: 'Form filled', n: formsInHyd, note: 'Intake form, Hyderabad' }]),
               ]}
               changed={[]}
               label="From lead to partner"
@@ -254,7 +354,7 @@ export default function AgentsPage() {
                 <h2 id="ag-area-h" className="panel-title">
                   Where they are
                 </h2>
-                <p className="muted panel-sub">Top 12 areas by number of leads</p>
+                <p className="muted panel-sub">Top 12 areas by number of leads{f.kind !== null ? ` · ${KIND_KEYS[f.kind].label.toLowerCase()}` : ''}</p>
               </div>
               <a className="btn" href={href.agentMap()}>
                 See the map <ArrowRight size={14} aria-hidden />
@@ -275,7 +375,8 @@ export default function AgentsPage() {
               </h2>
               <p className="muted panel-sub">From the Google Maps category on each lead</p>
             </div>
-            <Kinds />
+            {f.area && <p className="muted fine">{areaName(f.area)} · {count(areaLeads.length)} leads</p>}
+            <Kinds leads={areaLeads} />
             <p className="tnote">
               Google tags many brokers as “industrial real estate agency”; they are counted as agents here. Gated communities, apartment buildings, coworking spaces and hotels are
               not agents and should leave the call list.
@@ -293,11 +394,12 @@ export default function AgentsPage() {
           The “On Boarded (Agents)” tab · status read from the call notes
         </p>
         <InShort>
-          <strong>{SUM.onboarded} said yes</strong>, {SUM.callback} will call back and {SUM.declined} declined.
+          <strong>{S.onboarded} said yes</strong>, {S.callback} will call back and {S.declined} declined
+          {f.area ? <> · agents who cover {areaName(f.area)} or the whole city</> : null}.
         </InShort>
         <div className="ag-board">
           {BOARD.map((col) => {
-            const rows = ONBOARDED.filter((o) => o.status === col.status)
+            const rows = board.filter((o) => o.status === col.status)
             return (
               <section key={col.status} className={`ag-col is-${col.tone}`} aria-labelledby={`ag-col-${col.status}`}>
                 <h3 id={`ag-col-${col.status}`} className="ag-col-h">
@@ -335,7 +437,7 @@ export default function AgentsPage() {
           yet.
         </InShort>
         <Details label="Search and filter every lead" openLabel="Hide the lead list">
-          <LeadTable />
+          <LeadTable key={`${f.area}|${f.kind}`} startArea={f.area ?? 'all'} startGroup={startGroup} />
         </Details>
         <Src />
       </section>
