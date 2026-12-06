@@ -30,12 +30,16 @@
   --brand: #e0154f; /* Konu crimson: logo, current-page underline, focus ring on the primary button */
   --action: #1c1b19;
   --on-action: #ffffff;
+  --on-ink: #ffffff; /* text on an --ink fill: tooltips, picked chips */
+  --top-glass: rgb(247 245 240 / 0.92);
 
   /* status: only for Act now / Watch / On track, always with an icon and a word */
   --critical: #b42318;
   --critical-bg: #fee4e2;
   --warning: #b54708;
   --warning-bg: #fef0c7;
+  --warning-ink: #7a4a08; /* body text on --warning-bg */
+  --highlight: #fff3c4; /* a just-changed row or a search hit */
   --ok: #067647;
   --ok-bg: #dcfae6;
 
@@ -96,6 +100,58 @@
   text-rendering: optimizeLegibility;
 }
 
+/* Dark: the same roles on a warm near-black. Status keeps its icon and word; hues are lifted so they read on dark. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #151412;
+  --surface: #1e1d1a;
+  --surface-2: #272522;
+  --line: #34312c;
+  --line-strong: #4a463f;
+  --ink: #f1eee7;
+  --ink-2: #bdb7ab;
+  --ink-3: #a19b8f;
+  --brand: #ff5c86;
+  --action: #f1eee7;
+  --on-action: #151412;
+  --on-ink: #151412;
+  --top-glass: rgb(21 20 18 / 0.88);
+  --on-brand: #151412;
+  --on-t: #151412; /* text on a section colour fill, which is light here */
+
+  --critical: #ff8a80;
+  --critical-bg: #3b1a17;
+  --warning: #f5b454;
+  --warning-bg: #3a2a12;
+  --warning-ink: #f5c37a;
+  --highlight: #3a3212;
+  --ok: #5fd39a;
+  --ok-bg: #143224;
+  --live: #6aa5ff;
+
+  --cat-1: #5b93f0;
+  --cat-2: #9c85ff;
+  --cat-3: #2bb5a3;
+  --cat-4: #e2559e;
+  --cat-5: #8a95a6;
+  --cat-6: #b8a54f;
+  --cat-unknown: #4a463f;
+  --hatch: repeating-linear-gradient(135deg, #4a463f 0 3px, #34312c 3px 6px);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+
+  --t-today: #ff6e93;
+  --t-today-soft: #3a1823;
+  --t-business: #93a6ff;
+  --t-business-soft: #1f2440;
+  --t-agents: #4fd6c2;
+  --t-agents-soft: #12302c;
+  --t-data: #b7a4ff;
+  --t-data-soft: #261f42;
+  --t-files: #b7c0cc;
+  --t-files-soft: #262a30;
+}
+
 *,
 *::before,
 *::after {
@@ -135,7 +191,7 @@ button {
 
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 :focus-visible {

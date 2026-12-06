@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { watchBalance } from './balance'
-import { Briefcase, Database, FolderOpen, House, LogOut, MapPin, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react'
+import { Briefcase, Database, FolderOpen, House, LogOut, MapPin, MessageCircle, Moon, Sun, type LucideIcon } from 'lucide-react'
+import { ChatPanel } from './chat'
+import { useTheme } from './theme'
 import type { Status, TeamId } from './data'
 import { ago, leadCost, rupees, useMeta } from './meta'
 import { LOGO_SRC, STATUS_WORD, formatInr, go, href, inr, useLiveTeams, useRoute, type Route } from './shared'
@@ -88,6 +90,8 @@ function Header({ route }: { route: Route }) {
     return () => window.removeEventListener('scroll', on)
   }, [])
   const statusOf = (id?: TeamId) => teams.find((t) => t.id === id)?.status
+  const [theme, setTheme] = useTheme()
+  const [chat, setChat] = useState(false)
 
   return (
     <>
@@ -112,6 +116,15 @@ function Header({ route }: { route: Route }) {
             <FolderOpen size={18} strokeWidth={1.75} aria-hidden />
             <span>All files</span>
           </a>
+          <button type="button" className="top-chat" onClick={() => setChat(true)} aria-haspopup="dialog" aria-expanded={chat}>
+            <MessageCircle size={18} strokeWidth={1.75} aria-hidden />
+            <span>Chat</span>
+          </button>
+          <button type="button" role="switch" className="theme-switch" aria-checked={theme === 'dark'} aria-label="Dark theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            <span className="theme-knob" aria-hidden>
+              {theme === 'dark' ? <Moon size={13} strokeWidth={2.2} /> : <Sun size={13} strokeWidth={2.2} />}
+            </span>
+          </button>
           <button type="button" className="top-logout" onClick={signOut} aria-label="Sign out">
             <LogOut size={18} strokeWidth={1.75} aria-hidden />
             <span>Sign out</span>
@@ -135,6 +148,8 @@ function Header({ route }: { route: Route }) {
           </div>
         )}
       </header>
+
+      <ChatPanel open={chat} onClose={() => setChat(false)} />
 
       {/* phones: the main sections as a bottom tab bar */}
       <nav className="tabbar" aria-label="Main">
@@ -390,30 +405,6 @@ export default function App() {
         {route.page === 'team' &&
           (route.id === 'marketing' ? <MarketingPage /> : route.id === 'sales' ? <SalesPage /> : route.id === 'finance' ? <FinancePage /> : route.id === 'gis' ? <GisPage /> : route.id === 'tech' ? <TechPage /> : route.id === 'data' ? <DataPage /> : <TeamPage id={route.id} />)}
       </main>
-      <ChatFab />
     </>
-  )
-}
-
-/* a floating assistant button: a placeholder for now, it only says it is coming */
-function ChatFab() {
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const t = window.setTimeout(() => setOpen(false), 2600)
-    return () => window.clearTimeout(t)
-  }, [open])
-  return (
-    <div className="chat-fab-wrap">
-      {open && (
-        <p className="chat-fab-tip" role="status">
-          <strong>Ask Pulse</strong> is coming soon
-        </p>
-      )}
-      <button className="chat-fab" onClick={() => setOpen((v) => !v)} aria-label="Ask Pulse, the assistant. Coming soon">
-        <MessageCircle size={24} strokeWidth={1.9} aria-hidden />
-        <Sparkles size={13} strokeWidth={2.2} className="chat-fab-spark" aria-hidden />
-      </button>
-    </div>
   )
 }
