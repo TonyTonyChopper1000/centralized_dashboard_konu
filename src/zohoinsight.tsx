@@ -1,6 +1,7 @@
 /* Sales: what the CRM's typed text says. What clients ask for (grouped into segments), what the
    follow-up notes say is holding clients back, and whether ad enquiries were followed up. The server
    reads the text and sends only counts under fixed labels (api/zoho.ts). */
+import { useSpan } from "./sfilter";
 import type { CSSProperties } from "react";
 import { Flame } from "lucide-react";
 import { ChartSource } from "./shared";
@@ -188,6 +189,7 @@ const STAGE: Record<string, string> = {
 const STAGE_COLOR: Record<string, string> = { Moving: "var(--cat-3)", Stuck: "var(--cat-6)", Gone: "var(--cat-5)", "Nothing clear in the notes": "var(--hatch)" };
 
 function Side({ rows, kind, peak }: { rows: { label: string; people: number; recent: number }[]; kind: "back" | "fwd"; peak: number }) {
+  const span = useSpan();
   return (
     <ul className={`dv-list is-${kind}`}>
       {rows.map((r) => (
@@ -198,7 +200,7 @@ function Side({ rows, kind, peak }: { rows: { label: string; people: number; rec
           </span>
           <span className="dv-v">
             {count(r.people)}
-            {r.recent > 0 && <span className="dv-new"> · {count(r.recent)} this month</span>}
+            {r.recent > 0 && <span className="dv-new"> · {count(r.recent)} in the last {span} days</span>}
           </span>
         </li>
       ))}

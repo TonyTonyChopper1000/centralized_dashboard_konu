@@ -1,6 +1,7 @@
 /* Sales: the parts of Zoho beyond enquiries and deals — the Clients module, the lists and forms enquiries
    came in from, calls/meetings/site visits by status, and whether the CRM's fields are filled in properly.
    Every number is computed in api/zoho.ts; nothing here adds or changes a figure. */
+import { useSpan } from "./sfilter";
 import { ChartSource } from "./shared";
 import { RankBars } from "./bizcharts";
 import { InShort, StatusIcon } from "./ui";
@@ -19,6 +20,7 @@ const top = (xs: { label: string; count: number }[]) => [...xs].sort((a, b) => b
 
 export function ZClients({ d }: { d: ZohoOk }) {
   const c = d.clients;
+  const span = useSpan();
   return (
     <section className="panel" aria-labelledby="zcl-h">
       <h3 id="zcl-h" className="panel-title">
@@ -30,7 +32,7 @@ export function ZClients({ d }: { d: ZohoOk }) {
       ) : (
         <>
           <InShort>
-            <strong>{count(c.total)}</strong> client{c.total === 1 ? "" : "s"}, {count(c.new30)} added in the last 30 days.
+            <strong>{count(c.total)}</strong> client{c.total === 1 ? "" : "s"}, {count(c.new30)} added in the last {span} days.
             {c.nextOverdue > 0 && (
               <>
                 {" "}
@@ -48,7 +50,7 @@ export function ZClients({ d }: { d: ZohoOk }) {
             <div className="fup-tile is-plain">
               <span className="fup-n">{count(c.total)}</span>
               <span className="fup-l">Clients</span>
-              <span className="ztile-note">{count(c.new30)} in the last 30 days</span>
+              <span className="ztile-note">{count(c.new30)} in the last {span} days</span>
             </div>
             <div className={`fup-tile ${c.nextOverdue ? "is-warn" : "is-plain"}`}>
               <span className="fup-n">
@@ -92,7 +94,7 @@ export function ZClients({ d }: { d: ZohoOk }) {
               <div>
                 <h4 className="sub-h">How many times they enquired</h4>
                 <RankBars items={c.enquiries} />
-                <p className="zmini">{count(c.enquiredAgain30)} enquired in the last 30 days</p>
+                <p className="zmini">{count(c.enquiredAgain30)} enquired in the last {span} days</p>
               </div>
             )}
           </div>

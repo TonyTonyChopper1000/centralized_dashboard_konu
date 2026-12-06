@@ -20,6 +20,7 @@ import { pipelineSteps, refreshZoho, statusCount, useZoho } from "./zoho";
 import { ZDeals, ZPipeline, ZTemperature, ZWeeks } from "./zohocharts";
 import { ZClients, ZFieldWork, ZHealth, ZOrigins } from "./zohomore";
 import { ZAdFollow, ZAsks, ZNotes } from "./zohoinsight";
+import { SalesFilterBar, SpanProvider, useSalesFilter, useSpan, useZohoView } from "./sfilter";
 
 // biggest first, for the plain one-line summaries
 const bySize = <T extends { count: number }>(xs: T[]) => [...xs].sort((a, b) => b.count - a.count);
@@ -36,12 +37,13 @@ const daysAgo = (iso: string) => Math.floor((Date.now() - Date.parse(iso)) / DAY
 // Sales asked for the latest daily follow-up activity and the reasons behind it
 function FollowUpDays({ d }: { d: ZohoData }) {
   const f = d.activity.followUps;
+  const span = useSpan();
   return (
     <section className="panel" aria-labelledby="zfu-h">
       <h3 id="zfu-h" className="panel-title">
         Follow-ups, day by day
       </h3>
-      <p className="muted panel-sub">Entries in Zoho’s follow-up log, last 30 days</p>
+      <p className="muted panel-sub">Entries in Zoho’s follow-up log, last {span} days</p>
       {!f ? (
         <p className="zhint">The follow-up log couldn’t be read from Zoho. Check that the connection can see the Follow-Up module.</p>
       ) : (
@@ -75,6 +77,7 @@ function FollowUpDays({ d }: { d: ZohoData }) {
 
 // Lost leads and deals won were not being kept up to date, so show how fresh each one is
 function WonLost({ d }: { d: ZohoData }) {
+  const span = useSpan();
   const rows = [
     { key: "won", label: "Deals won", n: d.deals.won, recent: d.deals.won30, last: d.deals.lastWon },
     { key: "lost", label: "Deals lost", n: d.deals.lost, recent: d.deals.lost30, last: d.deals.lastLost },
@@ -105,7 +108,7 @@ function WonLost({ d }: { d: ZohoData }) {
               <span className="wl-n">{count(r.n)}</span>
               <span className="wl-l">
                 {r.label}
-                {r.recent !== null && <span className="muted"> · {count(r.recent)} in the last 30 days</span>}
+                {r.recent !== null && <span className="muted"> · {count(r.recent)} in the last {span} days</span>}
               </span>
               <span className="wl-when">
                 {old && <StatusIcon level="warn" size={14} />}
@@ -127,9 +130,14 @@ function WonLost({ d }: { d: ZohoData }) {
 }
 
 function ZohoSection() {
-  const z = useZoho();
+  const all = useZoho();
+  const [f, setF] = useSalesFilter();
+  const z = useZohoView(f);
   const d = z.data;
+  const D = f.days ?? 30;
+  const sources = (all.data?.filter?.sources ?? d?.filter?.sources ?? []).map((x) => x.label);
   return (
+    <SpanProvider value={D}>
     <section className="group" aria-labelledby="zoho-h">
       <div className="group-head">
         <h2 id="zoho-h" className="group-title">
@@ -153,10 +161,12 @@ function ZohoSection() {
             : "No numbers are shown rather than guesses."}
         </div>
       )}
+      <SalesFilterBar f={f} setF={setF} sources={sources} loading={z.loading} />
+
       {!d && !z.error && <div className="skeleton" aria-hidden />}
 
       {d && (
-        <>
+        <div className={`zview ${z.loading ? "is-loading" : ""}`}>
           <section className="panel" aria-labelledby="zpipe-h">
             <h3 id="zpipe-h" className="panel-title">
               Pipeline, enquiry to deal
@@ -176,10 +186,10 @@ function ZohoSection() {
                   Enquiries in, calls out
                 </h3>
                 <p className="muted panel-sub">
-                  {count(d.enquiries.new30)} enquiries in 30 days (
+                  {count(d.enquiries.new30)} enquiries in {D} days (
                   {d.enquiries.new30 >= d.enquiries.prev30 ? "+" : "−"}
                   {count(Math.abs(d.enquiries.new30 - d.enquiries.prev30))} vs the
-                  30 before) · point at a week
+                  {D} before) · point at a week
                 </p>
                 <ZWeeks
                   enquiries={d.enquiries.weekly}
@@ -278,9 +288,9 @@ function ZohoSection() {
                     <span className="fup-n">
                       {count(d.activity.calls.last30)}
                     </span>
-                    <span className="fup-l">Calls, 30 days</span>
+                    <span className="fup-l">Calls, {D} days</span>
                     <span className="ztile-note">
-                      {count(d.activity.calls.prev30)} the 30 before
+                      {count(d.activity.calls.prev30)} the {D} before
                     </span>
                   </div>
                   <div className="fup-tile is-plain">
@@ -309,7 +319,7 @@ function ZohoSection() {
                     <span className="fup-n">{d.activity.meetings.next7}</span>
                     <span className="fup-l">Meetings, next 7 days</span>
                     <span className="ztile-note">
-                      {d.activity.meetings.last30} in the last 30
+                      {d.activity.meetings.last30} in the last {D}
                     </span>
                   </div>
                   <div
@@ -363,9 +373,10 @@ function ZohoSection() {
             <ZOrigins d={d} />
             <ZHealth d={d} />
           </div>
-        </>
+        </div>
       )}
     </section>
+    </SpanProvider>
   );
 }
 

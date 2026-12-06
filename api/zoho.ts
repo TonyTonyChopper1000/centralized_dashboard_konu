@@ -292,6 +292,8 @@ export type ZohoSummary =
   | {
       ok: true;
       checkedAt: string;
+      // what this summary is cut to, and the enquiry sources the page can filter by
+      filter: { days: 7 | 30 | 90 | null; source: string | null; sources: ZCount[] };
       lastChange: string | null;
       // Zoho's client list (Contacts): every person, enquiry or not
       clients: {
@@ -661,6 +663,7 @@ const DEAL_FIELDS = [
   "Final_Accepted_Price",
   "Booking_Amount",
   "Company_Net_Commission_Amount",
+  "Contact_Name", // the client lookup: only its id is used, to match deals to the source filter
 ];
 const CONTACT_FIELDS = [
   "Created_Time",
@@ -872,10 +875,10 @@ function followUpReason(fields: FieldInfo[]) {
 }
 
 // Daily counts and reasons from the follow-up log, read once with the notes it carries.
-function readFollowUps(rows: Row[], reason: FieldInfo | undefined, now: number) {
+function readFollowUps(rows: Row[], inRange: Row[], reason: FieldInfo | undefined, now: number, span = 30) {
   const ist = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10);
   const days = new Map<string, number>();
-  for (let i = 29; i >= 0; i--) days.set(ist(now - i * DAY), 0);
+  for (let i = span - 1; i >= 0; i--) days.set(ist(now - i * DAY), 0);
   let last: number | null = null;
   let last7 = 0;
   let prev7 = 0;
@@ -889,7 +892,7 @@ function readFollowUps(rows: Row[], reason: FieldInfo | undefined, now: number) 
     else if (now - t < 14 * DAY) prev7++;
   }
   const values = reason
-    ? rows.flatMap((r) => {
+    ? inRange.flatMap((r) => {
         const v = r[reason!.api_name];
         return Array.isArray(v) ? v.map(text) : [text(v)];
       })
@@ -984,14 +987,146 @@ export async function fullZoho(env: Env) {
   return { ...structure, usage };
 }
 
-let summaryCache: { at: number; data: ZohoSummary } | null = null;
+async function readRaw(api: string, token: string) {
+  // round 1: every module's field list, so each read below asks only for columns that exist
+  const [leadMeta, dealMeta, callMeta, contactMeta, logMeta] = await Promise.all([
+    fieldMeta(api, token, "Leads"),
+    fieldMeta(api, token, "Deals"),
+    fieldMeta(api, token, "Calls"),
+    fieldMeta(api, token, "Contacts"),
+    fieldMeta(api, token, "Follow_Up_Entries"),
+  ]);
+  const count = (m: string) =>
+    zget<{ count?: number }>(api, token, `/${m}/actions/count`)
+      .then((c) => c.count ?? 0)
+      .catch(() => null);
+  // the team adds a dated note column for each calling round ("Remarks(29-09-2026)"); find them by the date in the name
+  const DATED = /\d{1,2}[-/._]\d{1,2}[-/._]\d{2,4}/;
+  const roundFields = leadMeta.list
+    .filter((f) => /^(text|textarea)$/i.test(f.data_type) && DATED.test(`${f.field_label ?? ""} ${f.api_name}`))
+    .slice(0, 10);
+  const reason = logMeta.list.length ? followUpReason(logMeta.list) : undefined;
+  // round 2: everything else at once (zget lets eight run together). The modules with several pages go first,
+  // so their next pages are not stuck behind the one-page reads.
+  const [
+    noteRows,
+    contacts,
+    leads,
+    logRows,
+    deals,
+    calls,
+    events,
+    tasks,
+    showings,
+    offerRows,
+    siteVisits,
+    offers,
+    followUpLogs,
+    notes,
+  ] = await Promise.all([
+    allRows(api, token, "Notes", ["Note_Title", "Note_Content", "Parent_Id", "Created_Time"], null).catch(() => null),
+    contactMeta.names ? allRows(api, token, "Contacts", CONTACT_FIELDS, contactMeta.names).catch(() => null) : Promise.resolve(null),
+    allRows(api, token, "Leads", [...LEAD_FIELDS, ...roundFields.map((f) => f.api_name)], leadMeta.names),
+    logMeta.names
+      ? allRows(
+          api,
+          token,
+          "Follow_Up_Entries",
+          ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time", "Follow_Up_Type", ...(reason ? [reason.api_name] : [])],
+          logMeta.names,
+        ).catch(() => null)
+      : Promise.resolve(null),
+    allRows(api, token, "Deals", DEAL_FIELDS, dealMeta.names),
+    allRows(api, token, "Calls", CALL_FIELDS, callMeta.names).catch(() => [] as Row[]),
+    allRows(api, token, "Events", ["Start_DateTime", "Meeting_Venue__s"], null).catch(() => [] as Row[]),
+    allRows(api, token, "Tasks", ["Status", "Due_Date"], null).catch(() => [] as Row[]),
+    allRows(api, token, "Showings", ["Status", "Showing_DateTime"], null).catch(() => null),
+    allRows(api, token, "Offers", ["Offer_Status", "Offer_Price"], null).catch(() => [] as Row[]),
+    count("Showings"),
+    count("Offers"),
+    count("Follow_Up_Entries"),
+    count("Notes"),
+  ]);
+  return { leadMeta, dealMeta, callMeta, contactMeta, logMeta, roundFields, reason, noteRows, contacts, leads, logRows, deals, calls, events, tasks, showings, offerRows, siteVisits, offers, followUpLogs, notes };
+}
+
+/* ---------- the Sales page's filters ----------
+   source: only people whose enquiry source is this one (their enquiries, client records, deals, calls, notes and
+   follow-ups). days: only records from the last N days (enquiries and clients created, deals created or moved,
+   calls, notes and follow-ups made); counts that compare "this period with the one before" use N days. With no
+   filter (all time, every source) the summary is exactly what it was before filters existed. */
+export type ZFilter = { days: 7 | 30 | 90 | null; source: string | null };
+export const Z_ALL: ZFilter = { days: null, source: null };
+
+const idOfRow = (v: unknown) => (v && typeof v === "object" && "id" in v ? String((v as { id: unknown }).id) : "");
+const leadSources = (l: Row) => sourcesOf(l.Lead_Source);
+
+// the sources people can pick: every enquiry source on enquiries and clients, most used first
+function sourceOptions(raw: Awaited<ReturnType<typeof readRaw>>) {
+  const n = new Map<string, number>();
+  for (const l of raw.leads) for (const x of leadSources(l)) n.set(x, (n.get(x) ?? 0) + 1);
+  for (const c of raw.contacts ?? []) for (const x of sourcesOf(c.Lead_Source)) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([label, count]) => ({ label, count }));
+}
+
+function filterRaw(raw: Awaited<ReturnType<typeof readRaw>>, f: ZFilter, now: number) {
+  const D = f.days ?? 30;
+  // 1. source
+  let srcLeads = raw.leads;
+  let srcContacts = raw.contacts;
+  let srcDeals = raw.deals;
+  let srcCalls = raw.calls;
+  let srcNotes = raw.noteRows;
+  let srcLogRows = raw.logRows;
+  if (f.source) {
+    srcLeads = raw.leads.filter((l) => leadSources(l).includes(f.source!));
+    const clientIds = new Set<string>();
+    for (const l of srcLeads) if (idOfRow(l.Client)) clientIds.add(idOfRow(l.Client));
+    for (const c of raw.contacts ?? []) if (sourcesOf(c.Lead_Source).includes(f.source)) clientIds.add(String(c.id));
+    const leadIds = new Set(srcLeads.map((l) => String(l.id)));
+    srcContacts = raw.contacts ? raw.contacts.filter((c) => clientIds.has(String(c.id))) : null;
+    srcDeals = raw.deals.filter((d) => clientIds.has(idOfRow(d.Contact_Name)));
+    srcCalls = raw.calls.filter((c) => clientIds.has(idOfRow(c.Who_Id)) || leadIds.has(idOfRow(c.What_Id)));
+    srcNotes = raw.noteRows
+      ? raw.noteRows.filter((n) => {
+          const par = n.Parent_Id as { id?: unknown } | undefined;
+          const pid = par?.id ? String(par.id) : "";
+          return clientIds.has(pid) || leadIds.has(pid);
+        })
+      : null;
+    srcLogRows = raw.logRows ? raw.logRows.filter((r) => clientIds.has(idOfRow(r.Associated_Client))) : null;
+  }
+  // 2. date range
+  const since = f.days === null ? null : now - f.days * DAY;
+  const inRange = (...ts: (number | null)[]) => since === null || ts.some((t) => t !== null && t >= since);
+  const keep = <T extends Row>(rows: T[], ...keys: string[]) => (since === null ? rows : rows.filter((r) => inRange(...keys.map((k) => time(r[k])))));
+  return {
+    D,
+    srcLeads,
+    srcContacts,
+    srcCalls,
+    srcLogRows,
+    leads: keep(srcLeads, "Created_Time"),
+    contacts: srcContacts ? keep(srcContacts, "Created_Time") : null,
+    deals: keep(srcDeals, "Created_Time", "Stage_Modified_Time"),
+    calls: keep(srcCalls, "Call_Start_Time"),
+    noteRows: srcNotes ? keep(srcNotes, "Created_Time") : null,
+    logRows: srcLogRows ? keep(srcLogRows, "Follow_Up_Datetime", "Created_Time") : null,
+    events: since === null ? raw.events : raw.events.filter((e) => { const t = time(e.Start_DateTime); return t !== null && (t >= since); }),
+  };
+}
+
+let rawCache: { at: number; raw: Awaited<ReturnType<typeof readRaw>> } | null = null;
+const summaryCache = new Map<string, { at: number; data: ZohoSummary }>();
 
 export async function zohoSummary(
   env: Env,
   force = false,
+  filter: ZFilter = Z_ALL,
 ): Promise<ZohoSummary> {
-  if (!force && summaryCache && Date.now() - summaryCache.at < 90_000)
-    return summaryCache.data;
+  const key = `${filter.days ?? "all"}|${filter.source ?? ""}`;
+  const hit = summaryCache.get(key);
+  if (!force && hit && Date.now() - hit.at < 90_000) return hit.data;
   const missing = REQUIRED.filter((k) => !env[k]?.trim());
   if (missing.length)
     return {
@@ -1019,68 +1154,14 @@ export async function zohoSummary(
   }
   try {
     const now = Date.now();
-    // round 1: every module's field list, so each read below asks only for columns that exist
-    const [leadMeta, dealMeta, callMeta, contactMeta, logMeta] = await Promise.all([
-      fieldMeta(api, token, "Leads"),
-      fieldMeta(api, token, "Deals"),
-      fieldMeta(api, token, "Calls"),
-      fieldMeta(api, token, "Contacts"),
-      fieldMeta(api, token, "Follow_Up_Entries"),
-    ]);
-    const count = (m: string) =>
-      zget<{ count?: number }>(api, token, `/${m}/actions/count`)
-        .then((c) => c.count ?? 0)
-        .catch(() => null);
-    // the team adds a dated note column for each calling round ("Remarks(29-09-2026)"); find them by the date in the name
-    const DATED = /\d{1,2}[-/._]\d{1,2}[-/._]\d{2,4}/;
-    const roundFields = leadMeta.list
-      .filter((f) => /^(text|textarea)$/i.test(f.data_type) && DATED.test(`${f.field_label ?? ""} ${f.api_name}`))
-      .slice(0, 10);
-    const reason = logMeta.list.length ? followUpReason(logMeta.list) : undefined;
-    // round 2: everything else at once (zget lets eight run together). The modules with several pages go first,
-    // so their next pages are not stuck behind the one-page reads.
-    const [
-      noteRows,
-      contacts,
-      leads,
-      logRows,
-      deals,
-      calls,
-      events,
-      tasks,
-      showings,
-      offerRows,
-      siteVisits,
-      offers,
-      followUpLogs,
-      notes,
-    ] = await Promise.all([
-      allRows(api, token, "Notes", ["Note_Title", "Note_Content", "Parent_Id", "Created_Time"], null).catch(() => null),
-      contactMeta.names ? allRows(api, token, "Contacts", CONTACT_FIELDS, contactMeta.names).catch(() => null) : Promise.resolve(null),
-      allRows(api, token, "Leads", [...LEAD_FIELDS, ...roundFields.map((f) => f.api_name)], leadMeta.names),
-      logMeta.names
-        ? allRows(
-            api,
-            token,
-            "Follow_Up_Entries",
-            ["Follow_Up_Notes", "Associated_Client", "Follow_Up_Datetime", "Created_Time", "Follow_Up_Type", ...(reason ? [reason.api_name] : [])],
-            logMeta.names,
-          ).catch(() => null)
-        : Promise.resolve(null),
-      allRows(api, token, "Deals", DEAL_FIELDS, dealMeta.names),
-      allRows(api, token, "Calls", CALL_FIELDS, callMeta.names).catch(() => [] as Row[]),
-      allRows(api, token, "Events", ["Start_DateTime", "Meeting_Venue__s"], null).catch(() => [] as Row[]),
-      allRows(api, token, "Tasks", ["Status", "Due_Date"], null).catch(() => [] as Row[]),
-      allRows(api, token, "Showings", ["Status", "Showing_DateTime"], null).catch(() => null),
-      allRows(api, token, "Offers", ["Offer_Status", "Offer_Price"], null).catch(() => [] as Row[]),
-      count("Showings"),
-      count("Offers"),
-      count("Follow_Up_Entries"),
-      count("Notes"),
-    ]);
-    const followUps = logRows
+    const fresh = !force && rawCache && Date.now() - rawCache.at < 90_000 ? rawCache.raw : await readRaw(api, token);
+    rawCache = { at: Date.now(), raw: fresh };
+    const { leadMeta, dealMeta, contactMeta, logMeta, roundFields, reason, siteVisits, offers, followUpLogs, notes, tasks, showings, offerRows } = fresh;
+    const view = filterRaw(fresh, filter, now);
+    const { noteRows, contacts, leads, logRows, deals, calls, events, srcLeads, srcContacts, srcCalls, srcLogRows, D } = view;
+    const followUps = srcLogRows && logRows
       ? {
-          ...readFollowUps(logRows, reason, now),
+          ...readFollowUps(srcLogRows, logRows, reason, now, D),
           byType: tally(
             logRows.map((r) => text(r.Follow_Up_Type)),
             logMeta.pick("Follow_Up_Type").map((p) => p.display_value),
@@ -1090,7 +1171,7 @@ export async function zohoSummary(
       : null;
 
     /* enquiries */
-    const created = leads.map((l) => time(l.Created_Time));
+    const srcCreated = srcLeads.map((l) => time(l.Created_Time));
     const inWindow = (t: number | null, from: number, to: number) =>
       t !== null && t >= now - from * DAY && t < now - to * DAY;
     // lead temperature: same word in any case is one status; coldest first
@@ -1156,13 +1237,13 @@ export async function zohoSummary(
       lastLost: lostLeadTimes.length ? new Date(Math.max(...lostLeadTimes)).toISOString() : null,
       total: leads.length,
       converted: leads.filter((l) => l.Converted__s === true).length,
-      new7: created.filter((t) => inWindow(t, 7, 0)).length,
-      new30: created.filter((t) => inWindow(t, 30, 0)).length,
-      prev30: created.filter((t) => inWindow(t, 60, 30)).length,
+      new7: srcCreated.filter((t) => inWindow(t, 7, 0)).length,
+      new30: srcCreated.filter((t) => inWindow(t, D, 0)).length,
+      prev30: srcCreated.filter((t) => inWindow(t, 2 * D, D)).length,
       worked,
       untouched,
       quiet14,
-      weekly: weekly(created),
+      weekly: weekly(srcCreated),
       byStatus: tally(statuses, statusOrder),
       bySource: tally(
         leads.map((l) => text(l.Lead_Source)),
@@ -1284,8 +1365,8 @@ export async function zohoSummary(
         const t = time(d.Stage_Modified_Time) ?? time(d.Modified_Time);
         return t !== null && now - t > 14 * DAY;
       }).length,
-      won30: wonDeals.filter((d) => movedWithin(d, 30)).length,
-      lost30: lostDeals.filter((d) => movedWithin(d, 30)).length,
+      won30: wonDeals.filter((d) => movedWithin(d, D)).length,
+      lost30: lostDeals.filter((d) => movedWithin(d, D)).length,
       lastWon: newest(wonDeals),
       lastLost: newest(lostDeals),
       byType: tally(deals.map((d) => text(d.Type))),
@@ -1309,7 +1390,7 @@ export async function zohoSummary(
       const cStatusOrder = ["Not mentioned", "New", "Cold", "Warm", "Hot", ...contactMeta.pick("Client_Status").map((p) => tidy(p.display_value))];
       clients = {
         total: contacts.length,
-        new30: contacts.filter((c) => inWindow(time(c.Created_Time), 30, 0)).length,
+        new30: (srcContacts ?? []).filter((c) => inWindow(time(c.Created_Time), D, 0)).length,
         byStatus: tally(contacts.map((c) => tidy(text(c.Client_Status))), cStatusOrder),
         bySource: tally(contacts.flatMap((c) => { const s = sourcesOf(c.Lead_Source); return s.length ? s : [""]; }), [], "Not mentioned", 7),
         byPropertyType: tally(contacts.flatMap((c) => values(c.Property_Type))),
@@ -1339,7 +1420,7 @@ export async function zohoSummary(
           }),
           ["1 enquiry", "2 enquiries", "3 or more", "No enquiry"],
         ),
-        enquiredAgain30: contacts.filter((c) => inWindow(time(c.Recent_Inquiry_Created_Time), 30, 0)).length,
+        enquiredAgain30: (srcContacts ?? []).filter((c) => inWindow(time(c.Recent_Inquiry_Created_Time), D, 0)).length,
       };
     }
 
@@ -1411,7 +1492,7 @@ export async function zohoSummary(
       if (!th.length) unclear++;
       for (const x of th) {
         p.themes.add(x);
-        if (s.t !== null && now - s.t < 30 * DAY) p.recent.add(x);
+        if (s.t !== null && now - s.t < D * DAY) p.recent.add(x);
       }
       const t = s.t ?? 0;
       if (th.length && (!p.latest || t >= p.latest.t)) p.latest = { t, themes: th };
@@ -1585,7 +1666,7 @@ export async function zohoSummary(
     ];
 
     /* activity */
-    const callTimes = calls.map((c) => time(c.Call_Start_Time));
+    const callTimes = srcCalls.map((c) => time(c.Call_Start_Time));
     const secs = calls
       .map((c) => num(c.Call_Duration_in_seconds))
       .filter((n) => n > 0);
@@ -1596,8 +1677,8 @@ export async function zohoSummary(
     const activity = {
       calls: {
         total: calls.length,
-        last30: callTimes.filter((t) => inWindow(t, 30, 0)).length,
-        prev30: callTimes.filter((t) => inWindow(t, 60, 30)).length,
+        last30: callTimes.filter((t) => inWindow(t, D, 0)).length,
+        prev30: callTimes.filter((t) => inWindow(t, 2 * D, D)).length,
         avgMinutes: secs.length
           ? Math.round(
               (secs.reduce((a, b) => a + b, 0) / secs.length / 60) * 10,
@@ -1621,7 +1702,7 @@ export async function zohoSummary(
       },
       meetings: {
         byVenue: tally(events.map((e) => text(e.Meeting_Venue__s)).filter((x) => !isNone(x))),
-        last30: eventTimes.filter((t) => inWindow(t, 30, 0)).length,
+        last30: eventTimes.filter((t) => inWindow(t, D, 0)).length,
         next7: eventTimes.filter(
           (t) => t !== null && t >= now && t < now + 7 * DAY,
         ).length,
@@ -1701,6 +1782,7 @@ export async function zohoSummary(
     const data: ZohoSummary = {
       ok: true,
       checkedAt: new Date().toISOString(),
+      filter: { days: filter.days, source: filter.source, sources: sourceOptions(fresh) },
       lastChange: touched.length
         ? new Date(Math.max(...touched)).toISOString()
         : null,
@@ -1714,7 +1796,7 @@ export async function zohoSummary(
       activity,
       alerts,
     };
-    summaryCache = { at: Date.now(), data };
+    summaryCache.set(key, { at: Date.now(), data });
     return data;
   } catch (e) {
     return {
@@ -1782,7 +1864,10 @@ export default async function handler(req: Req, res: Res) {
       ? q("module")
         ? await profileZoho(env, q("module")!)
         : await checkZoho(env)
-      : await zohoSummary(env, q("fresh") === "1");
+      : await zohoSummary(env, q("fresh") === "1", {
+          days: (["7", "30", "90"].includes(q("days") ?? "") ? Number(q("days")) : null) as ZFilter["days"],
+          source: q("source")?.trim().slice(0, 80) || null,
+        });
   // never a shared edge copy: Vercel's edge would hand it out without the sign-in check above
   res.setHeader("Cache-Control", "no-store");
   res.status(data.ok ? 200 : 502).json(data);
