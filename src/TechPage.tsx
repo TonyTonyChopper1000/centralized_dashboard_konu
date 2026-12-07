@@ -346,7 +346,7 @@ export default function TechPage() {
         <div className="tmix">
           <div>
             <h3 className="sub-h">Bedrooms</h3>
-            <MiniBars items={BHK.map((b) => ({ label: b.label, value: b.count }))} />
+            <MiniBars items={BHK.map((b) => ({ label: b.label, value: b.count }))} latest={false} />
           </div>
           <div>
             <h3 className="sub-h">Construction stage</h3>

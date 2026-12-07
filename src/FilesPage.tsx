@@ -10,7 +10,7 @@ export default function FilesPage() {
       <PageHeader
         icon={FolderOpen}
         title="All files"
-        reason={`${s.data ? `${s.data.total} Excel sheets` : 'Excel sheets'} from SharePoint and OneDrive. They open with your own Microsoft sign-in.`}
+        reason={`${s.data ? `${s.data.groups.reduce((n, g) => n + g.files.length, 0)} Excel sheets` : 'Excel sheets'} from SharePoint and OneDrive. They open with your own Microsoft sign-in.`}
         fresh={<LivePill checkedAt={s.checkedAt} error={s.error} loading={s.loading} />}
         actions={
           <button className="btn" onClick={() => refreshFiles(true)} disabled={s.loading} aria-busy={s.loading}>
