@@ -5333,9 +5333,15 @@ body:has(.theme-data) .subnav-note {
   .hub-side .hub-top {
     display: none;
   }
+  .hub-side .hub-more {
+    margin-top: 24px;
+  }
+  /* the card ends with its content (capped at the orbit's height), so no empty band opens above More in */
   .hub-side > .hub-peek {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
+    height: auto;
+    max-height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
