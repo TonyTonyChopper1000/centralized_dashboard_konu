@@ -274,7 +274,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <div className="chat-col">
             {msgs.length === 0 ? (
               <div className="chat-hello">
-                <img className="chat-mark" src="/favicon.svg" alt="" width={44} height={44} />
+                <img className="chat-mark" src="/konu-mark.png" alt="" width={56} height={56} />
                 <h2>{hi.hello}</h2>
                 <p>{hi.line}</p>
                 <ul className="chat-suggest" aria-label="Try asking">
