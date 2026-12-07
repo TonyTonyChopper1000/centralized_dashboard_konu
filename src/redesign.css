@@ -5760,15 +5760,14 @@ body:has(.theme-data) .subnav-note {
   padding: 8px 4px 16px;
 }
 
+/* the Konu mark above the greeting */
 .chat-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 44px;
   height: 44px;
   margin-bottom: 18px;
-  border-radius: 14px;
-  background: var(--t-today-soft);
-  color: var(--brand);
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgb(244 0 77 / 0.18);
 }
 
 .chat-hello h2 {

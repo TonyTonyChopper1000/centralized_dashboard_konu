@@ -2,7 +2,7 @@
    Claude sees only what the dashboard has loaded (src/chatdata.ts) and is told to answer only about it
    (api/_chat-prompt.ts). Answers stream in as they are written. */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, Maximize2, Mic, Minimize2, Sparkles, Square, SquarePen, X } from 'lucide-react'
+import { ArrowUp, Maximize2, MessageCircle, Mic, Minimize2, Square, SquarePen, X } from 'lucide-react'
 import { useMeta } from './meta'
 import { useLiveTeams } from './shared'
 import { useBusiness } from './business'
@@ -253,7 +253,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
       <div className="chat-in">
         <header className="chat-head">
           <p id="chat-h" className="chat-title">
-            <Sparkles size={16} strokeWidth={2} aria-hidden /> Chat
+            <MessageCircle size={17} strokeWidth={1.9} aria-hidden /> Chat
           </p>
           <div className="chat-tools">
             {msgs.length > 0 && (
@@ -274,9 +274,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
           <div className="chat-col">
             {msgs.length === 0 ? (
               <div className="chat-hello">
-                <span className="chat-mark" aria-hidden>
-                  <Sparkles size={22} strokeWidth={1.8} />
-                </span>
+                <img className="chat-mark" src="/favicon.svg" alt="" width={44} height={44} />
                 <h2>{hi.hello}</h2>
                 <p>{hi.line}</p>
                 <ul className="chat-suggest" aria-label="Try asking">
