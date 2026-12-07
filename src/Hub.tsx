@@ -195,6 +195,34 @@ export default function Hub({ checked }: { checked?: string }) {
   const [active, setActive] = useState<string | null>(null)
   const shown = parts.find((p) => p.key === active) ?? urgent
   const nodes = useRef<(HTMLAnchorElement | null)[]>([])
+  const orbit = useRef<HTMLDivElement>(null)
+  // the ring draws itself in once per visit to the site, not on every return to Today
+  const [entering, setEntering] = useState(() => {
+    try {
+      return !sessionStorage.getItem('hub-seen')
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    if (!entering) return
+    try {
+      sessionStorage.setItem('hub-seen', '1')
+    } catch {
+      /* private mode: the entrance simply plays again */
+    }
+    const t = setTimeout(() => setEntering(false), 1400)
+    return () => clearTimeout(t)
+  }, [entering])
+  // the moving dots stop while the ring is scrolled out of view
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const el = orbit.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   // arrows walk round the ring, the way the eye reads it
   const onKey = (e: KeyboardEvent, i: number) => {
@@ -221,10 +249,13 @@ export default function Hub({ checked }: { checked?: string }) {
       </h2>
 
       <div className="hub-body">
-        <div className="hub-orbit">
+        <div className="hub-stage">
+        <div ref={orbit} className={`hub-orbit ${entering ? 'is-entering' : ''} ${visible ? '' : 'is-paused'}`}>
           <svg className="hub-lines" viewBox="0 0 100 100" aria-hidden>
             <circle cx="50" cy="50" r={R} className="hub-ring" />
-            <circle cx="50" cy="50" r="24" className="hub-ring is-inner" />
+            <g className="hub-turn">
+              <circle cx="50" cy="50" r="24" className="hub-ring is-inner" />
+            </g>
             {sections.map(({ s }) => (
               <g key={s} className={`hub-sector t-${s} ${shown.section === s ? 'is-on' : ''}`}>
                 <path d={arc(SECTOR[s][0], SECTOR[s][1], 47)} className="hub-arc" />
@@ -236,12 +267,43 @@ export default function Hub({ checked }: { checked?: string }) {
                 </text>
               </g>
             ))}
-            {parts.map((p) => {
+            {parts.map((p, i) => {
               const a = pos(ANGLE[p.key], R - 6)
-              const b = pos(ANGLE[p.key], 25)
-              return <line key={p.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`hub-spoke t-${p.section} is-${p.status ?? 'none'} ${shown.key === p.key ? 'is-on' : ''}`} />
+              const b = pos(ANGLE[p.key], 17)
+              return (
+                <line
+                  key={p.key}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  pathLength={100}
+                  style={{ ['--i' as string]: i }}
+                  className={`hub-spoke t-${p.section} is-${p.status ?? 'none'} ${shown.key === p.key ? 'is-on' : ''}`}
+                />
+              )
+            })}
+            {/* data coming in: a dot runs from each part into Konu, steady for live sources, slow for snapshots */}
+            {parts.map((p, i) => {
+              // from the part's own circle right into Konu's disc, so the trip reads at a glance
+              const a = pos(ANGLE[p.key], R - 5)
+              const b = pos(ANGLE[p.key], 16)
+              const line = { x1: a.x, y1: a.y, x2: b.x, y2: b.y, pathLength: 100 }
+              return (
+                <g
+                  key={p.key}
+                  style={{ ['--i' as string]: i }}
+                  className={`hub-packet t-${p.section} ${SECTION_NOTE[p.section] === 'Live' ? 'is-live' : 'is-snap'} ${shown.key === p.key ? 'is-on' : ''}`}
+                >
+                  <line {...line} className="hub-packet-glow" />
+                  <line {...line} className="hub-packet-dot" />
+                </g>
+              )
             })}
           </svg>
+
+          <span className="hub-wave" aria-hidden />
+          <span className="hub-wave" aria-hidden />
 
           <button className="hub-core" onClick={toAlerts} aria-label={`${alerts.length} open alerts. Show what needs attention`}>
             <img src={LOGO_SRC} alt="" className="hub-core-logo" />
@@ -260,7 +322,7 @@ export default function Hub({ checked }: { checked?: string }) {
                 }}
                 href={p.to}
                 className={`hub-node t-${p.section} ${p.status ? `is-${p.status}` : ''} ${shown.key === p.key ? 'is-on' : ''} ${y > 80 ? 'is-low' : ''}`}
-                style={{ left: `${x}%`, top: `${y}%` }}
+                style={{ left: `${x}%`, top: `${y}%`, ['--i' as string]: i }}
                 onPointerEnter={() => setActive(p.key)}
                 onFocus={() => setActive(p.key)}
                 onKeyDown={(e) => onKey(e, i)}
@@ -281,6 +343,12 @@ export default function Hub({ checked }: { checked?: string }) {
               </a>
             )
           })}
+        </div>
+
+        <p className="hub-legend">
+          <span className="hub-legend-dot" aria-hidden />
+          Moving dots are data coming in to Konu: a steady flow from live sources (Business), a slow one from snapshots (Data, Agents).
+        </p>
         </div>
 
         <div className="hub-side" aria-live="polite">

@@ -7,7 +7,7 @@ import { MonthByMonth } from './monthly'
 import { FilterBar, projectsOf, scopeLabel, scopeMeta, useMarketingFilter, type MFilter, type Scoped } from './mfilter'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
-import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
+import { AlertList, Group, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
 import { colorOf } from './palette'
 import { projectColors } from './charts'
 import { Nil } from './bits'
@@ -311,6 +311,7 @@ export default function MarketingPage() {
 
           <Figures s={s} f={f} changed={meta.changedKeys} />
 
+          <Group id="mg1" n={1} title="Where the ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
           <Projects d={d} period={period} />
 
           <MonthByMonth key={`mm-${f.project ?? 'all'}`} d={d} colorOf={swatchOf(full)} thisMonth={d.thisMonth.from.slice(0, 7)} />
@@ -355,6 +356,29 @@ export default function MarketingPage() {
             </aside>
           </div>
 
+          </Group>
+
+          <Group
+            id="mg2"
+            n={2}
+            fold="Show week by week"
+            title="Is the money turning into leads?"
+            summary={
+              d.funnel.leads > 0 ? (
+                <>
+                  <strong>{count(d.funnel.seen)}</strong> views brought <strong>{count(d.funnel.leads)} business leads</strong>
+                  {weeks.length > 1 && (
+                    <>
+                      ; the latest week cost <strong>{rupees(weeks[weeks.length - 1].c)}</strong> per lead, the cheapest <strong>{rupees(cheapWeek.c)}</strong>
+                    </>
+                  )}
+                  .
+                </>
+              ) : (
+                'Cost per lead by week, and how views turn into clicks and leads.'
+              )
+            }
+          >
           <div className="mk-grid two" data-balance>
             <section className="panel" aria-labelledby="cpl-h">
               <h2 id="cpl-h" className="panel-title">
@@ -391,11 +415,15 @@ export default function MarketingPage() {
 
           <EngagementTable d={d} period={`Last ${s.campaignDays} days${f.project ? ` · ${f.project}` : ''}`} />
 
-          <SocialEngagement />
+          </Group>
 
-          <Campaigns d={d} />
+          <Group id="mg3" n={3} fold="Show social media and campaigns" title="Social media and every campaign" summary="Facebook, Instagram and YouTube engagement, each campaign on its own, and the latest changes made to the ads.">
+            <SocialEngagement />
 
-          <Edits d={d} changed={meta.changedKeys.includes('edits')} />
+            <Campaigns d={d} />
+
+            <Edits d={d} changed={meta.changedKeys.includes('edits')} />
+          </Group>
         </>
       )}
     </>
