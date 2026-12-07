@@ -6683,3 +6683,30 @@ body:has(.theme-data) .subnav-note {
 .tmap .tm-tile.is-sm .tm-meta:last-of-type {
   display: none;
 }
+
+/* Marketing: weekly cost per lead carries its values on the line */
+.lchart .cpl-val {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.lchart .cpl-val.is-low {
+  fill: var(--brand);
+}
+
+/* project cards show the whole project name, wrapping if it has to */
+.proj-card-top {
+  align-items: flex-start;
+}
+.proj-card-top .proj-card-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  min-width: 0;
+}

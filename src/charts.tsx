@@ -235,6 +235,15 @@ export function WeeklyCpl({ weekly }: { weekly: WeekPoint[] }) {
           {pts.map((p, i) =>
             p.c !== null ? <circle key={p.week} cx={x(i)} cy={y(p.c)} r={hover === i ? 6 : 4} className="cpl-dot" /> : null,
           )}
+          {/* with a handful of weeks every point carries its value, so nobody has to hover */}
+          {pts.length <= 10 &&
+            pts.map((p, i) =>
+              p.c !== null ? (
+                <text key={`v-${p.week}`} x={Math.min(width - pad.r - 4, Math.max(pad.l + 4, x(i)))} y={y(p.c) - 12} textAnchor={i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'} className={`cpl-val ${p.c === Math.min(...vals) ? 'is-low' : ''}`}>
+                  {rupees(p.c)}
+                </text>
+              ) : null,
+            )}
         </svg>
       )}
       {h && hover !== null && (
@@ -254,23 +263,3 @@ export function WeeklyCpl({ weekly }: { weekly: WeekPoint[] }) {
   )
 }
 
-/* ---------- 3. From seen to lead ---------- */
-
-export function Funnel({ seen, clicks, leads, spend }: { seen: number; clicks: number; leads: number; spend: number }) {
-  const steps = [
-    { label: 'Times seen', value: seen, note: spend && seen ? `${rupees((spend / seen) * 1000)} per 1,000 views` : '' },
-    { label: 'Clicks', value: clicks, note: seen ? `1 in ${count(seen / Math.max(clicks, 1))} views` : '' },
-    { label: 'Business leads', value: leads, note: clicks ? `1 in ${count(clicks / Math.max(leads, 1))} clicks` : '' },
-  ]
-  return (
-    <ol className="funnel">
-      {steps.map((s, i) => (
-        <li key={s.label} className={`fstep fstep-${i + 1}`}>
-          <span className="flabel">{s.label}</span>
-          <span className="fvalue">{count(s.value)}</span>
-          <span className="fnote muted">{s.note}</span>
-        </li>
-      ))}
-    </ol>
-  )
-}
