@@ -312,7 +312,11 @@ export default function MarketingPage() {
 
           <Figures s={s} f={f} changed={meta.changedKeys} />
 
-          <Group id="mg1" n={1} title="Where the ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
+          <Group id="mg0" n={1} title="Social media" summary="Followers and how people engage with our own posts, not the paid ads. The filters above don’t change this section.">
+            <SocialEngagement />
+          </Group>
+
+          <Group id="mg1" n={2} title="Where the ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
           <Projects d={d} period={period} />
 
           <MonthByMonth key={`mm-${f.project ?? 'all'}`} d={d} colorOf={swatchOf(full)} thisMonth={d.thisMonth.from.slice(0, 7)} />
@@ -361,7 +365,7 @@ export default function MarketingPage() {
 
           <Group
             id="mg2"
-            n={2}
+            n={3}
             fold="Show week by week"
             title="Is the money turning into leads?"
             summary={
@@ -421,9 +425,7 @@ export default function MarketingPage() {
 
           </Group>
 
-          <Group id="mg3" n={3} fold="Show social media and campaigns" title="Social media and every campaign" summary="Facebook, Instagram and YouTube engagement, each campaign on its own, and the latest changes made to the ads.">
-            <SocialEngagement />
-
+          <Group id="mg3" n={4} fold="Show every campaign" title="Every campaign" summary="Each campaign on its own, and the latest changes made to the ads.">
             <Campaigns d={d} />
 
             <Edits d={d} changed={meta.changedKeys.includes('edits')} />
