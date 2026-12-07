@@ -6870,29 +6870,29 @@ body:has(.theme-data) .subnav-note {
 }
 
 /* ---------- page entrance: switching tabs ----------
-   One wave, top to bottom, done in about half a second. The page title leads (shortest rise), the
+   One wave, top to bottom, done in about three quarters of a second. The page title leads (shortest rise), the
    blocks under it follow with shrinking gaps, so the first screen is readable at once and nothing
    below the fold waits on anything. A KPI row is not a block: its cards ride the wave one by one.
    Bars then grow from their baseline as their panel settles, so the numbers land last. */
 main.app > * {
-  --d: 150ms;
-  animation: page-rise 420ms var(--ease-out) var(--d) backwards;
+  --d: 210ms;
+  animation: page-rise 560ms var(--ease-out) var(--d) backwards;
 }
 main.app > :nth-child(1) {
   --d: 0ms;
   --rise: 6px;
 }
 main.app > :nth-child(2) {
-  --d: 50ms;
+  --d: 70ms;
 }
 main.app > :nth-child(3) {
-  --d: 90ms;
+  --d: 125ms;
 }
 main.app > :nth-child(4) {
-  --d: 120ms;
+  --d: 165ms;
 }
 main.app > :nth-child(5) {
-  --d: 140ms;
+  --d: 195ms;
 }
 
 @keyframes page-rise {
@@ -6907,22 +6907,22 @@ main.app > .kgrid {
   animation: none;
 }
 main.app > .kgrid > * {
-  animation: page-rise 420ms var(--ease-out) calc(var(--d) + var(--k, 100ms)) backwards;
+  animation: page-rise 560ms var(--ease-out) calc(var(--d) + var(--k, 135ms)) backwards;
 }
 main.app > .kgrid > :nth-child(1) {
   --k: 0ms;
 }
 main.app > .kgrid > :nth-child(2) {
-  --k: 30ms;
+  --k: 40ms;
 }
 main.app > .kgrid > :nth-child(3) {
-  --k: 55ms;
-}
-main.app > .kgrid > :nth-child(4) {
   --k: 75ms;
 }
+main.app > .kgrid > :nth-child(4) {
+  --k: 100ms;
+}
 main.app > .kgrid > :nth-child(5) {
-  --k: 90ms;
+  --k: 120ms;
 }
 
 /* the company map on Today draws its own ring and nodes: the section only fades, it does not rise */
@@ -6933,10 +6933,10 @@ main.app > .hub {
 /* bars grow from their baseline once their panel has landed (only on a page's first paint) */
 main.app.is-entering
   :is(.sbar-fill, .obar, .adfu-fill, .rb-t span, .bl-actual, .vbar, .zstep-track span, .tdup-bar, .tfill-bar, .dprog-t span, .dv-t span) {
-  animation: bar-grow 520ms var(--ease-out) calc(var(--d, 0ms) + 180ms) backwards;
+  animation: bar-grow 700ms var(--ease-out) calc(var(--d, 0ms) + 240ms) backwards;
 }
 main.app.is-entering .mbar-col span {
-  animation: col-grow 520ms var(--ease-out) calc(var(--d, 0ms) + 180ms) backwards;
+  animation: col-grow 700ms var(--ease-out) calc(var(--d, 0ms) + 240ms) backwards;
 }
 
 @keyframes bar-grow {

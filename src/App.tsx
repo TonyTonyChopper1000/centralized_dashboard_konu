@@ -380,7 +380,7 @@ export default function App() {
   // filters and live updates repaint without motion
   const [settled, setSettled] = useState<string | null>(null)
   useEffect(() => {
-    const t = window.setTimeout(() => setSettled(key), 1800)
+    const t = window.setTimeout(() => setSettled(key), 2400)
     return () => window.clearTimeout(t)
   }, [key])
   useScrollRestore(key)
