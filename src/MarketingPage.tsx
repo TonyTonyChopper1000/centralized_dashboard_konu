@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChartSource } from './shared'
-import { Funnel, ProjectDays, WeeklyCpl } from './charts'
+import { ProjectDays, WeeklyCpl } from './charts'
+import { ZPipeline } from './zohocharts'
 import { CampaignDays, EngagementTable } from './engagement'
 import { SocialEngagement } from './social'
 import { MonthByMonth } from './monthly'
@@ -379,7 +380,27 @@ export default function MarketingPage() {
               )
             }
           >
-          <div className="mk-grid two" data-balance>
+            <section className="panel mk-hero" aria-labelledby="fun-h">
+              <h2 id="fun-h" className="panel-title">
+                From seen to lead
+              </h2>
+              <p className="muted panel-sub">
+                {f.project ? `Last 30 days · ${f.project} · Meta gives views and clicks per campaign for 30 days only` : 'This month · not changed by the date range'}
+              </p>
+              {d.funnel.leads > 0 && (
+                <InShort>
+                  <strong>{count(d.funnel.seen)}</strong> views brought <strong>{count(d.funnel.leads)}</strong> business leads: about 1 in {count(d.funnel.clicks / d.funnel.leads)} clicks.
+                </InShort>
+              )}
+              <ZPipeline
+                flow
+                label="From seen to lead"
+                changed={[]}
+                steps={funnelSteps(d.funnel, s.funnelSpend)}
+                rate={(n, prev) => `${pctOf(n, prev.n)} of ${prev.label.toLowerCase()}`}
+              />
+              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
+            </section>
             <section className="panel" aria-labelledby="cpl-h">
               <h2 id="cpl-h" className="panel-title">
                 Cost per lead, week by week
@@ -394,23 +415,6 @@ export default function MarketingPage() {
               <WeeklyCpl weekly={d.weekly} />
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
-            <section className="panel" aria-labelledby="fun-h">
-              <h2 id="fun-h" className="panel-title">
-                From seen to lead
-              </h2>
-              <p className="muted panel-sub">
-                {f.project ? `Last 30 days · ${f.project} · Meta gives views and clicks per campaign for 30 days only` : 'This month · not changed by the date range'}
-              </p>
-              {d.funnel.leads > 0 && (
-                <InShort>
-                  <strong>{count(d.funnel.seen)}</strong> views brought <strong>{count(d.funnel.leads)}</strong> business leads: about 1 in {count(d.funnel.clicks / d.funnel.leads)} clicks.
-                </InShort>
-              )}
-              <Funnel seen={d.funnel.seen} clicks={d.funnel.clicks} leads={d.funnel.leads} spend={s.funnelSpend} />
-              <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
-            </section>
-          </div>
-
           <CampaignDays key={`cd-${f.project ?? 'all'}`} d={d} period={`Last ${s.campaignDays} days${f.project ? ` · ${f.project}` : ''}${f.days > s.campaignDays ? ' (per-campaign figures go back 30 days)' : ''}`} />
 
           <EngagementTable d={d} period={`Last ${s.campaignDays} days${f.project ? ` · ${f.project}` : ''}`} />
@@ -428,4 +432,20 @@ export default function MarketingPage() {
       )}
     </>
   )
+}
+
+/* the ad funnel as pipeline steps: the note keeps the plain "1 in N" reading */
+function funnelSteps(f: { seen: number; clicks: number; leads: number }, spend: number) {
+  return [
+    { k: 'seen', label: 'Times seen', n: f.seen, note: spend && f.seen ? `${rupees((spend / f.seen) * 1000)} per 1,000 views` : 'Ad views' },
+    { k: 'clicks', label: 'Clicks', n: f.clicks, note: f.seen && f.clicks ? `1 in ${count(f.seen / f.clicks)} views` : 'No clicks yet' },
+    { k: 'leads', label: 'Business leads', n: f.leads, note: f.clicks && f.leads ? `1 in ${count(f.clicks / f.leads)} clicks` : 'No leads yet' },
+  ]
+}
+
+/* a small share with enough precision to mean something: 1.1%, 0.68% */
+function pctOf(n: number, of: number) {
+  if (!of) return '0%'
+  const v = (n / of) * 100
+  return `${v >= 10 ? Math.round(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2)}%`
 }

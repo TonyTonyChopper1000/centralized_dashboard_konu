@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ZCount, ZStage } from "../api/zoho";
 import { count, shortDate } from "./meta";
 import { Breakdown } from "./breakdown";
@@ -13,6 +14,7 @@ const RAMP = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0b3a78"];
    1,874; the numbers above the band are the exact counts. Phones get the plain list. */
 const BAND_H = 96;
 function FlowBand({ steps }: { steps: { n: number }[] }) {
+  const gid = `zflow-g${useId().replace(/:/g, "")}`;
   const n = steps.length;
   const top = Math.max(1, steps[0]?.n ?? 1);
   const thick = (v: number) => (v <= 0 ? 4 : 10 + (BAND_H - 18) * (Math.log(v + 1) / Math.log(top + 1)));
@@ -29,13 +31,13 @@ function FlowBand({ steps }: { steps: { n: number }[] }) {
   return (
     <svg className="zflow-band" viewBox={`0 0 ${W} ${BAND_H}`} preserveAspectRatio="none" aria-hidden>
       <defs>
-        <linearGradient id="zflow-g" x1="0" x2="1" y1="0" y2="0">
+        <linearGradient id={gid} x1="0" x2="1" y1="0" y2="0">
           {steps.map((_, i) => (
             <stop key={i} offset={`${((i + 0.5) / n) * 100}%`} stopColor={RAMP[Math.min(i, RAMP.length - 1)]} />
           ))}
         </linearGradient>
       </defs>
-      <path d={d} fill="url(#zflow-g)" className="zflow-shape" />
+      <path d={d} fill={`url(#${gid})`} className="zflow-shape" />
     </svg>
   );
 }
@@ -45,11 +47,14 @@ export function ZPipeline({
   changed,
   label = "Sales pipeline in Zoho",
   flow = false,
+  rate,
 }: {
   steps: { k: string; label: string; n: number; note: string }[];
   changed: string[];
   label?: string;
   flow?: boolean;
+  /** how the step-to-step pill reads; defaults to "N% of previous" */
+  rate?: (n: number, prev: { label: string; n: number }) => string;
 }) {
   const top = Math.max(1, steps[0]?.n ?? 1);
   const list = (
@@ -69,7 +74,7 @@ export function ZPipeline({
             <span className="zstep-note">{s.note}</span>
             {step !== null && (
               <span className="zstep-rate" title={`${step}% of ${prev.label.toLowerCase()}`}>
-                {step}% of previous
+                {rate ? rate(s.n, prev) : `${step}% of previous`}
               </span>
             )}
             <span className="zstep-track" aria-hidden>
