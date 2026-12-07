@@ -5,6 +5,7 @@ import { refreshBusiness, useBusiness, type BizOk } from './business'
 import { ago, compactRupees, shortDate, useMeta, type MetaOk } from './meta'
 import { BudgetBullets, DealLadder, MiniBars, Sources, STAGE_COLOR } from './bizcharts'
 import { Chips, PageFilterBar, useSessionFilter } from './pagefilter'
+import { ZPipeline } from './zohocharts'
 
 /* ---------- filters: which closed deals, and which project's ad budget ---------- */
 
@@ -182,6 +183,19 @@ export default function FinancePage() {
                   </strong>{' '}
                   worth {compactRupees(cl.dealValue)}; {cl.paid} paid in full. <strong>{compactRupees(cl.commission - cl.received)}</strong> commission still to collect.
                 </InShort>
+              )}
+              {cl && cl.deals > 0 && (
+                <ZPipeline
+                  flow
+                  label="From closed deal to cash"
+                  changed={[]}
+                  steps={[
+                    { k: 'closed', label: 'Closed', n: cl.deals, note: `${compactRupees(cl.dealValue)} deal value` },
+                    { k: 'invoiced', label: 'Invoiced', n: cl.invoiced, note: 'Commission invoice sent' },
+                    { k: 'paid', label: 'Paid in full', n: cl.paid, note: `${compactRupees(cl.received)} received` },
+                  ]}
+                  rate={(n, prev) => `${n} of ${prev.n}`}
+                />
               )}
               {cl!.items.length ? (
                 <DealLadder items={cl!.items} today={today} />

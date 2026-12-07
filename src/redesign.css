@@ -6461,6 +6461,11 @@ body:has(.theme-data) .subnav-note {
   }
   .zpipe.is-flow {
     margin: 0;
+    grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr));
+    row-gap: 0;
+  }
+  .zpipe.is-flow .zstep {
+    border-left: 0;
   }
   .zpipe.is-flow .zstep {
     justify-items: center;
@@ -6476,7 +6481,8 @@ body:has(.theme-data) .subnav-note {
   }
   .zpipe.is-flow .zstep-n {
     margin-top: 2px;
-    font-size: clamp(2rem, 1.3rem + 1.5vw, 2.875rem);
+    /* sized by the panel, not the window, so six steps fit a half-width panel */
+    font-size: clamp(1.5rem, calc(30cqi / var(--n, 6)), 2.875rem);
     font-weight: 650;
     letter-spacing: -0.03em;
   }
@@ -6709,4 +6715,126 @@ body:has(.theme-data) .subnav-note {
   text-overflow: clip;
   overflow-wrap: break-word;
   min-width: 0;
+}
+
+/* Data: every source in one bar, sized by how many sit in each state; the chips below carry icon and word */
+.dstat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  margin-top: 18px;
+}
+.dstat-big {
+  display: grid;
+  margin: 0;
+}
+.dstat-big strong {
+  font-size: clamp(2rem, 1.4rem + 1.4vw, 2.75rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.dstat-big span {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.dstat-bar {
+  display: flex;
+  gap: 2px;
+  height: 36px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dstat-bar span {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  flex-basis: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  transform-origin: left;
+  animation: dstat-in 600ms var(--ease-out) both;
+}
+.dstat-bar .is-ok {
+  background: var(--ok);
+}
+.dstat-bar .is-warn {
+  background: var(--warning);
+}
+.dstat-bar .is-bad {
+  background: var(--critical);
+}
+.dstat-bar .is-soon {
+  color: var(--ink-2);
+  background: repeating-linear-gradient(135deg, var(--line) 0 4px, transparent 4px 8px), var(--bg);
+}
+@keyframes dstat-in {
+  from {
+    transform: scaleX(0.6);
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .dstat {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dstat-bar span {
+    animation: none;
+  }
+}
+[data-theme='dark'] .dstat-bar .is-ok,
+[data-theme='dark'] .dstat-bar .is-warn,
+[data-theme='dark'] .dstat-bar .is-bad {
+  color: #0b141c;
+}
+
+/* chat charts: a value on each of a few columns */
+.cc-val {
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-2);
+}
+.cc-val.is-on {
+  fill: var(--ink);
+}
+
+/* chat suggestions: an arrow slides in on hover, saying "this asks it for you" */
+.chat-suggest button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.chat-suggest button::after {
+  content: "→";
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    width 180ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+@media (hover: hover) {
+  .chat-suggest button:hover::after {
+    width: 1.1em;
+    padding-left: 6px;
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-suggest button::after {
+    transition: none;
+  }
 }

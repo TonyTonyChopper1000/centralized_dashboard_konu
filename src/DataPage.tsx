@@ -461,6 +461,19 @@ export default function DataPage() {
             Every source in the brief
           </h3>
           <p className="muted panel-sub">What each source gave and where it stands, biggest first</p>
+          <div className="dstat">
+            <p className="dstat-big">
+              <strong>{SUMMARY.find((x) => x.id === 'done')?.n ?? 0}</strong>
+              <span>of {ROWS.length} sources complete</span>
+            </p>
+            <div className="dstat-bar" role="img" aria-label={SUMMARY.map((x) => `${x.n} ${x.label.toLowerCase()}`).join(', ')}>
+              {SUMMARY.map((x) => (
+                <span key={x.id} className={`is-${x.level}`} style={{ flexGrow: x.n }} title={`${x.n} ${x.label.toLowerCase()}`}>
+                  {x.n}
+                </span>
+              ))}
+            </div>
+          </div>
           <ul className="dsum" aria-label="Sources by state">
             {SUMMARY.map((x) => (
               <li key={x.id} className={`dstate is-${x.id}`}>
