@@ -6868,3 +6868,95 @@ body:has(.theme-data) .subnav-note {
     display: none;
   }
 }
+
+/* ---------- page entrance: switching tabs ----------
+   One wave, top to bottom, done in about half a second. The page title leads (shortest rise), the
+   blocks under it follow with shrinking gaps, so the first screen is readable at once and nothing
+   below the fold waits on anything. A KPI row is not a block: its cards ride the wave one by one.
+   Bars then grow from their baseline as their panel settles, so the numbers land last. */
+main.app > * {
+  --d: 150ms;
+  animation: page-rise 420ms var(--ease-out) var(--d) backwards;
+}
+main.app > :nth-child(1) {
+  --d: 0ms;
+  --rise: 6px;
+}
+main.app > :nth-child(2) {
+  --d: 50ms;
+}
+main.app > :nth-child(3) {
+  --d: 90ms;
+}
+main.app > :nth-child(4) {
+  --d: 120ms;
+}
+main.app > :nth-child(5) {
+  --d: 140ms;
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 12px));
+  }
+}
+
+/* the KPI row is a shelf, not a block: each card enters on its own, in reading order */
+main.app > .kgrid {
+  animation: none;
+}
+main.app > .kgrid > * {
+  animation: page-rise 420ms var(--ease-out) calc(var(--d) + var(--k, 100ms)) backwards;
+}
+main.app > .kgrid > :nth-child(1) {
+  --k: 0ms;
+}
+main.app > .kgrid > :nth-child(2) {
+  --k: 30ms;
+}
+main.app > .kgrid > :nth-child(3) {
+  --k: 55ms;
+}
+main.app > .kgrid > :nth-child(4) {
+  --k: 75ms;
+}
+main.app > .kgrid > :nth-child(5) {
+  --k: 90ms;
+}
+
+/* the company map on Today draws its own ring and nodes: the section only fades, it does not rise */
+main.app > .hub {
+  --rise: 0px;
+}
+
+/* bars grow from their baseline once their panel has landed (only on a page's first paint) */
+main.app.is-entering
+  :is(.sbar-fill, .obar, .adfu-fill, .rb-t span, .bl-actual, .vbar, .zstep-track span, .tdup-bar, .tfill-bar, .dprog-t span, .dv-t span) {
+  animation: bar-grow 520ms var(--ease-out) calc(var(--d, 0ms) + 180ms) backwards;
+}
+main.app.is-entering .mbar-col span {
+  animation: col-grow 520ms var(--ease-out) calc(var(--d, 0ms) + 180ms) backwards;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes col-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* the group appears together, without movement */
+  main.app > *,
+  main.app > .kgrid > *,
+  main.app.is-entering :is(.sbar-fill, .obar, .adfu-fill, .rb-t span, .bl-actual, .vbar, .zstep-track span, .tdup-bar, .tfill-bar, .dprog-t span, .dv-t span, .mbar-col span) {
+    animation-name: fade;
+    animation-delay: 0ms;
+  }
+}

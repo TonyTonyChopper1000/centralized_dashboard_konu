@@ -376,6 +376,13 @@ export default function App() {
   const route = useRoute()
   // picking an area on the map is not a new page, so it keeps its scroll
   const key = route.page === 'team' ? `team-${route.id}` : route.page
+  // a fresh page plays its entrance (blocks rise in, bars grow from their baseline) once; after that,
+  // filters and live updates repaint without motion
+  const [settled, setSettled] = useState<string | null>(null)
+  useEffect(() => {
+    const t = window.setTimeout(() => setSettled(key), 1800)
+    return () => window.clearTimeout(t)
+  }, [key])
   useScrollRestore(key)
   // two cards side by side stack when one has become much shorter (src/balance.ts)
   useEffect(() => watchBalance(), [])
@@ -396,7 +403,7 @@ export default function App() {
         Skip to content
       </a>
       <Header route={route} />
-      <main className={`app theme-${where(route).sect}`} id="main" key={key}>
+      <main className={`app theme-${where(route).sect}${settled === key ? '' : ' is-entering'}`} id="main" key={key}>
         {route.page === 'home' && <TodayPage />}
         {route.page === 'files' && <FilesPage />}
         {(route.page === 'agents' || route.page === 'agentmap') && (
