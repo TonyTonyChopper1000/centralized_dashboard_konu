@@ -191,7 +191,7 @@ function ZohoSection() {
               Every step counted live in Zoho · the % is how many made it from
               the step before
             </p>
-            <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} />
+            <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} flow />
             <ChartSource from="Zoho CRM" detail="Enquiries, Site Visits, Offers and Deals modules" />
           </section>
 

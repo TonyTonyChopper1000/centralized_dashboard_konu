@@ -8,18 +8,52 @@ const RAMP = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0b3a78"];
 
 /* ---------- the pipeline: six steps from enquiry to won deal ---------- */
 
+/* The hero form: one band that narrows from the first step to the last, with each step's share of the
+   one before sitting where the band narrows. Thickness is on a log scale so a 6 still shows beside a
+   1,874; the numbers above the band are the exact counts. Phones get the plain list. */
+const BAND_H = 96;
+function FlowBand({ steps }: { steps: { n: number }[] }) {
+  const n = steps.length;
+  const top = Math.max(1, steps[0]?.n ?? 1);
+  const thick = (v: number) => (v <= 0 ? 4 : 10 + (BAND_H - 18) * (Math.log(v + 1) / Math.log(top + 1)));
+  const W = n * 100; // one 100-unit column per step; the svg stretches to the list's width
+  const mid = BAND_H / 2;
+  const cx = (i: number) => i * 100 + 50;
+  // top edge left to right, then bottom edge right to left, eased between step centres
+  const ys = steps.map((s) => thick(s.n) / 2);
+  let d = `M0 ${mid - ys[0]} L${cx(0)} ${mid - ys[0]}`;
+  for (let i = 1; i < n; i++) d += ` C${cx(i - 1) + 50} ${mid - ys[i - 1]} ${cx(i) - 50} ${mid - ys[i]} ${cx(i)} ${mid - ys[i]}`;
+  d += ` L${W} ${mid - ys[n - 1]} L${W} ${mid + ys[n - 1]} L${cx(n - 1)} ${mid + ys[n - 1]}`;
+  for (let i = n - 2; i >= 0; i--) d += ` C${cx(i + 1) - 50} ${mid + ys[i + 1]} ${cx(i) + 50} ${mid + ys[i]} ${cx(i)} ${mid + ys[i]}`;
+  d += ` L0 ${mid + ys[0]} Z`;
+  return (
+    <svg className="zflow-band" viewBox={`0 0 ${W} ${BAND_H}`} preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id="zflow-g" x1="0" x2="1" y1="0" y2="0">
+          {steps.map((_, i) => (
+            <stop key={i} offset={`${((i + 0.5) / n) * 100}%`} stopColor={RAMP[Math.min(i, RAMP.length - 1)]} />
+          ))}
+        </linearGradient>
+      </defs>
+      <path d={d} fill="url(#zflow-g)" className="zflow-shape" />
+    </svg>
+  );
+}
+
 export function ZPipeline({
   steps,
   changed,
   label = "Sales pipeline in Zoho",
+  flow = false,
 }: {
   steps: { k: string; label: string; n: number; note: string }[];
   changed: string[];
   label?: string;
+  flow?: boolean;
 }) {
   const top = Math.max(1, steps[0]?.n ?? 1);
-  return (
-    <ol className="zpipe" aria-label={label} style={{ "--n": steps.length } as React.CSSProperties}>
+  const list = (
+    <ol className={`zpipe ${flow ? "is-flow" : ""}`} aria-label={label} style={{ "--n": steps.length } as React.CSSProperties}>
       {steps.map((s, i) => {
         const prev = steps[i - 1];
         const step = prev && prev.n ? Math.round((s.n / prev.n) * 100) : null;
@@ -46,6 +80,19 @@ export function ZPipeline({
       })}
     </ol>
   );
+  if (!flow) return list;
+  return (
+    <div className="zflow">
+      {list}
+      <div className="zflow-track" aria-hidden>
+        <FlowBand steps={steps} />
+        {/* enquiries moving through: three dots ride the band's centre line, left to right */}
+        <span className="zflow-dot" />
+        <span className="zflow-dot" />
+        <span className="zflow-dot" />
+      </div>
+    </div>
+  );
 }
 
 /* ---------- weekly: enquiries in and calls made, side by side ---------- */
@@ -58,11 +105,10 @@ export function ZWeeks({
   calls: { week: string; count: number }[];
 }) {
   const { hover, setHover, keys } = useChartHover(enquiries.length);
-  const peak = Math.max(
-    1,
-    ...enquiries.map((w) => w.count),
-    ...calls.map((w) => w.count),
-  );
+  // one shared scale: each half is as tall as its own busiest week, so neither wastes room
+  const upPeak = Math.max(1, ...enquiries.map((w) => w.count));
+  const downPeak = Math.max(1, ...calls.map((w) => w.count));
+  const upShare = upPeak / (upPeak + downPeak);
   const last = enquiries.length - 1;
   const label = (i: number) =>
     i === last ? "This week" : `Week of ${shortDate(enquiries[i].week)}`;
@@ -72,14 +118,17 @@ export function ZWeeks({
       <p className="zweeks-read" aria-live="polite">
         <strong>{label(shown)}</strong>
         <span>
-          <i className="zk is-enq" /> {enquiries[shown].count} enquiries
+          <i className="zk is-enq" /> {enquiries[shown].count} enquiries in
+          <em className="zdir">above the line</em>
         </span>
         <span>
-          <i className="zk is-call" /> {calls[shown]?.count ?? 0} calls
+          <i className="zk is-call" /> {calls[shown]?.count ?? 0} calls made
+          <em className="zdir">below</em>
         </span>
       </p>
       <div
         className="zweeks"
+        style={{ "--up": upShare } as React.CSSProperties}
         {...keys}
         role="group"
         aria-roledescription="chart"
@@ -91,15 +140,19 @@ export function ZWeeks({
             className={`zweek ${hover === i ? "is-on" : ""} ${i === last ? "is-now" : ""}`}
             onMouseEnter={() => setHover(i)}
           >
-            <span className="zweek-bars">
-              <span
-                className="is-enq"
-                style={{ height: `${(w.count / peak) * 100}%` }}
-              />
-              <span
-                className="is-call"
-                style={{ height: `${((calls[i]?.count ?? 0) / peak) * 100}%` }}
-              />
+            <span className="zweek-bars is-mirror">
+              <span className="zweek-half is-up">
+                <span
+                  className="is-enq"
+                  style={{ height: `${Math.max(w.count ? 3 : 0, (w.count / upPeak) * 100)}%` }}
+                />
+              </span>
+              <span className="zweek-half is-down">
+                <span
+                  className="is-call"
+                  style={{ height: `${Math.max(calls[i]?.count ? 3 : 0, ((calls[i]?.count ?? 0) / downPeak) * 100)}%` }}
+                />
+              </span>
             </span>
             <span className="zweek-l">
               {i % 2 === last % 2 ? shortDate(w.week) : ""}

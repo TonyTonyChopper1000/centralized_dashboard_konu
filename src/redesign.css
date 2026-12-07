@@ -6447,3 +6447,239 @@ body:has(.theme-data) .subnav-note {
     transition: none;
   }
 }
+
+
+/* ---------- Sales hero: the pipeline as one narrowing band ----------
+   Six stations over a band that narrows from enquiry to won deal. Each step's share of the one before
+   sits on the band where it narrows. The band reveals left to right once, then three dots keep
+   riding it: enquiries moving through. Wide screens only; phones keep the plain list. */
+@media (min-width: 861px) {
+  .zflow {
+    position: relative;
+    container-type: inline-size;
+    margin-top: 22px;
+  }
+  .zpipe.is-flow {
+    margin: 0;
+  }
+  .zpipe.is-flow .zstep {
+    justify-items: center;
+    padding: 0 8px;
+    border: 0;
+    text-align: center;
+  }
+  .zpipe.is-flow .zstep-l {
+    padding-left: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .zpipe.is-flow .zstep-n {
+    margin-top: 2px;
+    font-size: clamp(2rem, 1.3rem + 1.5vw, 2.875rem);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+  .zpipe.is-flow .zstep-note {
+    color: var(--ink-3);
+  }
+  .zpipe.is-flow .zstep-track {
+    display: none;
+  }
+  /* the step rate rides the band at the narrowing between two stations */
+  .zpipe.is-flow .zstep-rate {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 18px + 48px);
+    left: 0;
+    display: inline-flex;
+    margin: 0;
+    padding: 3px 9px;
+    border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--line));
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgb(14 26 39 / 0.12);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 650;
+    transform: translate(-50%, -50%);
+  }
+  .zflow-track {
+    position: relative;
+    height: 96px;
+    margin-top: 18px;
+  }
+  .zflow-band {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .zflow-shape {
+    animation: zflow-reveal 900ms var(--ease-out) both;
+  }
+  .zflow-dot {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.25), 0 0 10px rgb(255 255 255 / 0.7);
+    opacity: 0;
+    animation: zflow-ride 7.2s linear infinite;
+    animation-delay: 0.9s;
+  }
+  .zflow-dot:nth-child(3) {
+    animation-delay: -1.5s;
+  }
+  .zflow-dot:nth-child(4) {
+    animation-delay: -3.9s;
+  }
+}
+
+@keyframes zflow-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes zflow-ride {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100cqw);
+  }
+}
+
+@media (max-width: 860px) {
+  .zflow-track {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zflow-shape {
+    animation: none;
+  }
+  .zflow-dot {
+    display: none;
+  }
+}
+
+/* Sales: enquiries in above the line, calls made below it, one shared scale */
+.zdir {
+  font-style: normal;
+  color: var(--muted);
+}
+.zweeks:has(.is-mirror) {
+  position: relative;
+}
+.zweeks:has(.is-mirror)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(6px + 200px * var(--up, 0.5));
+  height: 1px;
+  background: var(--line-strong);
+  pointer-events: none;
+}
+.zweek-bars.is-mirror {
+  height: 200px;
+  display: grid;
+  grid-template-rows: calc(var(--up, 0.5) * 100%) 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 0;
+  border-bottom: 0;
+}
+.zweek-bars.is-mirror .zweek-half {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  border-radius: 0;
+  animation: none;
+}
+.zweek-bars.is-mirror .zweek-half.is-up {
+  align-items: flex-end;
+  padding-bottom: 1px;
+}
+.zweek-bars.is-mirror .zweek-half.is-down {
+  align-items: flex-start;
+  padding-top: 1px;
+}
+.zweek-bars.is-mirror span.is-enq,
+.zweek-bars.is-mirror span.is-call {
+  width: min(18px, 62%);
+}
+.zweek-bars.is-mirror .is-call {
+  border-radius: 0 0 3px 3px;
+  transform-origin: top;
+}
+.zweek:has(.is-mirror) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.zweek:has(.is-mirror) .zweek-l {
+  display: flex;
+  justify-content: center;
+}
+.zweek.is-now:last-child .zweek-l {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  .zweek-bars.is-mirror {
+    height: 160px;
+  }
+  .zweeks:has(.is-mirror)::before {
+    top: calc(6px + 160px * var(--up, 0.5));
+  }
+}
+
+/* a filled panel with a treemap gives its spare height to the treemap, not to gaps */
+@media (min-width: 1101px) {
+  .mk-grid .panel.panel.is-filled:has(> .tmap) > .inshort {
+    margin-top: 14px;
+  }
+  .mk-grid .panel.panel.is-filled > .tmap {
+    flex: 1 1 auto;
+    aspect-ratio: auto;
+    margin: 16px 0 20px;
+  }
+  .mk-grid .panel.panel.is-filled:has(> .tmap) > .zsrc {
+    margin-top: 0;
+  }
+}
+
+/* small treemap tiles wrap their names instead of cutting them off */
+.tmap .tm-tile.is-sm .tm-name,
+.tmap .tm-tile.is-xs .tm-name,
+.tmap .tm-tile.is-sm .tm-meta {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.tmap .tm-tile.is-sm .tm-meta {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.tmap .tm-tile.is-sm .tm-meta:last-of-type {
+  display: none;
+}

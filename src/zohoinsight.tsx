@@ -124,7 +124,7 @@ export function ZAsks({ d }: { d: ZohoOk }) {
                     "--tint": `${Math.round(8 + 16 * (s.count / segs[0].count))}%`,
                   } as CSSProperties
                 }
-                title={`${s.label}: ${s.count} clients`}
+                title={`${s.label}: ${s.count} clients. ${s.label === "Other groups" ? rest.map((x) => `${x.label} ${x.count}`).join(", ") : [s.budget, s.place, s.purpose].filter(Boolean).join(", ")}. ${s.warm} warm or hot, ${s.visits} visited, ${s.lost} lost`}
               >
                 <span className="tm-name">{s.label}</span>
                 {isWarm && (
@@ -371,7 +371,7 @@ export function ZAdFollow({ d }: { d: ZohoOk }) {
         </div>
       </div>
       <h4 className="sub-h">How they were followed up</h4>
-      <RankBars items={a.how} />
+      <RankBars items={[...a.how].sort((x, y) => y.count - x.count)} />
       <ChartSource from="Zoho CRM" detail="Enquiries from Meta ads, with Notes, Follow-Up log, Calls and the calling-round remarks columns" />
     </section>
   );
