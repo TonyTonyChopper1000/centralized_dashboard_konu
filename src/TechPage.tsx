@@ -234,6 +234,7 @@ export default function TechPage() {
             ]}
             changed={[]}
             label="From raw scrape to usable rows"
+            flow
           />
           <h3 className="sub-h">One listing, many rows</h3>
           <div className="tdup" role="img" aria-label={`${count(S.linkRows)} rows with a link are ${count(S.listings)} listings`}>

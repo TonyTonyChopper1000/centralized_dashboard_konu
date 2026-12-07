@@ -68,15 +68,34 @@ function Plot({ spec, at, setAt }: { spec: ChartSpec; at: number; setAt: (i: num
   const ticks = [bottom, bottom + (top - bottom) / 2, top]
   const left = Math.max(...ticks.map((t) => short(t).length)) * 6.6 + 8
   const iw = Math.max(0, w - left - PAD.right)
-  const ih = H - PAD.top - PAD.bottom
   const n = spec.x.length
-  const y = (v: number) => PAD.top + ih - ((v - bottom) / (top - bottom)) * ih
+  const allNamed = spec.type === 'column' && n <= 8
+  const valueOn = allNamed && spec.series.length === 1
+  const padTop = PAD.top + (valueOn ? 14 : 0)
+  const ih = H - padTop - PAD.bottom
+  const y = (v: number) => padTop + ih - ((v - bottom) / (top - bottom)) * ih
   const slot = iw / n
   const cx = (i: number) => left + (spec.type === 'line' ? (n === 1 ? iw / 2 : (i / (n - 1)) * iw) : slot * i + slot / 2)
-  // labels: first, last and a few between, so they never collide at phone width
+  // a few columns: every one is named (wrapped onto two lines if need be) and carries its value
+  const perLine = Math.max(4, Math.floor((slot - 4) / 6))
+  const lines = (l: string): string[] => {
+    if (!allNamed || l.length <= perLine) return [l]
+    const words = l.split(' ')
+    let a = ''
+    let i = 0
+    while (i < words.length && (a ? a.length + 1 : 0) + words[i].length <= perLine) a = a ? `${a} ${words[i++]}` : words[i++]
+    if (!a) return [`${l.slice(0, perLine - 1)}…`]
+    const b = words.slice(i).join(' ')
+    const room = Math.floor(perLine * 1.3)
+    return [a, b.length > room ? `${b.slice(0, room - 1)}…` : b]
+  }
+  const twoLines = allNamed && spec.x.some((l) => lines(l).length > 1)
+  const Hh = H + (twoLines ? 13 : 0)
+  const full = fmt(spec.unit, true)
+  // otherwise: first, last and a few between, so they never collide at phone width
   const labelW = Math.max(...spec.x.map((l) => l.length)) * 6.4 + 14
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / labelW))))
-  const showLabel = (i: number) => i === 0 || i === n - 1 || (i % every === 0 && n - 1 - i >= every)
+  const showLabel = (i: number) => allNamed || i === 0 || i === n - 1 || (i % every === 0 && n - 1 - i >= every)
 
   const move = (clientX: number, el: SVGSVGElement) => {
     const r = el.getBoundingClientRect()
@@ -88,7 +107,7 @@ function Plot({ spec, at, setAt }: { spec: ChartSpec; at: number; setAt: (i: num
   return (
     <div ref={ref} className="cc-plot">
       {w > 0 && (
-        <svg width={w} height={H} onPointerMove={(e) => move(e.clientX, e.currentTarget)} onPointerDown={(e) => move(e.clientX, e.currentTarget)} aria-hidden>
+        <svg width={w} height={Hh} onPointerMove={(e) => move(e.clientX, e.currentTarget)} onPointerDown={(e) => move(e.clientX, e.currentTarget)} aria-hidden>
           {ticks.map((t) => (
             <g key={t}>
               <line className={t === 0 ? 'cc-base' : 'cc-grid'} x1={left} x2={w - PAD.right} y1={y(t)} y2={y(t)} />
@@ -107,7 +126,16 @@ function Plot({ spec, at, setAt }: { spec: ChartSpec; at: number; setAt: (i: num
                 const y0 = y(0)
                 const y1 = y(v)
                 const r = Math.min(4, bw / 2, y0 - y1)
-                return <path key={`${si}-${i}`} className={`cc-col ${at === i ? 'is-on' : ''}`} fill={`var(--cc-${si + 1})`} d={`M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + bw - r}Q${x + bw},${y1} ${x + bw},${y1 + r}V${y0}Z`} />
+                return (
+                  <g key={`${si}-${i}`}>
+                    <path className={`cc-col ${at === i ? 'is-on' : ''}`} fill={`var(--cc-${si + 1})`} d={`M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + bw - r}Q${x + bw},${y1} ${x + bw},${y1 + r}V${y0}Z`} />
+                    {valueOn && (
+                      <text className={`cc-val ${at === i ? 'is-on' : ''}`} x={cx(i)} y={(v >= 0 ? y1 : y0) - 5} textAnchor="middle">
+                        {full(v)}
+                      </text>
+                    )}
+                  </g>
+                )
               })
             })}
           {spec.type === 'line' && (
@@ -124,7 +152,11 @@ function Plot({ spec, at, setAt }: { spec: ChartSpec; at: number; setAt: (i: num
           {spec.x.map((l, i) =>
             showLabel(i) ? (
               <text key={i} className={`cc-tick ${at === i ? 'is-on' : ''}`} x={cx(i)} y={H - 6} textAnchor={spec.type === 'line' ? (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') : 'middle'}>
-                {l}
+                {lines(l).map((t, k) => (
+                  <tspan key={k} x={cx(i)} dy={k ? 13 : 0}>
+                    {t}
+                  </tspan>
+                ))}
               </text>
             ) : null,
           )}
