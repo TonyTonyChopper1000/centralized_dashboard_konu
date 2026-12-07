@@ -302,7 +302,7 @@ function LiveKpis() {
         source="Sheets"
         href={href.team('sales')}
         value={b ? inr.format(b.sales.pipeline.total) : '—'}
-        note={b ? `${b.sales.leads.followUps.overdue} follow-ups overdue` : wait(biz.error)}
+        note={b ? `${b.sales.leads.followUps.overdue} overdue` : wait(biz.error)}
         tone={b && b.sales.leads.followUps.overdue ? 'bad' : undefined}
       />
       <KpiCard
@@ -320,27 +320,27 @@ function LiveKpis() {
         note={b ? `${formatInr(b.finance.closures.received)} received` : wait(biz.error)}
       />
       <KpiCard
-        label="Leads from ads"
+        label="Ad leads, this month"
         source="Meta"
         href={href.team('marketing')}
         value={m ? inr.format(m.thisMonth.leads) : '—'}
-        note={m ? `This month · last month ${inr.format(m.lastMonth.leads)}` : wait(meta.error)}
+        note={m ? `Last month ${inr.format(m.lastMonth.leads)}` : wait(meta.error)}
       />
       <KpiCard
         label="Cost per lead"
         source="Meta"
         href={href.team('marketing')}
         value={cplNow ? rupees(cplNow) : '—'}
-        note={cplNow && cplBefore ? `Last month ${rupees(cplBefore)}` : m ? 'No leads yet this month' : wait(meta.error)}
+        note={cplNow && cplBefore ? `Last month ${rupees(cplBefore)}` : m ? 'No leads yet' : wait(meta.error)}
         dir={cplNow && cplBefore && cplNow !== cplBefore ? (cplNow > cplBefore ? 'up' : 'down') : undefined}
         tone={cplNow && cplBefore && cplNow > cplBefore ? 'warn' : undefined}
       />
       <KpiCard
-        label="Data collected"
+        label="Rows collected"
         source="Snapshot"
         href={href.team('data')}
         value={`~${millions(INV.csvRows)}`}
-        note={`Rows from Telangana property sources, plus ${millions(INV.parcelsSaved)} parcel outlines`}
+        note={`+ ${millions(INV.parcelsSaved)} parcels`}
       />
     </KpiGrid>
   )
