@@ -286,7 +286,7 @@ export default function TeamFiles() {
               onClick={() => setGroup("all")}
             >
               <Folder size={15} strokeWidth={1.75} aria-hidden /> All{" "}
-              <span className="fchip-n">{d.total}</span>
+              <span className="fchip-n">{d.groups.reduce((n, g) => n + g.files.length, 0)}</span>
             </button>
             {d.groups.map((g) => {
               const Icon = GROUP_ICON[g.id] ?? Folder;

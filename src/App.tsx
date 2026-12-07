@@ -356,7 +356,7 @@ function TodayPage() {
     <>
       <header className="today-head">
         <h1 className="ph-title">
-          {greet} <span className="today-date">· {date}</span>
+          {greet} <span className="today-date"><span className="today-sep" aria-hidden>· </span>{date}</span>
         </h1>
         <StatusStrip />
       </header>

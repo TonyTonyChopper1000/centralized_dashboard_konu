@@ -6838,3 +6838,27 @@ body:has(.theme-data) .subnav-note {
     transition: none;
   }
 }
+
+/* bars that are categories or future months: one even tone, darker only under the pointer */
+.mbars.is-flat .mbar .mbar-col span {
+  opacity: 0.55;
+}
+.mbars.is-flat .mbar.is-on .mbar-col span {
+  opacity: 0.85;
+}
+.tmix .mbars.is-flat .mbar .mbar-col span {
+  opacity: 1;
+}
+
+/* Today: the date keeps its dot on one line; on phones it drops to its own line without the dot */
+.today-date {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .today-date {
+    display: block;
+  }
+  .today-sep {
+    display: none;
+  }
+}

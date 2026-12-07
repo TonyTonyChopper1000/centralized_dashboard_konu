@@ -198,11 +198,12 @@ export function AdFollowUp({ projects }: { projects: { project: string; leads: n
 
 /* ---------- simple single-hue bars (months, requirements) ---------- */
 
-export function MiniBars({ items, format = count }: { items: { label: string; value: number }[]; format?: (n: number) => string }) {
+/** latest: the last bar is the current period and stands out; off for categories or future months */
+export function MiniBars({ items, format = count, latest = true }: { items: { label: string; value: number }[]; format?: (n: number) => string; latest?: boolean }) {
   const [hover, setHover] = useState<number | null>(null)
   const peak = Math.max(1, ...items.map((i) => i.value))
   return (
-    <div className="mbars" onMouseLeave={() => setHover(null)}>
+    <div className={`mbars ${latest ? '' : 'is-flat'}`} onMouseLeave={() => setHover(null)}>
       {items.map((it, i) => (
         <div key={it.label} className={`mbar ${hover === i ? 'is-on' : ''}`} onMouseEnter={() => setHover(i)}>
           <span className="mbar-v">{format(it.value)}</span>
