@@ -6966,3 +6966,28 @@ main.app.is-entering .mbar-col span {
     animation-delay: 0ms;
   }
 }
+
+/* ---------- touch screens: every control gets a 44px target ----------
+   (ui-ux-pro-max "touch & interaction" and interface-design "hit areas": 44x44 minimum). The top bar keeps its
+   36px circles and grows an invisible target around them; chips and range buttons simply stand 44px tall,
+   because their rows scroll sideways and would clip a target drawn outside the control. */
+@media (pointer: coarse) {
+  .top-files,
+  .top-chat,
+  .top-logout {
+    position: relative;
+  }
+  .top-files::after,
+  .top-chat::after,
+  .top-logout::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+  /* scoped like the size rules they replace (.seg-sm .seg-btn, .fbar-chips .fchip), so they win on order */
+  .seg .seg-btn,
+  .fchips .fchip,
+  .ag-select {
+    min-height: 44px;
+  }
+}
