@@ -133,7 +133,8 @@
 
 .login-input:focus-within {
   border-color: var(--brand, #e0154f);
-  box-shadow: 0 0 0 4px rgb(224 21 79 / 0.12);
+  /* the halo follows the border's own colour; a fixed crimson halo ringed a blue border */
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand, #e0154f) 14%, transparent);
   color: var(--ink);
 }
 
@@ -199,7 +200,7 @@
   font-size: 1.0625rem;
   font-weight: 650;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgb(224 21 79 / 0.18);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand, #e0154f) 22%, transparent);
   transition:
     transform 160ms var(--ease-out, ease),
     background-color 200ms ease;
@@ -211,7 +212,7 @@
 
 @media (hover: hover) {
   .login-go:hover {
-    background: #c8114a;
+    background: color-mix(in srgb, var(--brand, #e0154f) 86%, #000);
   }
   .login-go:hover svg {
     transform: translateX(3px);
@@ -324,9 +325,10 @@
     margin-top: 10px;
     font-size: 0.9375rem;
   }
+  /* the form starts right under the band; centring it left an empty strip above "Welcome back" */
   .login-panel {
-    place-items: center;
-    padding: clamp(16px, 3dvh, 36px) 20px;
+    place-items: start center;
+    padding: clamp(24px, 4dvh, 40px) 20px;
   }
   .login-logo {
     display: none; /* the crimson band above already carries the name */

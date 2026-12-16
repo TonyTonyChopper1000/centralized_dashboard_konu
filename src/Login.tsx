@@ -105,7 +105,6 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
                   onChange={(e) => setPw(e.target.value)}
                   aria-invalid={!!err.pw}
                   aria-describedby={err.pw ? 'login-pw-err' : undefined}
-                  placeholder="••••••••"
                 />
                 <button type="button" className="login-eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
                   {show ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
