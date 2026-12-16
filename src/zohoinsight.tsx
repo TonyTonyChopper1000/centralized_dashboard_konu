@@ -198,10 +198,12 @@ function Side({ rows, kind, peak }: { rows: { label: string; people: number; rec
           <span className="dv-t" aria-hidden>
             <span style={{ width: `${(r.people / peak) * 100}%` }} />
           </span>
-          <span className="dv-v">
-            {count(r.people)}
-            {r.recent > 0 && <span className="dv-new"> · {count(r.recent)} in the last {span} days</span>}
-          </span>
+          <span className="dv-v">{count(r.people)}</span>
+          {r.recent > 0 && (
+            <span className="dv-new">
+              {count(r.recent)} in the last {span} days
+            </span>
+          )}
         </li>
       ))}
     </ul>

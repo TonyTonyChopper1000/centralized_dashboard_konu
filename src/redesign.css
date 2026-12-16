@@ -678,7 +678,9 @@ button,
   font-weight: 500;
 }
 
-.alist-rows li + li .arow {
+/* the rule sits on the row's li, not the row: the row reaches 8px past the text for its hover fill,
+   and a rule drawn there overhung the group rule above it */
+.alist-rows li + li {
   border-top: 1px solid var(--line);
 }
 
@@ -1304,10 +1306,9 @@ button,
   }
 }
 
+/* not sticky: .table-wrap scrolls sideways, which makes it the sticky box, so a sticky top offset pushed
+   the header row down over the first data row instead of pinning it under the app header */
 .table thead th {
-  position: sticky;
-  top: calc(var(--header-h) + var(--subnav-h));
-  z-index: 2;
   background: var(--surface);
   padding-top: 8px;
   box-shadow: inset 0 -1px 0 var(--line);
@@ -4821,7 +4822,7 @@ body:has(.theme-data) .subnav-note {
 }
 .dv-list {
   display: grid;
-  gap: 10px;
+  gap: 14px;
   margin: 0 0 12px;
   padding: 0;
   list-style: none;
@@ -4842,10 +4843,13 @@ body:has(.theme-data) .subnav-note {
   font-weight: 700;
   text-align: right;
 }
+/* under the bar, so the label keeps the row's width and stays on one line */
 .dv-new {
-  font-weight: 400;
-  font-size: 0.8125rem;
-  color: var(--ink-2);
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin-top: -2px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
 }
 .dv-t {
   grid-row: 2;
@@ -5311,7 +5315,9 @@ body:has(.theme-data) .subnav-note {
 
 /* table headings and alert groups stick to the top of the box, not the page */
 .scrolly .table thead th {
+  position: sticky;
   top: 0;
+  z-index: 2;
 }
 
 .alist-scroll .alist-gh {
