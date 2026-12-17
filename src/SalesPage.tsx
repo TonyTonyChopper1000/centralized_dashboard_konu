@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RefreshCw, TrendingUp } from "lucide-react";
-import { ChartSource, useLiveTeams } from "./shared";
+import { BlockedSheets, ChartSource, useLiveTeams } from "./shared";
 import { AlertList, Group, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
 import { Nil } from "./bits";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
@@ -620,12 +620,14 @@ export default function SalesPage() {
 
         {b.error && (
           <div className="notice is-warn" role="alert">
-            <strong>Could not read the sales sheets.</strong> {b.error}.{" "}
+            <strong>Could not read the sales sheets.</strong> {b.error.replace(/\.+$/, "")}.{" "}
             {d
               ? "Showing the last numbers that loaded."
               : "No numbers are shown rather than guesses."}
           </div>
         )}
+
+        {!b.error && <BlockedSheets sheets={d?.blocked} only={["campaignA", "campaignB"]} />}
 
         {!d && !b.error && <div className="skeleton" aria-hidden />}
 

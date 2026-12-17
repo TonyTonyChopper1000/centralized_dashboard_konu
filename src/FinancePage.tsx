@@ -1,5 +1,5 @@
 import { RefreshCw, Wallet } from 'lucide-react'
-import { ChartSource, useLiveTeams } from './shared'
+import { BlockedSheets, ChartSource, useLiveTeams } from './shared'
 import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
 import { refreshBusiness, useBusiness, type BizOk } from './business'
 import { ago, compactRupees, shortDate, useMeta, type MetaOk } from './meta'
@@ -113,9 +113,11 @@ export default function FinancePage() {
 
       {b.error && (
         <div className="notice is-warn" role="alert">
-          <strong>Could not read the finance sheets.</strong> {b.error}. {d ? 'Showing the last numbers that loaded.' : 'No numbers are shown rather than guesses.'}
+          <strong>Could not read the finance sheets.</strong> {b.error.replace(/\.+$/, '')}. {d ? 'Showing the last numbers that loaded.' : 'No numbers are shown rather than guesses.'}
         </div>
       )}
+
+      {!b.error && <BlockedSheets sheets={d?.blocked} only={['budget', 'adPlan']} />}
 
       {b.changes.filter((c) => ['deals', 'received', 'edited'].includes(c.key)).length > 0 && (
         <section className="changes" aria-label="What changed since the last check">

@@ -313,6 +313,14 @@ const GROUPS: { id: string; name: string; match: RegExp }[] = [
 ]
 
 // From ".../personal/suresh_karupolu_konu_co_in/Documents/..." to "Suresh Karupolu".
+// plain words for where a file lives: someone's OneDrive or a named SharePoint site
+function whereIs(url: string) {
+  const u = decodeURIComponent(url)
+  if (/\/personal\//.test(u)) return `${ownerOf(url)}’s OneDrive`
+  const site = u.match(/\/(?:sites|teams)\/([^/?#]+)/)?.[1]
+  return site ? `the “${site}” SharePoint site` : 'the main SharePoint site'
+}
+
 function ownerOf(url: string) {
   const m = decodeURIComponent(url).match(/\/personal\/([^/]+)/)
   if (!m) return 'Shared'
@@ -460,8 +468,11 @@ export type FinanceSummary = {
 }
 
 export type BizAlert = { id: string; team: 'sales' | 'finance'; level: 'bad' | 'warn'; text: string; since: string }
+// a sheet the server found but Microsoft would not open (locked site, departed user's OneDrive, no access)
+export type BlockedSheet = { key: string; name: string; url: string; where: string; error: string }
+
 export type Business =
-  | { ok: true; checkedAt: string; sales: SalesSummary; finance: FinanceSummary; alerts: BizAlert[]; sources: SourceRef[]; unmapped: string[] }
+  | { ok: true; checkedAt: string; sales: SalesSummary; finance: FinanceSummary; alerts: BizAlert[]; sources: SourceRef[]; unmapped: string[]; blocked: BlockedSheet[] }
   | { ok: false; error: string; missing?: string[] }
 
 /* ---------- parsing helpers ---------- */
@@ -969,8 +980,28 @@ export async function business(env: Env, force = false): Promise<Business> {
     const files = Object.fromEntries(SOURCES.map((s) => [s.key, pick(s.match)])) as Record<string, FoundFile | undefined>
     if (!files.active) return { ok: false, error: 'Could not find “Active Leads Sheet.xlsx” in SharePoint' }
 
-    const read = async (f?: FoundFile) => (f ? readGrids(token, f) : [])
-    const [active, campA, campB, budget, adBook] = await Promise.all([read(files.active), read(files.campaignA), read(files.campaignB), read(files.budget), read(files.adPlan)])
+    // read each sheet on its own, so one locked file names itself instead of hiding every number
+    const blocked: BlockedSheet[] = []
+    const read = async (key: string): Promise<Grid[]> => {
+      const f = files[key]
+      if (!f) return []
+      try {
+        return await readGrids(token, f)
+      } catch (e) {
+        const error = (e instanceof Error ? e.message : 'Microsoft request failed').replace(/\.+$/, '')
+        blocked.push({ key, name: f.name, url: f.url, where: whereIs(f.url), error })
+        return []
+      }
+    }
+    const [active, campA, campB, budget, adBook] = await Promise.all(['active', 'campaignA', 'campaignB', 'budget', 'adPlan'].map(read))
+    const activeBlocked = blocked.find((x) => x.key === 'active')
+    if (activeBlocked) {
+      const others = blocked.filter((x) => x.key !== 'active').map((x) => `“${x.name}” (${x.where})`)
+      return {
+        ok: false,
+        error: `“${activeBlocked.name}” in ${activeBlocked.where} could not be opened: ${activeBlocked.error}${others.length ? `. Also blocked: ${others.join(', ')}` : ''}`,
+      }
+    }
 
     const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
     const sales = salesFrom(active, [campA, campB], today)
@@ -986,7 +1017,7 @@ export async function business(env: Env, force = false): Promise<Business> {
     // status labels that matched no stage, so the keyword list can be tuned
     const unmapped = [...sales.pipeline.raw, ...sales.leads.raw, ...sales.calling.raw].filter((c) => c.stage === 'Other').map((c) => c.label)
 
-    const data: Business = { ok: true, checkedAt: new Date().toISOString(), sales, finance, alerts, sources, unmapped: [...new Set(unmapped)] }
+    const data: Business = { ok: true, checkedAt: new Date().toISOString(), sales, finance, alerts, sources, unmapped: [...new Set(unmapped)], blocked }
     bizCache = { at: Date.now(), data }
     return data
   } catch (e) {

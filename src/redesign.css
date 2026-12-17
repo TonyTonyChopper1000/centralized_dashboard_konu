@@ -6991,3 +6991,18 @@ main.app.is-entering .mbar-col span {
     min-height: 44px;
   }
 }
+
+/* sheets Microsoft would not open */
+.blocked-list {
+  margin: 6px 0 6px;
+  padding-left: 18px;
+}
+.blocked-list li + li {
+  margin-top: 4px;
+}
+.blocked-list a {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
