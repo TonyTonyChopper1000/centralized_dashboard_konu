@@ -184,6 +184,26 @@ async function findExcelFiles(token: string): Promise<{ sites: number; files: Fo
 
 // Microsoft Search for Excel files (works with Files.Read.All). App-only search needs the tenant's
 // data region; try the common ones until Microsoft accepts one.
+/* ---------- sites the dashboard leaves out ----------
+   Locked or retired places (a departed user's OneDrive, an archived site) are an exception, not an error:
+   their files are skipped and the newest copy elsewhere is used. Add more with SKIP_SHAREPOINT_SITES
+   (comma-separated parts of a link, e.g. "/personal/someone_konu_co_in/"). */
+const SKIP_SITES = ['/personal/vijay_konu_co_in/']
+const lockedSites = new Set<string>() // sites Microsoft answered 423 for, learned while this server runs
+
+const siteRoot = (url: string) => decodeURIComponent(url).match(/^https?:\/\/[^/]+\/(?:personal|sites|teams)\/[^/]+\//i)?.[0].toLowerCase() ?? ''
+
+function skippedSite(url: string) {
+  const u = decodeURIComponent(url).toLowerCase()
+  const fromEnv = ((globalThis as unknown as { process?: { env?: Env } }).process?.env?.SKIP_SHAREPOINT_SITES ?? '')
+    .split(',')
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean)
+  if ([...SKIP_SITES, ...fromEnv].some((part) => u.includes(part.toLowerCase()))) return true
+  const root = siteRoot(url)
+  return !!root && lockedSites.has(root)
+}
+
 async function searchExcelFiles(token: string): Promise<{ sites: number; files: FoundFile[]; note?: string }> {
   let lastError = ''
   for (const region of ['IND', 'APC', 'NAM', 'EUR', 'GBR']) {
@@ -200,7 +220,7 @@ async function searchExcelFiles(token: string): Promise<{ sites: number; files: 
       all.push(...next.files)
       if (!next.more) break
     }
-    const files = all.sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
+    const files = all.filter((f) => !skippedSite(f.url)).sort((a, b) => (b.lastModified ?? '').localeCompare(a.lastModified ?? ''))
     return { sites: new Set(files.map((f) => f.site)).size, files, note: `found with Microsoft Search (region ${region})` }
   }
   return { sites: 0, files: [], note: lastError || 'Microsoft Search found nothing' }
@@ -976,24 +996,37 @@ export async function business(env: Env, force = false): Promise<Business> {
   try {
     const token = await graphToken(env)
     const found = await searchExcelFiles(token)
-    const pick = (re: RegExp) => found.files.find((f) => re.test(f.name)) // newest copy first
-    const files = Object.fromEntries(SOURCES.map((s) => [s.key, pick(s.match)])) as Record<string, FoundFile | undefined>
+    const copies = (re: RegExp) => found.files.filter((f) => re.test(f.name)) // newest copy first
+    const files = Object.fromEntries(SOURCES.map((s) => [s.key, copies(s.match)[0]])) as Record<string, FoundFile | undefined>
     if (!files.active) return { ok: false, error: 'Could not find “Active Leads Sheet.xlsx” in SharePoint' }
 
-    // read each sheet on its own, so one locked file names itself instead of hiding every number
+    // read each sheet on its own. A locked site (423) is skipped quietly and the next copy elsewhere is tried;
+    // any other failure names the file, so one bad sheet never hides every number
     const blocked: BlockedSheet[] = []
     const read = async (key: string): Promise<Grid[]> => {
-      const f = files[key]
-      if (!f) return []
-      try {
-        return await readGrids(token, f)
-      } catch (e) {
-        const error = (e instanceof Error ? e.message : 'Microsoft request failed').replace(/\.+$/, '')
-        blocked.push({ key, name: f.name, url: f.url, where: whereIs(f.url), error })
-        return []
+      const match = SOURCES.find((s) => s.key === key)!.match
+      for (const f of copies(match)) {
+        if (skippedSite(f.url)) continue
+        try {
+          const grids = await readGrids(token, f)
+          files[key] = f
+          return grids
+        } catch (e) {
+          const error = (e instanceof Error ? e.message : 'Microsoft request failed').replace(/\.+$/, '')
+          if (/Graph 423/.test(error)) {
+            lockedSites.add(siteRoot(f.url))
+            continue
+          }
+          files[key] = f
+          blocked.push({ key, name: f.name, url: f.url, where: whereIs(f.url), error })
+          return []
+        }
       }
+      files[key] = undefined // no readable copy: the page shows that part as empty
+      return []
     }
     const [active, campA, campB, budget, adBook] = await Promise.all(['active', 'campaignA', 'campaignB', 'budget', 'adPlan'].map(read))
+    if (!files.active) return { ok: false, error: 'Every copy of “Active Leads Sheet.xlsx” is on a locked or skipped site' }
     const activeBlocked = blocked.find((x) => x.key === 'active')
     if (activeBlocked) {
       const others = blocked.filter((x) => x.key !== 'active').map((x) => `“${x.name}” (${x.where})`)
