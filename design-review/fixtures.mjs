@@ -85,6 +85,10 @@ const ST = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Clo
 const stages = (base) => ST.map((stage, i) => ({ stage, count: Math.max(0, base - i * Math.ceil(base / 9)) }))
 export const business = {
   ok: true,
+  // BLOCKED=1 shows the notice for a sheet Microsoft would not open
+  blocked: process.env.BLOCKED === '1'
+    ? [{ key: 'budget', name: 'KONU BUDGET.xlsx', url: 'https://example.sharepoint.com/personal/former_user/Documents/KONU%20BUDGET.xlsx', where: 'Former User’s OneDrive', error: 'Microsoft Graph 423: Access to this site has been blocked. Please contact the administrator to resolve this problem' }]
+    : [],
   checkedAt: iso(2),
   sales: {
     pipeline: {

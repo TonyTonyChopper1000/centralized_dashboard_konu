@@ -13,6 +13,25 @@ import { liveMarketingAlerts, liveMarketingTeam, useMeta } from './meta'
 import { liveBizAlerts, liveFinanceTeam, liveSalesTeam, useBusiness } from './business'
 import { liveZohoAlerts, useZoho, withZoho } from './zoho'
 
+// sheets Microsoft would not open: name each one and where it lives, so the admin knows what to unlock
+export function BlockedSheets({ sheets, only }: { sheets?: { key: string; name: string; url: string; where: string; error: string }[]; only?: string[] }) {
+  const list = (sheets ?? []).filter((x) => !only || only.includes(x.key))
+  if (!list.length) return null
+  return (
+    <div className="notice is-warn" role="alert">
+      <strong>{list.length === 1 ? 'One sheet is blocked' : `${list.length} sheets are blocked`}, so the numbers from it are missing.</strong>
+      <ul className="blocked-list">
+        {list.map((x) => (
+          <li key={x.key}>
+            <a href={x.url} target="_blank" rel="noreferrer">{x.name}</a> in {x.where}: {x.error}
+          </li>
+        ))}
+      </ul>
+      Ask your Microsoft 365 admin to unlock that site, or move the file to a shared site.
+    </div>
+  )
+}
+
 export const LOGO_SRC = '/konu-logo.png'
 
 export const ICONS: Record<TeamId, LucideIcon> = {
