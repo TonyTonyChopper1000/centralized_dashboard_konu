@@ -7,7 +7,8 @@
    4. Core: a double beat (lub-dub) every 1.6s, each beat sending out a ripple.
    5. Wave: LoginWave.tsx, a voice wave between the orbit and the words that swells on the same 1.6s clock.
    6. Words: "Pulse" beats with the core, and each beat runs through the letters of "heartbeat".
-   Everything stops for prefers-reduced-motion, and pauses while the tab is hidden. */
+   It always plays, also with the device's reduce-motion setting on (the owner's choice), and pauses only while the
+   tab is hidden. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Activity } from 'lucide-react'
 import LoginWave from './LoginWave'
@@ -60,14 +61,13 @@ export default function LoginHero({ teams, busy }: { teams: string[]; busy: bool
   useEffect(() => {
     const layer = packets.current
     if (!layer) return
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     const narrow = window.matchMedia('(max-width: 960px)')
     const live = new Set<Animation>()
     let timer = 0
     let last = -1
 
     const send = () => {
-      if (!document.hidden && !calm.matches && !narrow.matches) {
+      if (!document.hidden && !narrow.matches) {
         let i = Math.floor(Math.random() * paths.length)
         if (i === last) i = (i + 1) % paths.length
         last = i

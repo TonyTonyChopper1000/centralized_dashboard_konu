@@ -365,8 +365,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-pulse,
-  .login-pulse::after,
   .app-enter {
     animation: none;
   }

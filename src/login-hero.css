@@ -514,28 +514,3 @@
     display: none;
   }
 }
-
-/* ---------- reduced motion: no turning, packets or beating words; a still core and one still frame of the wave ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .hero *,
-  .hero *::before,
-  .hero *::after {
-    animation: none !important;
-  }
-  .hero-packets,
-  .hero-sweep,
-  .hero-ripple {
-    display: none;
-  }
-  .hero-ring {
-    stroke-dasharray: none;
-  }
-  .hero-core-glow {
-    opacity: 0.35;
-  }
-  .hero-paths path,
-  .hero-dot,
-  .hero-node b {
-    transition: none;
-  }
-}
