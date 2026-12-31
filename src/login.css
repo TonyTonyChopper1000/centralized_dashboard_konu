@@ -243,6 +243,7 @@
   margin-top: 5px;
   border-radius: 50%;
   background: var(--brand, #e0154f);
+  animation: hero-lubdub 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite;
 }
 
 .login-pulse::after {
@@ -251,7 +252,7 @@
   inset: 0;
   border-radius: 50%;
   border: 2px solid var(--brand, #e0154f);
-  animation: login-beat 1.2s var(--ease-out, ease) infinite;
+  animation: login-beat 1.6s var(--ease-out, ease) infinite;
 }
 
 .login-wake ul {
@@ -364,6 +365,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .login-pulse,
   .login-pulse::after,
   .app-enter {
     animation: none;

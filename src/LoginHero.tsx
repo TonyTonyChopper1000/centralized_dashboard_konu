@@ -5,10 +5,12 @@
       the dashed inner ring turns the other way, slower.
    3. Packets: small lights travel from a team to the core along curved paths (Web Animations API, transform + opacity).
    4. Core: a double beat (lub-dub) every 1.6s, each beat sending out a ripple.
-   5. ECG: a heartbeat line between the orbit and the headline, drawn on the same 1.6s clock as the core.
+   5. Wave: LoginWave.tsx, a voice wave between the orbit and the words that swells on the same 1.6s clock.
+   6. Words: "Pulse" beats with the core, and each beat runs through the letters of "heartbeat".
    Everything stops for prefers-reduced-motion, and pauses while the tab is hidden. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Activity } from 'lucide-react'
+import LoginWave from './LoginWave'
 import './login-hero.css'
 
 const R = 38 // node orbit radius, % of the orbit square
@@ -33,15 +35,11 @@ function curve(deg: number, i: number) {
   return { d: `M${p0[0].toFixed(2)} ${p0[1].toFixed(2)} Q${c[0].toFixed(2)} ${c[1].toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`, at }
 }
 
-// ECG trace in a 1000x100 box: two beats. The R peaks sit at 28.63 and 70.80 of pathLength 100,
-// 42.17 apart; the head travels 126.5 units per 4.8s (three beats), so a peak passes every 1.6s.
-function beat(x: number) {
-  return `L${x} 60 L${x + 12} 52 L${x + 24} 60 L${x + 40} 60 L${x + 46} 68 L${x + 56} 8 L${x + 66} 78 L${x + 74} 60 L${x + 100} 60 L${x + 120} 48 L${x + 140} 60`
-}
-const ECG = `M0 60 ${beat(250)} ${beat(650)} L1000 60`
+const BEATING = [...'heartbeat']
 
-export default function LoginHero({ teams }: { teams: string[] }) {
+export default function LoginHero({ teams, busy }: { teams: string[]; busy: boolean }) {
   const packets = useRef<HTMLDivElement>(null)
+  const core = useRef<HTMLSpanElement>(null)
   const glow = useRef<HTMLSpanElement>(null)
   const halos = useRef<(HTMLSpanElement | null)[]>([])
   const [hot, setHot] = useState(-1)
@@ -167,31 +165,34 @@ export default function LoginHero({ teams }: { teams: string[] }) {
           <span className="hero-core-glow" ref={glow} />
           <span className="hero-ripple" />
           <span className="hero-ripple is-dub" />
-          <span className="hero-core-face">
+          <span className="hero-core-face" ref={core}>
             <Activity strokeWidth={2.25} />
           </span>
         </span>
       </div>
 
-      <div className="hero-ecg" aria-hidden>
-        <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
-          <path className="hero-ecg-base" d={ECG} pathLength={100} />
-          <path className="hero-ecg-trace is-tail" d={ECG} pathLength={100} />
-          <path className="hero-ecg-trace is-mid" d={ECG} pathLength={100} />
-          <path className="hero-ecg-trace is-head" d={ECG} pathLength={100} />
-        </svg>
-      </div>
+      <LoginWave core={core} busy={busy} />
 
       <div className="login-pitch">
         <p className="login-kicker hero-in" style={{ '--d': '760ms' } as CSSProperties}>
-          Konu Pulse
+          Konu{' '}
+          <span className="hero-pulse">Pulse</span>
         </p>
         <p className="login-big">
           <span className="hero-line" style={{ '--d': '820ms' } as CSSProperties}>
             Every team.
           </span>
           <span className="hero-line" style={{ '--d': '900ms' } as CSSProperties}>
-            One heartbeat.
+            One{' '}
+            <span className="sr-only">heartbeat.</span>
+            <span className="hero-beat" aria-hidden>
+              {BEATING.map((c, i) => (
+                <span key={i} style={{ '--i': i } as CSSProperties}>
+                  {c}
+                </span>
+              ))}
+              .
+            </span>
           </span>
         </p>
         <p className="login-small hero-in" style={{ '--d': '1020ms' } as CSSProperties}>
