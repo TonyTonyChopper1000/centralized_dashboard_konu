@@ -82,12 +82,6 @@ function PlatformCard({ p, days }: { p: SocialPlatform; days: string[] }) {
           <dd>{p.key === 'youtube' ? (p.views30 === null ? <Nil /> : count(p.views30)) : per === null ? <Nil /> : count(per)}</dd>
         </div>
       </dl>
-      <p className="soc-noun">Engagement = {noun} on posts from the last 30 days</p>
-      {!!p.uncounted && (
-        <p className="soc-why">
-          {label} gave no counts for {count(p.uncounted)} of these posts, so the real engagement is higher.
-        </p>
-      )}
       {p.posts30 > 0 ? (
         <>
           <DailyBars days={days.map((date, i) => ({ date, value: p.daily[i] ?? 0 }))} noun="engagements" />
@@ -109,7 +103,36 @@ function PlatformCard({ p, days }: { p: SocialPlatform; days: string[] }) {
       ) : (
         <p className="soc-why">Nothing was posted in the last 30 days.</p>
       )}
+      <p className="soc-noun">
+        Engagement = {noun}.{!!p.uncounted && ` ${label} gave no counts for ${count(p.uncounted)} of these posts, so the real figure is higher.`}
+      </p>
     </article>
+  )
+}
+
+// which platform did best, before the day-by-day detail
+function Rank({ list }: { list: Extract<SocialPlatform, { ok: true }>[] }) {
+  const top = Math.max(1, ...list.map((p) => p.engagement30))
+  return (
+    <ul className="soc-rank" aria-label="Engagement by platform, last 30 days">
+      {list.map((p) => {
+        const { label, Icon } = LOOK[p.key]
+        return (
+          <li key={p.key} data-pl={p.key}>
+            <span className="soc-rank-name">
+              <Icon size={16} aria-hidden /> {label}
+            </span>
+            <span className="soc-rank-bar" aria-hidden>
+              <i style={{ transform: `scaleX(${p.engagement30 / top})` }} />
+            </span>
+            <strong>{count(p.engagement30)}</strong>
+            <span className="muted">
+              {count(p.posts30)} post{p.posts30 === 1 ? '' : 's'}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -117,7 +140,8 @@ export function SocialEngagement() {
   const { data, error, checkedAt } = useSocial()
   const live = data?.platforms.filter((p): p is Extract<SocialPlatform, { ok: true }> => p.ok) ?? []
   const off = (data?.platforms.length ?? 0) - live.length
-  const best = [...live].sort((a, b) => b.engagement30 - a.engagement30)[0]
+  const ranked = [...live].sort((a, b) => b.engagement30 - a.engagement30)
+  const best = ranked[0]
   return (
     <>
     <section className="panel" aria-labelledby="soc-h">
@@ -131,6 +155,7 @@ export function SocialEngagement() {
           {off > 0 && ` ${off} platform${off === 1 ? ' is' : 's are'} not showing yet.`}
         </InShort>
       )}
+      {ranked.length > 1 && <Rank list={ranked} />}
       {error && (
         <p className="soc-why" role="status">
           Could not read social media: {error}. <LastRead at={checkedAt} every={10} />

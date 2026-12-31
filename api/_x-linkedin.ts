@@ -14,6 +14,14 @@ export type Range = { from: number; to: number }
 type Off = { ok: false; error: string; missing: string[] }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : null)
+const siteOf = (url: string | undefined) => {
+  try {
+    return new URL(url!).hostname.replace(/^www\./, '')
+  } catch {
+    return null
+  }
+}
+const web = (url: string | undefined) => (/^https?:\/\//.test(url ?? '') ? url! : null)
 const clip = (s: string) => s.trim().slice(0, 2200)
 
 class Refused extends Error {
@@ -37,12 +45,16 @@ async function ask<T>(url: string, init: RequestInit, who: string): Promise<T> {
 
 type XUser = { id: string; name: string; username: string; public_metrics?: { followers_count?: number } }
 type XMedia = { media_key: string; type: 'photo' | 'video' | 'animated_gif'; url?: string; preview_image_url?: string; duration_ms?: number; variants?: { content_type?: string; bit_rate?: number; url?: string }[] }
+type XUrl = { url?: string; expanded_url?: string; unwound_url?: string; title?: string; media_key?: string; images?: { url?: string; width?: number }[] }
+type XPoll = { id: string; options?: { position: number; label: string; votes?: number }[] }
 type XPost = {
   id: string
   text: string
   created_at?: string
-  note_tweet?: { text?: string }
-  attachments?: { media_keys?: string[] }
+  entities?: { urls?: XUrl[] }
+  note_tweet?: { text?: string; entities?: { urls?: XUrl[] } }
+  attachments?: { media_keys?: string[]; poll_ids?: string[] }
+  referenced_tweets?: { type: string }[]
   public_metrics?: { retweet_count?: number; reply_count?: number; like_count?: number; quote_count?: number; impression_count?: number }
 }
 
@@ -85,16 +97,18 @@ export async function xPosts(env: Env, after: string, range?: Range): Promise<Po
   const fetchedAt = new Date(now).toISOString()
   if (range && range.from >= now) return { ok: true, fetchedAt, posts: [], next: null }
   const u = await xAccount(s.token, s.handle)
-  const body = await x<{ data?: XPost[]; includes?: { media?: XMedia[] }; meta?: { next_token?: string } }>(s.token, `users/${u.id}/tweets`, {
+  const body = await x<{ data?: XPost[]; includes?: { media?: XMedia[]; polls?: XPoll[] }; meta?: { next_token?: string } }>(s.token, `users/${u.id}/tweets`, {
     max_results: '25',
     exclude: 'replies,retweets',
-    'tweet.fields': 'created_at,public_metrics,attachments,note_tweet',
-    expansions: 'attachments.media_keys',
+    'tweet.fields': 'created_at,public_metrics,attachments,note_tweet,entities,referenced_tweets',
+    expansions: 'attachments.media_keys,attachments.poll_ids',
+    'poll.fields': 'options',
     'media.fields': 'type,url,preview_image_url,variants,duration_ms',
     ...(range ? { start_time: stamp(range.from), ...(range.to < now - 60_000 ? { end_time: stamp(range.to) } : {}) } : {}),
     ...(after ? { pagination_token: after } : {}),
   })
   const files = new Map((body.includes?.media ?? []).map((m) => [m.media_key, m]))
+  const polls = new Map((body.includes?.polls ?? []).map((q) => [q.id, q]))
   return {
     ok: true,
     fetchedAt,
@@ -110,14 +124,22 @@ export async function xPosts(env: Env, after: string, range?: Range): Promise<Po
         return file ? [{ type: 'video', url: file.url! }] : m.preview_image_url ? [{ type: 'image', url: m.preview_image_url }] : []
       })
       const c = p.public_metrics
-      const words = plain(p.note_tweet?.text ?? p.text)
+      const urls = [...(p.note_tweet?.entities?.urls ?? []), ...(p.entities?.urls ?? [])]
+      // t.co says nothing to a reader: put the real address back, and drop the one that only points at the post's own picture
+      const words = urls.reduce((s, l) => (l.url ? s.replaceAll(l.url, l.media_key ? '' : (web(l.expanded_url) ?? l.url)) : s), plain(p.note_tweet?.text ?? p.text))
+      const poll = (p.attachments?.poll_ids ?? []).flatMap((k) => polls.get(k)?.options ?? []).sort((a, b) => a.position - b.position)
+      const shared = !!p.referenced_tweets?.some((r) => r.type === 'quoted')
+      const link = urls.find((l) => !l.media_key && l.title && web(l.unwound_url ?? l.expanded_url))
+      const to = link && web(link.unwound_url ?? link.expanded_url)
+      const preview = [...(link?.images ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]?.url
       return {
         id: p.id,
-        kind: mine.length > 1 ? 'album' : film ? 'video' : mine.length ? 'photo' : 'text',
+        kind: mine.length > 1 ? 'album' : film ? 'video' : mine.length ? 'photo' : poll.length ? 'poll' : link ? 'article' : 'text',
         date: p.created_at ? new Date(p.created_at).toISOString() : '',
         text: clip(mine.length ? words.replace(/\s*https:\/\/t\.co\/\w+$/, '') : words), // X ends the text with a link to its own picture
         url: `https://x.com/${u.username}/status/${p.id}`,
-        image: mine[0]?.url ?? mine[0]?.preview_image_url ?? null,
+        image: mine[0]?.url ?? mine[0]?.preview_image_url ?? preview ?? null,
+        ...(poll.length || link || shared ? { card: { title: poll.length ? null : link ? plain(link.title!) : null, site: poll.length ? null : siteOf(to ?? undefined), link: to ?? null, poll: poll.length ? poll.map((o) => ({ label: plain(o.label), votes: num(o.votes) })) : null, shared } } : {}),
         media,
         seconds: film?.duration_ms ? Math.round(film.duration_ms / 1000) : null,
         likes: num(c?.like_count),
@@ -191,8 +213,8 @@ export async function linkedinProfile(env: Env) {
   return { ok: true as const, name: 'Company Page', url: `https://www.linkedin.com/company/${s.org}/`, followers: followers.n }
 }
 
-type LiContent = { media?: { id?: string }; multiImage?: { images?: { id?: string }[] }; article?: { title?: string; thumbnail?: string }; poll?: { question?: string } }
-type LiPost = { id: string; commentary?: string; publishedAt?: number; createdAt?: number; lifecycleState?: string; distribution?: { feedDistribution?: string }; content?: LiContent }
+type LiContent = { media?: { id?: string; title?: string }; multiImage?: { images?: { id?: string }[] }; article?: { title?: string; thumbnail?: string; source?: string }; poll?: { question?: string; options?: { text?: string; voteCount?: number }[] } }
+type LiPost = { id: string; commentary?: string; publishedAt?: number; createdAt?: number; lifecycleState?: string; distribution?: { feedDistribution?: string }; content?: LiContent; reshareContext?: { parent?: string } }
 type Counts = { likeCount?: number; commentCount?: number; shareCount?: number; impressionCount?: number }
 
 // LinkedIn's text format: \( for a bracket, @[Name](urn) for a mention, {hashtag|\#|word} for a hashtag
@@ -257,14 +279,28 @@ export async function linkedinPosts(env: Env, after: string): Promise<PostsPage>
         const c = p.content
         const images = pics(c).flatMap((i) => files.get(i) ?? [])
         const n = counts.get(p.id)
+        const is = (t: string) => !!c?.media?.id?.startsWith(`urn:li:${t}:`)
+        const shared = !!p.reshareContext?.parent
+        const title = c?.poll?.question ?? c?.article?.title ?? c?.media?.title ?? null
         return {
           id: p.id,
-          kind: c?.multiImage ? 'album' : c?.media?.id?.startsWith('urn:li:video:') ? 'video' : c?.media?.id?.startsWith('urn:li:image:') ? 'photo' : 'text',
+          kind: c?.multiImage ? 'album' : is('video') ? 'video' : is('image') ? 'photo' : is('document') ? 'document' : c?.poll ? 'poll' : c?.article ? 'article' : 'text',
           date: new Date(p.publishedAt ?? p.createdAt ?? 0).toISOString(),
-          text: clip(liText(p.commentary ?? '') || c?.article?.title || c?.poll?.question || ''),
+          text: clip(liText(p.commentary ?? '')),
           url: `https://www.linkedin.com/feed/update/${p.id}/`,
           image: images[0] ?? null,
-          media: images.map((url) => ({ type: 'image', url })),
+          media: c?.article ? [] : images.map((url) => ({ type: 'image', url })),
+          ...(title || shared
+            ? {
+                card: {
+                  title,
+                  site: c?.article ? siteOf(c.article.source) : is('document') ? 'Document' : null,
+                  link: web(c?.article?.source),
+                  poll: c?.poll?.options?.map((o) => ({ label: o.text ?? '', votes: num(o.voteCount) })) ?? null,
+                  shared,
+                },
+              }
+            : {}),
           seconds: null,
           likes: num(n?.likeCount),
           comments: num(n?.commentCount),

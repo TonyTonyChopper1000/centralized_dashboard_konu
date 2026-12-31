@@ -40,12 +40,14 @@ export type SocialPlatform =
 /* one post, with the counts its platform gives; null where the platform doesn't say */
 export type Post = {
   id: string
-  kind: 'photo' | 'video' | 'reel' | 'album' | 'text'
+  kind: 'photo' | 'video' | 'reel' | 'album' | 'text' | 'article' | 'poll' | 'document'
   date: string
   text: string
   url: string | null
   image: string | null
   media: { type: 'image' | 'video'; url: string }[] // what opens: an album has several
+  // LinkedIn and X: the link, document or poll that came with the words
+  card?: { title: string | null; site: string | null; link: string | null; poll: { label: string; votes: number | null }[] | null; shared: boolean }
   seconds: number | null
   likes: number | null
   comments: number | null
@@ -481,7 +483,7 @@ async function fromPages(env: Env, key: 'linkedin' | 'x', now: number, force: bo
       who.name,
       who.url,
       who.followers,
-      recent.map((p) => ({ t: Date.parse(p.date), date: p.date, title: short(p.text, 'Post without text'), url: p.url, engagement: n(p.likes) + n(p.comments) + n(p.shares) })),
+      recent.map((p) => ({ t: Date.parse(p.date), date: p.date, title: short(p.text || p.card?.title || '', 'Post without text'), url: p.url, engagement: n(p.likes) + n(p.comments) + n(p.shares) })),
       now,
     )
     return { p: { ...p, uncounted: recent.filter((p) => p.likes === null).length } as SocialPlatform, at: first.fetchedAt }
