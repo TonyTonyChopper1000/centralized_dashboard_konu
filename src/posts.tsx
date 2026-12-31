@@ -1,24 +1,30 @@
-/* Marketing: every post on Instagram, YouTube and Facebook, laid out the way Instagram does it: a grid of pictures,
+/* Marketing: every post on Instagram, YouTube, Facebook, LinkedIn and X, laid out the way Instagram does it: a grid of pictures,
    each with its own counts, and a press opens the post with everything known about it.
-   Kept light: one platform is read at a time, 48 posts a time, pictures load as they are scrolled to, and reach,
+   Kept light: one platform is read at a time, 25 to 48 posts a time, pictures load as they are scrolled to, and reach,
    saves and shares are asked for only when a post is opened. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Eye, Facebook, FileText, Heart, Images, Instagram, MessageCircle, Play, Radio, Send, X, Youtube, type LucideIcon } from 'lucide-react'
-import type { Post, PostInsights, PostsPage } from '../api/social'
+import { Award, Bookmark, ChevronLeft, ChevronRight, ExternalLink, Eye, Facebook, Heart, Images, Instagram, Linkedin, MessageCircle, Play, Radio, Send, Twitter, X, Youtube, type LucideIcon } from 'lucide-react'
+import type { PlatformKey, Post, PostInsights, PostsPage } from '../api/social'
 import { ChartSource } from './shared'
 import { InShort, LastRead } from './ui'
 import { createLive, readLive, tooOld } from './live'
 import { count, shortDate } from './meta'
+import { Extra, sizeOf, Words } from './message'
 
-export type Platform = 'instagram' | 'youtube' | 'facebook'
-export const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook' }
-const ICON: Record<Platform, LucideIcon> = { instagram: Instagram, youtube: Youtube, facebook: Facebook }
-const ORDER: Platform[] = ['instagram', 'youtube', 'facebook']
+export type Platform = PlatformKey
+export const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X' }
+const ICON: Record<Platform, LucideIcon> = { instagram: Instagram, youtube: Youtube, facebook: Facebook, linkedin: Linkedin, x: Twitter }
+const ORDER: Platform[] = ['instagram', 'youtube', 'facebook', 'linkedin', 'x']
+const API: Record<Platform, string> = { instagram: 'Meta Graph API', facebook: 'Meta Graph API', youtube: 'YouTube Data API', linkedin: 'LinkedIn API', x: 'X API' }
+export const sourcesOf = (list: Platform[]) => new Intl.ListFormat('en-GB').format([...new Set(ORDER.filter((p) => list.includes(p)).map((p) => API[p]))]) || 'Not connected yet'
+// these say how often every post was seen; Instagram only says it for one post at a time
+const SEEN: Partial<Record<Platform, string>> = { youtube: 'Views', x: 'Views', linkedin: 'Impressions' }
+const SHARED: Partial<Record<Platform, string>> = { facebook: 'Shares', x: 'Reposts', linkedin: 'Reposts' }
 const pathOf = (p: Platform) => `/api/social?posts=${p}`
 const source = (p: Platform) => createLive<PostsPage, object>({ path: pathOf(p), name: NAME[p], poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
-const LIVE = { instagram: source('instagram'), youtube: source('youtube'), facebook: source('facebook') }
+const LIVE = { instagram: source('instagram'), youtube: source('youtube'), facebook: source('facebook'), linkedin: source('linkedin'), x: source('x') }
 
-export const KIND: Record<Post['kind'], string> = { photo: 'Photo', video: 'Video', reel: 'Reel', album: 'Album', text: 'Text post' }
+export const KIND: Record<Post['kind'], string> = { photo: 'Photo', video: 'Video', reel: 'Reel', album: 'Album', text: 'Text post', article: 'Article', poll: 'Poll', document: 'Document' }
 type Sort = 'new' | 'engaged' | 'viewed'
 const SORT: Record<Sort, string> = { new: 'Newest', engaged: 'Most engagement', viewed: 'Most views' }
 
@@ -27,7 +33,7 @@ const small = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFract
 const clock = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${s >= 3600 ? String(Math.floor((s % 3600) / 60)).padStart(2, '0') : Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
 export const timeOf = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
-export const titleOf = (p: Post) => p.text.split('\n')[0].trim() || `${KIND[p.kind]} without a caption`
+export const titleOf = (p: Post) => p.text.split('\n')[0].trim() || p.card?.title || `${KIND[p.kind]} without a caption`
 
 export function Posts({ connected }: { connected: Platform[] }) {
   const tabs = ORDER.filter((p) => connected.includes(p))
@@ -43,19 +49,19 @@ export function Posts({ connected }: { connected: Platform[] }) {
           </h2>
           <p className="muted panel-sub">Each post with its own engagement, all the way back. Press one to open it.</p>
         </div>
-        <div className="seg seg-sm" role="radiogroup" aria-label="Platform">
+        <div className={`seg seg-sm${tabs.length > 3 ? ' is-many' : ''}`} role="radiogroup" aria-label="Platform">
           {tabs.map((p) => {
             const Icon = ICON[p]
             return (
-              <button key={p} role="radio" aria-checked={p === now} className="seg-btn pl-tab" data-pl={p} onClick={() => setPicked(p)}>
-                <Icon size={15} aria-hidden /> {NAME[p]}
+              <button key={p} role="radio" aria-checked={p === now} className="seg-btn pl-tab" data-pl={p} aria-label={NAME[p]} title={NAME[p]} onClick={() => setPicked(p)}>
+                <Icon size={15} aria-hidden /> <span>{NAME[p]}</span>
               </button>
             )
           })}
         </div>
       </div>
       <Feed key={now} platform={now} />
-      <ChartSource from={now === 'youtube' ? 'YouTube Data API' : 'Meta Graph API'} detail={`${NAME[now]} posts, newest first`} />
+      <ChartSource from={API[now]} detail={`${NAME[now]} posts, newest first`} />
     </section>
   )
 }
@@ -122,7 +128,7 @@ function Feed({ platform }: { platform: Platform }) {
       )}
       <div className="posts-bar">
         <div className="seg seg-sm" role="radiogroup" aria-label="Order">
-          {(platform === 'youtube' ? (['new', 'engaged', 'viewed'] as Sort[]) : (['new', 'engaged'] as Sort[])).map((k) => (
+          {(SEEN[platform] ? (['new', 'engaged', 'viewed'] as Sort[]) : (['new', 'engaged'] as Sort[])).map((k) => (
             <button key={k} role="radio" aria-checked={sort === k} className="seg-btn" onClick={() => setSort(k)}>
               {SORT[k]}
             </button>
@@ -130,10 +136,14 @@ function Feed({ platform }: { platform: Platform }) {
         </div>
         {sort !== 'new' && next && <span className="muted posts-of">Among the newest {count(all.length)}; load more to widen it</span>}
       </div>
-      <ul className={`posts is-${platform}`}>
+      <ul className={`posts is-${platform}${WORDY.includes(platform) ? ' is-wordy' : ''}`} data-pl={platform}>
         {shown.map((p) => (
           <li key={p.id}>
-            <Tile p={p} platform={platform} onOpen={() => setOpenId(p.id)} />
+            {WORDY.includes(platform) ? (
+              <Message p={p} platform={platform} top={p === best && engagement(p) > 0 && all.length > 4} onOpen={() => setOpenId(p.id)} />
+            ) : (
+              <Tile p={p} platform={platform} onOpen={() => setOpenId(p.id)} />
+            )}
           </li>
         ))}
       </ul>
@@ -159,12 +169,15 @@ export const usual = (posts: Post[]) => {
   return posts.length >= 5 ? x[Math.floor(x.length / 2)] : null
 }
 
+// on these the words are the post, with or without a picture
+const WORDY: Platform[] = ['linkedin', 'x']
+
 type Stat = { k: string; Icon: LucideIcon; n: number | null; label: string }
 export const statsOf = (p: Post, platform: Platform): Stat[] => [
-  ...(platform === 'youtube' ? [{ k: 'views', Icon: Eye, n: p.views, label: 'Views' }] : []),
-  { k: 'likes', Icon: Heart, n: p.likes, label: platform === 'facebook' ? 'Reactions' : 'Likes' },
-  { k: 'comments', Icon: MessageCircle, n: p.comments, label: 'Comments' },
-  ...(platform === 'facebook' ? [{ k: 'shares', Icon: Send, n: p.shares, label: 'Shares' }] : []),
+  ...(SEEN[platform] ? [{ k: 'views', Icon: Eye, n: p.views, label: SEEN[platform]! }] : []),
+  { k: 'likes', Icon: Heart, n: p.likes, label: platform === 'facebook' || platform === 'linkedin' ? 'Reactions' : 'Likes' },
+  { k: 'comments', Icon: MessageCircle, n: p.comments, label: platform === 'x' ? 'Replies' : 'Comments' },
+  ...(SHARED[platform] ? [{ k: 'shares', Icon: Send, n: p.shares, label: SHARED[platform]! }] : []),
 ]
 
 export function Picture({ p, eager }: { p: Post; eager?: boolean }) {
@@ -175,7 +188,7 @@ export function Picture({ p, eager }: { p: Post; eager?: boolean }) {
 
 function Tile({ p, platform, onOpen }: { p: Post; platform: Platform; onOpen: () => void }) {
   const stats = statsOf(p, platform)
-  const Mark = p.kind === 'album' ? Images : p.kind === 'reel' || p.kind === 'video' ? Play : p.kind === 'text' ? FileText : null
+  const Mark = p.kind === 'album' ? Images : p.kind === 'reel' || p.kind === 'video' ? Play : null
   const said = stats.filter((s) => s.n !== null).map((s) => `${count(s.n!)} ${s.label.toLowerCase()}`)
   return (
     <button type="button" className="post" onClick={onOpen} aria-haspopup="dialog" aria-label={`${cut(titleOf(p), 90)}. ${KIND[p.kind]}, ${day(p.date)}. ${said.join(', ')}`}>
@@ -192,6 +205,50 @@ function Tile({ p, platform, onOpen }: { p: Post; platform: Platform; onOpen: ()
         ))}
       </span>
       <span className="post-date">{day(p.date)}</span>
+    </button>
+  )
+}
+
+function Message({ p, platform, top, onOpen }: { p: Post; platform: Platform; top: boolean; onOpen: () => void }) {
+  const [broken, setBroken] = useState(false)
+  const stats = statsOf(p, platform)
+  const Mark = ICON[platform]
+  const pic = p.image && !broken ? p.image : null
+  const alone = !pic && !p.card?.title && !p.card?.poll // nothing but words: they get the whole card
+  const said = stats.filter((s) => s.n !== null).map((s) => `${count(s.n!)} ${s.label.toLowerCase()}`)
+  return (
+    <button type="button" className={`msg${pic ? ' has-pic' : ''}${alone ? ' is-alone' : ''}`} onClick={onOpen} aria-haspopup="dialog" aria-label={`${cut(titleOf(p), 90)}. ${KIND[p.kind]}, ${day(p.date)}.${top ? ' Most engagement.' : ''} ${said.join(', ')}`}>
+      <span className="msg-top">
+        <Mark size={16} aria-hidden />
+        <span>
+          {p.kind === 'text' ? '' : `${KIND[p.kind]} · `}
+          {day(p.date)}
+        </span>
+        {top && (
+          <span className="msg-best">
+            <Award size={13} aria-hidden /> Most engagement
+          </span>
+        )}
+      </span>
+      {(p.text || !p.card) && (
+        <span className={alone ? 'msg-say' : undefined}>
+          <span className={`msg-words ${alone ? sizeOf(p.text) : 'is-s'}`}>{p.text ? <Words text={p.text} /> : `${KIND[p.kind]} without words`}</span>
+        </span>
+      )}
+      {pic && (
+        <span className="msg-pic">
+          <img src={pic} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+          {p.kind === 'album' ? <span className="post-tag is-icon"><Images size={14} aria-hidden /></span> : p.kind === 'video' ? <span className="post-tag is-icon"><Play size={14} aria-hidden /></span> : null}
+        </span>
+      )}
+      <Extra p={p} />
+      <span className="post-stats">
+        {stats.map(({ k, Icon, n }) => (
+          <span key={k}>
+            <Icon size={14} aria-hidden /> {n === null ? '—' : small.format(n)}
+          </span>
+        ))}
+      </span>
     </button>
   )
 }
@@ -269,6 +326,8 @@ export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform:
   }, [])
   const eng = engagement(p)
   const Mark = ICON[platform]
+  // no picture to show: the message itself takes the big side, and isn't repeated beside it
+  const wordy = WORDY.includes(platform) && !p.media.length && !p.image
   const ig = platform === 'instagram'
   const wait = ig && !extra.data && !extra.error
   const stats: Stat[] = [
@@ -287,7 +346,7 @@ export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform:
   return (
     <dialog
       ref={box}
-      className="pv"
+      className={`pv${wordy ? ' is-wordy' : ''}`}
       aria-labelledby="pv-h"
       onCancel={(e) => {
         e.preventDefault()
@@ -302,9 +361,16 @@ export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform:
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="pv-in">
-        <div className={`pv-media is-${platform}`}>
-          <Media p={p} platform={platform} />
-        </div>
+        {wordy ? (
+          <div className="pv-msg" data-pl={platform} tabIndex={0} role="group" aria-label="The post">
+            {(p.text || !p.card) && <p className={`msg-words ${sizeOf(p.text)}`}>{p.text ? <Words text={p.text} links /> : `${KIND[p.kind]} without words`}</p>}
+            <Extra p={p} open />
+          </div>
+        ) : (
+          <div className={`pv-media is-${platform}`}>
+            <Media p={p} platform={platform} />
+          </div>
+        )}
         <div className="pv-side">
           <header className="pv-head">
             <h3 id="pv-h" data-pl={platform}>
@@ -340,7 +406,12 @@ export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform:
             ))}
           </dl>
           {extra.error && <p className="soc-why">Reach, saves and shares couldn’t be read. The Meta token may need the instagram_manage_insights permission. Instagram said: {extra.error}</p>}
-          <p className="pv-text" tabIndex={0}>{p.text || <span className="muted">No caption</span>}</p>
+          {!wordy && (
+            <div className="pv-text" tabIndex={0} data-pl={platform}>
+              {p.text ? <Words text={p.text} links /> : <span className="muted">No caption</span>}
+              <Extra p={p} open />
+            </div>
+          )}
           {p.url && (
             <a className="btn-quiet pv-out" href={p.url} target="_blank" rel="noreferrer">
               <ExternalLink size={15} aria-hidden /> Open on {NAME[platform]}

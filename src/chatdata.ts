@@ -36,7 +36,7 @@ export async function dashboardSnapshot(input: { teams: Team[]; alerts: Alert[];
     marketing: live('Meta Ads (live)', input.meta),
     // months and campaigns are enough to answer from; the 180 single days are left out
     googleAds: live('Google Ads (live)', { ...input.google, data: input.google.data && 'days' in input.google.data ? { ...input.google.data, days: undefined } : input.google.data }),
-    social: { source: 'Facebook, Instagram, YouTube (live, last 30 days)', data: social },
+    social: { source: 'Facebook, Instagram, YouTube, LinkedIn, X (live, last 30 days)', data: social },
     agents: {
       source: `${ag.AGENTS_SOURCE}, snapshot ${ag.AGENTS_AS_OF}, not verified`,
       rowsInSheet: ag.RAW_ROWS,

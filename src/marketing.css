@@ -6,7 +6,7 @@
   --pl-instagram: #b832a8;
   --pl-youtube: #d92d20;
   --pl-facebook: #1a6fe0;
-  --pl-linkedin: #0f8a7a;
+  --pl-linkedin: #00836e;
 }
 :root[data-theme='dark'] {
   --pl-instagram: #d65bc4;
@@ -40,6 +40,14 @@
   --l3: color-mix(in srgb, var(--pl) 42%, var(--surface));
   --l4: var(--pl);
   --l5: color-mix(in srgb, var(--pl) 76%, var(--ink));
+}
+/* X's colour is ink itself, so its middle shades stay lighter to keep the numbers on them readable */
+.soc-card[data-pl='x'] .hd {
+  --l1: color-mix(in srgb, var(--pl) 7%, var(--surface));
+  --l2: color-mix(in srgb, var(--pl) 14%, var(--surface));
+  --l3: color-mix(in srgb, var(--pl) 24%, var(--surface));
+  --l4: color-mix(in srgb, var(--pl) 78%, var(--surface));
+  --l5: var(--pl);
 }
 .soc-card[data-pl] .soc-head > svg,
 #pv-h svg,
@@ -230,6 +238,277 @@
     opacity: 0.86;
   }
 }
+/* ---------- LinkedIn and X: posts as messages ---------- */
+.posts.is-wordy {
+  --tile: 280px;
+  gap: 16px;
+}
+.posts.is-wordy > li {
+  display: grid;
+}
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    transform 140ms var(--ease-out);
+}
+.msg:active {
+  transform: scale(0.99);
+}
+@media (hover: hover) and (pointer: fine) {
+  .msg:hover {
+    border-color: var(--pl);
+  }
+}
+.msg-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 24px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.msg-top > svg {
+  flex: none;
+  color: var(--pl);
+}
+.msg-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pl-tint);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.msg-say {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-height: 72px;
+}
+/* only words: the whole card is the message */
+.msg.is-alone {
+  border-color: transparent;
+  background: var(--pl-tint);
+}
+.msg.is-alone .msg-best {
+  background: var(--surface);
+}
+/* a link or document next to taller cards grows to fill its own */
+.msg > .msg-link {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+}
+.msg > .msg-link strong {
+  font-size: 1rem;
+}
+/* X is black: its messages sit on it, white. The dark theme keeps the lighter card, so they don't sink into the page */
+:root:not([data-theme='dark']) .is-x .msg.is-alone {
+  background: var(--ink);
+  color: var(--surface);
+}
+:root:not([data-theme='dark']) .is-x .msg.is-alone :is(b, .msg-top, .msg-top > svg, .msg-shared, .post-stats svg) {
+  color: inherit;
+}
+:root:not([data-theme='dark']) .is-x .msg.is-alone .msg-best {
+  color: var(--ink);
+}
+.msg-words {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+}
+.msg-words b,
+.pv-text b {
+  color: color-mix(in srgb, var(--pl, var(--ink)) 82%, var(--ink));
+  font-weight: 600;
+}
+.msg-words.is-l {
+  text-wrap: balance;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+.msg-words.is-m {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  -webkit-line-clamp: 7;
+  line-clamp: 7;
+}
+.msg-words.is-s {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+}
+.msg.has-pic .msg-words {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.msg-pic {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.msg-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.msg-q {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.msg-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--pl-tint);
+  color: var(--ink);
+  text-decoration: none;
+}
+.msg-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--pl);
+}
+.msg-link > span {
+  display: grid;
+  min-width: 0;
+}
+.msg-link strong {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.msg-link small,
+.msg-poll small,
+.msg-shared {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.msg-poll {
+  display: grid;
+  gap: 6px;
+}
+.msg-poll > span {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.875rem;
+}
+.msg-poll i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--pl) 20%, var(--surface));
+  transform-origin: left;
+}
+.msg-poll > span > :not(i) {
+  position: relative;
+}
+.msg-poll .is-top {
+  font-weight: 600;
+}
+.msg .post-stats {
+  margin-top: auto;
+  padding-top: 2px;
+}
+.pv-stats dt svg {
+  flex: none;
+}
+@media (max-width: 420px) {
+  .pv-msg + .pv-side .pv-stats {
+    --n: 2 !important;
+  }
+}
+.pv-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 40px;
+  overflow: auto;
+  background: var(--pl-tint);
+}
+.pv-msg::before,
+.pv-msg::after {
+  content: '';
+  margin: auto;
+}
+.pv-msg .msg-words {
+  display: block;
+  max-width: 60ch;
+  overflow: visible;
+}
+.pv-msg .is-l {
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.pv-msg .is-m {
+  font-size: 1.375rem;
+}
+.pv-msg .is-s {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.pv-msg a:not(.msg-link) {
+  color: inherit;
+  font-weight: 600;
+}
+.pv-msg .msg-chip {
+  background: var(--pl-tint);
+}
+.pv-msg .msg-link,
+.pv-msg .msg-poll > span {
+  background: var(--surface);
+}
+.pv-text > .msg-link,
+.pv-text > .msg-poll {
+  margin-top: 12px;
+}
 @container page (max-width: 640px) {
   .posts-head .seg {
     width: 100%;
@@ -244,6 +523,13 @@
   }
   .posts.is-youtube {
     --tile: 150px;
+  }
+  .posts.is-wordy {
+    --tile: 240px;
+    gap: 12px;
+  }
+  .pv-msg {
+    padding: 24px 20px;
   }
   .post-stats {
     gap: 2px 8px;
@@ -266,6 +552,11 @@
   border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
+}
+@media (min-width: 761px) {
+  .pv.is-wordy {
+    height: min(520px, calc(100dvh - 32px));
+  }
 }
 .pv::backdrop {
   background: rgb(0 0 0 / 0.6);
@@ -824,5 +1115,95 @@ button.mcal-row {
   .posts-head .pl-tab {
     gap: 4px;
     padding-inline: 4px;
+  }
+  .posts-bar .seg-btn {
+    padding-inline: 5px;
+    font-size: 0.75rem;
+  }
+}
+/* four or five platforms: on a phone only the picked one is written out, the others keep their icon */
+@container page (max-width: 560px) {
+  .is-many .pl-tab:not([aria-checked='true']) span {
+    display: none;
+  }
+}
+/* four or five cards share full rows, so none stands next to a hole */
+@container page (min-width: 1031px) {
+  .soc-grid[data-n='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .soc-grid[data-n='5'] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .soc-grid[data-n='5'] > * {
+    grid-column: span 2;
+  }
+  .soc-grid[data-n='5'] > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+/* ---------- platforms ranked ---------- */
+.soc-rank {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.soc-rank li {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr) 56px 64px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.875rem;
+}
+.soc-rank-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.soc-rank-name svg {
+  flex: none;
+  color: var(--pl);
+}
+.soc-rank-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.soc-rank-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--pl);
+  transform-origin: left;
+}
+.soc-rank strong,
+.soc-rank .muted {
+  font-variant-numeric: proportional-nums;
+  text-align: right;
+}
+.soc-rank .muted {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.soc-card .soc-noun {
+  margin: auto 0 0;
+}
+@container page (max-width: 480px) {
+  .soc-rank li {
+    grid-template-columns: 108px minmax(0, 1fr) 44px;
+    gap: 10px;
+  }
+  .soc-rank .muted {
+    display: none;
+  }
+}
+@container page (max-width: 360px) {
+  .soc-card .soc-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -111,9 +111,11 @@ function alike(a: string, b: string) {
   return [...x].filter((w) => y.has(w)).length / small
 }
 // the code inside a post's address, whatever comes around it
-const codeOf = (url: string | null) => url?.match(/(?:\/(?:p|reel|reels|tv|shorts|live|videos|posts)\/|[?&]v=|youtu\.be\/)([\w-]{6,})/)?.[1] ?? null
+const codeOf = (url: string | null) => url?.match(/(?:\/(?:p|reel|reels|tv|shorts|live|videos|posts|status)\/|urn:li:(?:share|ugcPost):|[?&]v=|youtu\.be\/)([\w-]{6,})/)?.[1] ?? null
 const DROPPED = /\b(cancel|drop|reject|skip|postpone|on hold|not going)/i
 const NEAR = 3
+// a plan that names no platform is only called missed when these were all read
+const CORE: Platform[] = ['instagram', 'youtube', 'facebook']
 
 export function lineUp(month: string, today: string, feeds: { key: Platform; complete: boolean; posts: Post[] }[], items: PlanItem[] | null): Entry[] {
   const posts = feeds.flatMap((f) => f.posts.map((post) => ({ key: f.key, post, day: istDay(post.date) })))
@@ -149,7 +151,7 @@ export function lineUp(month: string, today: string, feeds: { key: Platform; com
     const hit = slotTo.get(i)
     const id = `plan:${plan.id}:${platform ?? 'any'}`
     if (hit) return { id, day: posts[hit.j].day, platform: posts[hit.j].key, post: posts[hit.j].post, plan, state: 'posted', days: hit.off, byDay: hit.byDay }
-    const read = platform ? feeds.some((f) => f.key === platform && f.complete) : feeds.length === 3 && feeds.every((f) => f.complete)
+    const read = platform ? feeds.some((f) => f.key === platform && f.complete) : CORE.every((k) => feeds.some((f) => f.key === k)) && feeds.every((f) => f.complete)
     const state: State = out ? 'dropped' : plan.date >= today ? 'planned' : read ? 'missing' : 'unknown'
     return { id, day: plan.date, platform, post: null, plan, state, days: 0, byDay: false }
   })
