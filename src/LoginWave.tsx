@@ -1,6 +1,6 @@
 /* The login's voice wave: soft lobes and fine lines flowing sideways, like an assistant listening. Decorative.
    It swells on the core's beat by reading the core animation's own clock, so the two can't drift apart, and it
-   runs taller while the sign-in is being checked. One still frame for prefers-reduced-motion. */
+   runs taller while the sign-in is being checked. */
 import { useEffect, useRef } from 'react'
 
 const BEAT = 1600 // ms, --beat in login-hero.css
@@ -39,7 +39,6 @@ export default function LoginWave({ core, busy }: { core: { current: HTMLElement
     const el = canvas.current
     const g = el?.getContext('2d')
     if (!el || !g) return
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     let w = 0
     let h = 0
     let raf = 0
@@ -86,13 +85,8 @@ export default function LoginWave({ core, busy }: { core: { current: HTMLElement
 
     const run = () => {
       cancelAnimationFrame(raf)
-      if (calm.matches) {
-        level = 0.7
-        draw()
-      } else {
-        last = performance.now()
-        raf = requestAnimationFrame(tick)
-      }
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
     }
     const fit = new ResizeObserver(() => {
       const dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -105,11 +99,9 @@ export default function LoginWave({ core, busy }: { core: { current: HTMLElement
       run()
     })
     fit.observe(el)
-    calm.addEventListener('change', run)
     return () => {
       cancelAnimationFrame(raf)
       fit.disconnect()
-      calm.removeEventListener('change', run)
     }
   }, [core])
 

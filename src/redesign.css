@@ -1026,9 +1026,10 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* the login page is left out: its wave and heartbeat always play (the owner's choice, Dec 2026) */
+  :not(.login *),
+  :not(.login *)::before,
+  :not(.login *)::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
