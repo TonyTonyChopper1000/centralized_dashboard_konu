@@ -8,7 +8,7 @@ import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
 import { ZPipeline } from './zohocharts'
 import { AGENTS_AS_OF, AGENTS_VERIFIED, AGENTS_SHEET_URL, AGENTS_SOURCE, AREAS, FORM, LEADS, ONBOARDED, RAW_ROWS, type Group, type LeadStatus } from './agents'
-import { BY_AREA, BY_GROUP, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
+import { AGENTS_STATUS, BY_AREA, BY_GROUP, FORMS_BEHIND, GROUP_LABEL, KIND_KEYS, STATUS_LABEL, STATUS_TONE, SUM, areaName } from './agentview'
 import { Chips, PageFilterBar, PickList, useSessionFilter } from './pagefilter'
 
 /* ---------- filters: an area and a kind of business ---------- */
@@ -252,7 +252,7 @@ export default function AgentsPage() {
     { id: 'approx', level: 'warn', text: `${count(S.approx)} leads have no area of their own; the map places them by the area searched.` },
     { id: 'kind', level: 'warn', text: `${count(S.leads - S.agents - S.developers)} leads are buildings, offices or other, not agents.` },
   ]
-    .filter((a) => (a.id === 'cb' ? S.callback + S.declined > 0 : a.id === 'approx' ? S.approx > 0 : a.id === 'kind' ? S.leads - S.agents - S.developers > 0 : a.id === 'status' ? S.noStatus > 0 : true))
+    .filter((a) => (a.id === 'cb' ? S.callback + S.declined > 0 : a.id === 'approx' ? S.approx > 0 : a.id === 'kind' ? S.leads - S.agents - S.developers > 0 : a.id === 'status' ? S.noStatus > 0 : FORMS_BEHIND))
     .map((a) => ({ ...a, level: a.level as Alert['level'], team: 'sales' as const, source: 'Agents sheet', ago: read }))
 
   return (
@@ -260,7 +260,7 @@ export default function AgentsPage() {
       <PageHeader
         icon={MapPin}
         title="Agents and developers"
-        status="warn"
+        status={AGENTS_STATUS}
         reason={`${SUM.onboarded} onboarded from ${count(SUM.leads)} leads in Hyderabad`}
         fresh={<SnapshotPill date={shortDate(AGENTS_AS_OF)} />}
         actions={
