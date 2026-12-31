@@ -1,3 +1,4 @@
+import { Ticks } from './viz'
 import { RefreshCw, Wallet } from 'lucide-react'
 import { BlockedSheets, ChartSource, useLiveTeams } from './shared'
 import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
@@ -188,7 +189,6 @@ export default function FinancePage() {
               )}
               {cl && cl.deals > 0 && (
                 <ZPipeline
-                  flow
                   label="From closed deal to cash"
                   changed={[]}
                   steps={[
@@ -223,9 +223,7 @@ export default function FinancePage() {
                   return (
                     <li key={s.stage}>
                       <span className="rb-l">{s.stage}</span>
-                      <span className="rb-t" aria-hidden>
-                        <span style={{ width: `${(s.amount / peak) * 100}%`, background: STAGE_COLOR[s.stage] }} />
-                      </span>
+                      <Ticks share={s.amount / peak} color={s.stage === 'Not mentioned' ? 'var(--cat-unknown)' : STAGE_COLOR[s.stage]} />
                       <span className="rb-v">
                         {compactRupees(s.amount)} <span className="muted">· {s.count}</span>
                       </span>
@@ -239,7 +237,7 @@ export default function FinancePage() {
                     Revenue plan by expected month
                     {d.finance.revenuePlan.lastModified && <span className="muted stale"> · last updated {shortDate(d.finance.revenuePlan.lastModified)}</span>}
                   </h3>
-                  <MiniBars items={d.finance.revenuePlan.byMonth.map((m) => ({ label: monthLabel(m.month), value: m.amount }))} format={compactRupees} latest={false} />
+                  <MiniBars items={d.finance.revenuePlan.byMonth.map((m) => ({ label: monthLabel(m.month), value: m.amount }))} format={compactRupees} latest={false} label="Planned revenue by expected month" />
                 </>
               )}
               <ChartSource from="Active Leads Sheet and KONU BUDGET" detail="“Leads” tab: Closing revenue; month plan from “Master Data”" />
@@ -251,7 +249,7 @@ export default function FinancePage() {
                 Ad budget vs actual, this month{project ? ` · ${project}` : ''}
               </h2>
               <p className="muted panel-sub">
-                Pale bar: planned in “{d.finance.adPlan.title}”. Solid bar: spent on Meta so far{meta.data ? '' : ' (loading)'}.
+                Pale ticks up to the marker: planned in “{d.finance.adPlan.title}”. Solid ticks: spent on Meta so far{meta.data ? '' : ' (loading)'}.
               </p>
               {metaSpent !== null && plan > 0 && (
                 <InShort>

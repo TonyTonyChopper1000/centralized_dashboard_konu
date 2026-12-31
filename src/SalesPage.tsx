@@ -199,7 +199,7 @@ function ZohoSection() {
               Every step counted live in Zoho · the % is how many made it from
               the step before
             </p>
-            <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} flow />
+            <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} />
             <ChartSource from="Zoho CRM" detail="Enquiries, Site Visits, Offers and Deals modules" />
           </section>
 
@@ -666,6 +666,7 @@ export default function SalesPage() {
               </section>
 
             <div className="mk-grid two">
+              <div className="stack">
               <section className="panel" aria-labelledby="call-h">
                 <h3 id="call-h" className="panel-title">
                   Interns’ calling
@@ -681,6 +682,17 @@ export default function SalesPage() {
                 />
                 <ChartSource from="Active Leads Sheet" detail="“Calling Sheet Interns” tab" />
               </section>
+                <section className="panel" aria-labelledby="own-h">
+                  <h3 id="own-h" className="panel-title">
+                    Who holds which leads
+                  </h3>
+                  <p className="muted panel-sub">
+                    Active leads per owner (POC), by stage
+                  </p>
+                  <OwnerStack owners={d.sales.pipeline.byOwner} />
+                  <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: POC column" />
+                </section>
+              </div>
               <div className="stack">
                 <section className="panel" aria-labelledby="fu-h">
                   <h3 id="fu-h" className="panel-title">
@@ -728,16 +740,6 @@ export default function SalesPage() {
                   )}
                   <ChartSource from="Active Leads Sheet" detail="“Leads” tab: follow-up date, salesperson, closing revenue" />
                 </section>
-                <section className="panel" aria-labelledby="own-h">
-                  <h3 id="own-h" className="panel-title">
-                    Who holds which leads
-                  </h3>
-                  <p className="muted panel-sub">
-                    Active leads per owner (POC), by stage
-                  </p>
-                  <OwnerStack owners={d.sales.pipeline.byOwner} />
-                  <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: POC column" />
-                </section>
               </div>
             </div>
 
@@ -759,6 +761,9 @@ export default function SalesPage() {
                         label: monthLabel(m.month),
                         value: m.count,
                       }))}
+                      latest={d.sales.campaigns.byMonth[d.sales.campaigns.byMonth.length - 1].month === new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 7)}
+                      label="Ad leads by month"
+                      noun="lead"
                     />
                   </>
                 )}

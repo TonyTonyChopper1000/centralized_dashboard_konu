@@ -13,6 +13,9 @@ npm run build   # type-check and build to dist/
 
 - `src/shell.tsx`, `src/shell.css`: sidebar, top bar, phone tabs. `src/assistant.ts`: opens Ask Pulse from anywhere.
 - `src/TodayPage.tsx`, `src/trend.tsx`, `src/today.css`: the Today page. `src/parts.ts` feeds its team list and map.
+- `src/viz.tsx`, `src/viz.css`: the chart marks every page shares, one mark per job: `Area` for a level over time,
+  `Blocks` for amounts per period, `Ticks` and `Dots` for rankings and progress, `Units` for shares of a whole,
+  `HeatDays` and `PairDays` for daily figures. Each has its own empty state, keyboard reading and spoken summary.
 - `src/index.css`: every colour, for light and dark. `src/redesign.css`: shared parts. `src/App.css`: chart internals.
 - Page layouts use container queries on `.page`, not window widths, because the sidebar and the docked assistant
   change how wide the page is.

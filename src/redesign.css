@@ -583,133 +583,7 @@ button,
 
 /* ---------- funnel / pipeline steps ---------- */
 
-.zstep-rate {
-  position: static;
-  transform: none;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  margin-top: 4px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
-.zstep:not(:first-child) .zstep-l {
-  padding-left: 0;
-}
-
-.zstep-l {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  line-height: 1.3;
-  min-height: 2.6em;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.zstep-n {
-  font-size: 2rem;
-  font-weight: 600;
-}
-
-@container page (max-width: 860px) {
-  .zpipe {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .zstep,
-  .zstep:first-child {
-    padding: 12px 0;
-  }
-  .zstep + .zstep {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .zstep-l {
-    min-height: 0;
-  }
-  /* one column: every step sits flush left with its rate shown; the old two- and three-across offsets no longer apply */
-  .zpipe > .zstep {
-    padding: 12px 0;
-    border-left: 0;
-    border-radius: 0;
-  }
-  .zpipe > .zstep:not(:first-child) .zstep-rate {
-    display: block;
-  }
-  .zpipe > .zstep .zstep-l {
-    padding-left: 0;
-  }
-}
-
 /* ---------- breakdown bar + tight legend ---------- */
-
-.bd-bar {
-  display: flex;
-  gap: 2px;
-  height: 28px;
-  border-radius: 6px;
-  overflow: hidden;
-  animation: fade 280ms ease backwards;
-}
-
-.bd-seg {
-  display: flex;
-  align-items: center;
-  flex-basis: 0;
-  min-width: 3px;
-  overflow: hidden;
-}
-
-.bd-seg-l {
-  padding: 0 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bd-seg-l.is-chip {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgb(20 24 29 / 0.55);
-}
-
-.bd-seg.is-unknown .bd-seg-l {
-  color: var(--ink);
-}
-
-.bd-keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-top: 12px;
-  font-size: 0.8125rem;
-}
-
-.bd-keys li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.bd-keys i {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  flex: none;
-}
-
-.bd-keys strong {
-  font-weight: 600;
-}
 
 /* ---------- range bar ---------- */
 
@@ -769,17 +643,6 @@ button,
 
 /* ---------- field completeness: one neutral bar, flagged when low ---------- */
 
-.tfill-bar,
-.tfill-bar.is-ok,
-.tfill-bar.is-warn,
-.tfill-bar.is-bad {
-  background: var(--cat-5);
-}
-
-.tfill-bar.is-low {
-  background: var(--warning);
-}
-
 .tfill-v {
   display: inline-flex;
   align-items: center;
@@ -827,13 +690,6 @@ button,
 }
 
 /* ---------- Data: coverage tiles, progress and states are not status colours ---------- */
-
-.dprog-t span,
-.dprog-t .is-ok,
-.dprog-t .is-warn,
-.dprog-t .is-bad {
-  background: var(--cat-1);
-}
 
 .dstate,
 .dstate.is-done,
@@ -1323,7 +1179,6 @@ button,
 
 /* touch: every target at least 40px tall */
 @media (pointer: coarse) {
-  .orow,
   .am-toggle {
     min-height: 40px;
     align-items: center;
@@ -3482,50 +3337,6 @@ button,
 }
 
 /* ---------- daily bars (follow-ups, campaign days) ---------- */
-.dbars {
-  margin: 4px 0 8px;
-}
-.dbars-read {
-  margin: 0 0 8px;
-  min-height: 1.4em;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-.dbars-plot,
-.dbars-axis {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 3px;
-}
-.dbars-plot {
-  height: 140px;
-  align-items: end;
-  border-bottom: 1px solid var(--line);
-}
-.dbar {
-  display: flex;
-  align-items: flex-end;
-  height: 100%;
-  cursor: default;
-}
-.dbar span {
-  width: 100%;
-  border-radius: 3px 3px 0 0;
-  background: var(--ramp-3); /* the same single hue as the rank bars */
-  opacity: 0.7;
-  transition: opacity 120ms ease;
-}
-.dbar.is-on span {
-  opacity: 1;
-}
-.dbars-axis span {
-  overflow: visible;
-  white-space: nowrap;
-  padding-top: 6px;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
 
 /* ---------- won and lost freshness ---------- */
 .wl-list {
@@ -3592,24 +3403,7 @@ button,
   gap: 10px;
   white-space: nowrap;
 }
-.ce-bar {
-  display: inline-block;
-  width: 96px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--line);
-  overflow: hidden;
-}
-.ce-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--ramp-3);
-}
 @container page (max-width: 640px) {
-  .ce-bar {
-    width: 64px;
-  }
   .ce-pick,
   .ce-pick select {
     width: 100%;
@@ -3686,9 +3480,6 @@ button,
   font-size: 0.8125rem;
   color: var(--ink-2);
 }
-.soc-card .dbars-plot {
-  height: 72px;
-}
 .soc-top {
   margin: 0;
   font-size: 0.875rem;
@@ -3702,10 +3493,6 @@ button,
   }
 }
 /* the last day's label hangs inward, so it never spills past the panel */
-.dbars-axis span:last-child {
-  display: flex;
-  justify-content: flex-end; /* wider than its column, so it overflows to the left */
-}
 
 .notice.unverified {
   display: flex;
@@ -3887,27 +3674,6 @@ button,
   font-size: 0.75rem;
   color: var(--ink-3);
 }
-.dv-t {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface-2);
-}
-.dv-t span {
-  display: block;
-  height: 100%;
-  min-width: 4px;
-  border-radius: 4px;
-  transform-origin: left;
-  animation: bar-in 280ms var(--ease-out) backwards;
-}
-.dv-list.is-back .dv-t span {
-  background: var(--cat-5);
-}
-.dv-list.is-fwd .dv-t span {
-  background: var(--cat-3);
-}
 @container page (max-width: 640px) {
   .dv {
     grid-template-columns: 1fr;
@@ -3919,49 +3685,6 @@ button,
 }
 
 /* ---------- ad enquiries: month columns and campaign meters ---------- */
-.mcols {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  margin: 4px 0 8px;
-  padding: 0;
-  list-style: none;
-}
-.mcols li {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.mcol {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  max-width: 44px;
-  height: 120px;
-}
-.mcol-all {
-  display: flex;
-  align-items: flex-end;
-  width: 100%;
-  min-height: 2px;
-  overflow: hidden;
-  border-radius: 6px 6px 2px 2px;
-  background: color-mix(in oklab, var(--t) 18%, var(--surface));
-}
-.mcol-fu {
-  display: block;
-  width: 100%;
-  background: var(--t);
-}
-.mcol-v {
-  font-size: 0.8125rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.mcol-m {
-  font-size: 0.75rem;
-  color: var(--ink-2);
-}
 .key {
   display: inline-block;
   width: 10px;
@@ -4002,24 +3725,6 @@ button,
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
-}
-.cm-t {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  height: 8px;
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--t) 18%, var(--surface));
-}
-.cm-t span {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--t);
-}
-@media (prefers-reduced-motion: reduce) {
-  .dv-t span {
-    animation: none;
-  }
 }
 
 /* a platform that isn't connected: one line under the live cards */
@@ -4258,16 +3963,6 @@ button,
   }
 }
 /* Marketing: spend and engagement charts side by side */
-.ce-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-}
-@container page (max-width: 900px) {
-  .ce-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .ce-why {
   display: block;
   margin-top: 2px;
@@ -4539,12 +4234,6 @@ button,
 /* ---------- dark: the few places that were drawn for a light page ---------- */
 
 /* lifted category colours are too light for white words: every label sits on a dark chip, as the light ones already do */
-:root[data-theme='dark'] .bd-seg:not(.is-unknown) .bd-seg-l {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgb(0 0 0 / 0.6);
-}
 
 /* the whole page changes colour at once, without every card fading on its own */
 :root.theme-swap *::before,
@@ -5340,98 +5029,6 @@ button,
    Six stations over a band that narrows from enquiry to won deal. Each step's share of the one before
    sits on the band where it narrows. The band reveals left to right once, then three dots keep
    riding it: enquiries moving through. Wide screens only; phones keep the plain list. */
-@container page (min-width: 861px) {
-  .zflow {
-    position: relative;
-    container-type: inline-size;
-    margin-top: 22px;
-  }
-  .zpipe.is-flow {
-    margin: 0;
-    grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr));
-    row-gap: 0;
-  }
-  .zpipe.is-flow .zstep {
-    border-left: 0;
-  }
-  .zpipe.is-flow .zstep {
-    justify-items: center;
-    padding: 0 8px;
-    border: 0;
-    text-align: center;
-  }
-  .zpipe.is-flow .zstep-l {
-    padding-left: 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--ink-2);
-  }
-  .zpipe.is-flow .zstep-n {
-    margin-top: 2px;
-    /* sized by the panel, not the window, so six steps fit a half-width panel */
-    font-size: clamp(1.5rem, calc(30cqi / var(--n, 6)), 2.875rem);
-    font-weight: 650;
-    letter-spacing: -0.03em;
-  }
-  .zpipe.is-flow .zstep-note {
-    color: var(--ink-3);
-  }
-  .zpipe.is-flow .zstep-track {
-    display: none;
-  }
-  /* the step rate rides the band at the narrowing between two stations */
-  .zpipe.is-flow .zstep-rate {
-    position: absolute;
-    z-index: 1;
-    top: calc(100% + 18px + 48px);
-    left: 0;
-    display: inline-flex;
-    margin: 0;
-    padding: 3px 9px;
-    border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--line));
-    border-radius: 999px;
-    background: var(--surface);
-    box-shadow: 0 2px 8px rgb(20 24 29 / 0.12);
-    color: var(--ink);
-    font-size: 0.75rem;
-    font-weight: 650;
-    transform: translate(-50%, -50%);
-  }
-  .zflow-track {
-    position: relative;
-    height: 96px;
-    margin-top: 18px;
-  }
-  .zflow-band {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-  .zflow-shape {
-    animation: zflow-reveal 600ms var(--ease-out) both;
-  }
-  .zflow-dot {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 7px;
-    height: 7px;
-    margin: -3.5px 0 0 -3.5px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.25), 0 0 10px rgb(255 255 255 / 0.7);
-    opacity: 0;
-    animation: zflow-ride 7.2s linear infinite;
-    animation-delay: 0.9s;
-  }
-  .zflow-dot:nth-child(3) {
-    animation-delay: -1.5s;
-  }
-  .zflow-dot:nth-child(4) {
-    animation-delay: -3.9s;
-  }
-}
 
 @keyframes zflow-reveal {
   from {
@@ -5459,91 +5056,7 @@ button,
   }
 }
 
-@container page (max-width: 860px) {
-  .zflow-track {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zflow-shape {
-    animation: none;
-  }
-  .zflow-dot {
-    display: none;
-  }
-}
-
 /* Sales: enquiries in above the line, calls made below it, one shared scale */
-.zdir {
-  font-style: normal;
-  color: var(--muted);
-}
-.zweeks:has(.is-mirror) {
-  position: relative;
-}
-.zweeks:has(.is-mirror)::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(6px + 200px * var(--up, 0.5));
-  height: 1px;
-  background: var(--line-strong);
-  pointer-events: none;
-}
-.zweek-bars.is-mirror {
-  height: 200px;
-  display: grid;
-  grid-template-rows: calc(var(--up, 0.5) * 100%) 1fr;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  gap: 0;
-  border-bottom: 0;
-}
-.zweek-bars.is-mirror .zweek-half {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  justify-content: center;
-  border-radius: 0;
-  animation: none;
-}
-.zweek-bars.is-mirror .zweek-half.is-up {
-  align-items: flex-end;
-  padding-bottom: 1px;
-}
-.zweek-bars.is-mirror .zweek-half.is-down {
-  align-items: flex-start;
-  padding-top: 1px;
-}
-.zweek-bars.is-mirror span.is-enq,
-.zweek-bars.is-mirror span.is-call {
-  width: min(18px, 62%);
-}
-.zweek-bars.is-mirror .is-call {
-  border-radius: 0 0 3px 3px;
-  transform-origin: top;
-}
-.zweek:has(.is-mirror) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.zweek:has(.is-mirror) .zweek-l {
-  display: flex;
-  justify-content: center;
-}
-.zweek.is-now:last-child .zweek-l {
-  display: flex;
-  justify-content: flex-end;
-}
-@container page (max-width: 640px) {
-  .zweek-bars.is-mirror {
-    height: 160px;
-  }
-  .zweeks:has(.is-mirror)::before {
-    top: calc(6px + 160px * var(--up, 0.5));
-  }
-}
 
 /* a filled panel with a treemap gives its spare height to the treemap, not to gaps */
 @container page (min-width: 1031px) {
@@ -5578,19 +5091,6 @@ button,
 }
 
 /* Marketing: weekly cost per lead carries its values on the line */
-.lchart .cpl-val {
-  font-size: 12px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  fill: var(--ink);
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-}
-.lchart .cpl-val.is-low {
-  fill: var(--brand);
-}
 
 /* project cards show the whole project name, wrapping if it has to */
 .proj-card-top {
@@ -5628,38 +5128,6 @@ button,
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
-.dstat-bar {
-  display: flex;
-  gap: 2px;
-  height: 36px;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.dstat-bar span {
-  display: grid;
-  place-items: center;
-  min-width: 28px;
-  flex-basis: 0;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-  transform-origin: left;
-  animation: dstat-in 600ms var(--ease-out) both;
-}
-.dstat-bar .is-ok {
-  background: var(--ok);
-}
-.dstat-bar .is-warn {
-  background: var(--warning);
-}
-.dstat-bar .is-bad {
-  background: var(--critical);
-}
-.dstat-bar .is-soon {
-  color: var(--ink-2);
-  background: repeating-linear-gradient(135deg, var(--line) 0 4px, transparent 4px 8px), var(--bg);
-}
 @keyframes dstat-in {
   from {
     transform: scaleX(0.6);
@@ -5671,16 +5139,6 @@ button,
     grid-template-columns: 1fr;
     gap: 10px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dstat-bar span {
-    animation: none;
-  }
-}
-[data-theme='dark'] .dstat-bar .is-ok,
-[data-theme='dark'] .dstat-bar .is-warn,
-[data-theme='dark'] .dstat-bar .is-bad {
-  color: #0b141c;
 }
 
 /* chat charts: a value on each of a few columns */
@@ -5727,15 +5185,6 @@ button,
 }
 
 /* bars that are categories or future months: one even tone, darker only under the pointer */
-.mbars.is-flat .mbar .mbar-col span {
-  opacity: 0.55;
-}
-.mbars.is-flat .mbar.is-on .mbar-col span {
-  opacity: 0.85;
-}
-.tmix .mbars.is-flat .mbar .mbar-col span {
-  opacity: 1;
-}
 
 /* ---------- page entrance: switching tabs ----------
    One wave, top to bottom, done in under half a second. The page title leads (shortest rise), the
@@ -5801,13 +5250,6 @@ main.app > .kgrid > :nth-child(5) {
 }
 
 /* bars grow from their baseline once their panel has landed (only on a page's first paint) */
-main.app.is-entering
-  :is(.sbar-fill, .obar, .adfu-fill, .rb-t span, .bl-actual, .vbar, .zstep-track span, .tdup-bar, .tfill-bar, .dprog-t span, .dv-t span) {
-  animation: bar-grow 420ms var(--ease-out) calc(var(--d, 0ms) + 120ms) backwards;
-}
-main.app.is-entering .mbar-col span {
-  animation: col-grow 420ms var(--ease-out) calc(var(--d, 0ms) + 120ms) backwards;
-}
 
 @keyframes bar-grow {
   from {
@@ -5825,8 +5267,7 @@ main.app.is-entering .mbar-col span {
   /* the group appears together, without movement */
   main.app > *,
   main.app > .tdy > *,
-  main.app > .kgrid > *,
-  main.app.is-entering :is(.sbar-fill, .obar, .adfu-fill, .rb-t span, .bl-actual, .vbar, .zstep-track span, .tdup-bar, .tfill-bar, .dprog-t span, .dv-t span, .mbar-col span) {
+  main.app > .kgrid > * {
     animation-name: fade;
     animation-delay: 0ms;
   }

@@ -94,6 +94,7 @@ function Projects({ d, period }: { d: MetaOk; period: string }) {
     .map((p) => ({ p, c: cpl(p.spend30, p.leads30) }))
     .filter((x): x is { p: (typeof biz)[number]; c: number } => x.c !== null)
     .sort((a, b) => a.c - b.c)
+  const dearest = ranked.length ? Math.max(ranked[ranked.length - 1].c, avg ?? 0) * 1.05 : 0
   return (
     <section className="proj-cards-wrap" aria-labelledby="proj-h">
       <div className="proj-cards-head">
@@ -108,6 +109,7 @@ function Projects({ d, period }: { d: MetaOk; period: string }) {
           {rupees(ranked[ranked.length - 1].c)}).
         </InShort>
       )}
+      {avg !== null && ranked.length > 0 && <p className="viz-key">On each card: the dot is that project’s cost per lead, the line is the average, and the scale starts at ₹0</p>}
       {d.projects.length === 0 ? (
         <p className="empty muted">No spend in this period.</p>
       ) : (
@@ -144,6 +146,12 @@ function Projects({ d, period }: { d: MetaOk; period: string }) {
                     </dd>
                   </div>
                 </dl>
+                {!p.hiring && dearest > 0 && (
+                  <span className="cpl-track" role="img" aria-label={c === null ? 'No cost per lead yet' : `${rupees(c)} per lead${avg ? `, average ${rupees(avg)}` : ''}`}>
+                    {avg !== null && <span className="cpl-avg" style={{ left: `${(avg / dearest) * 100}%` }} />}
+                    {c !== null && <span className={`cpl-at ${high ? 'is-high' : ''}`} style={{ left: `${(c / dearest) * 100}%` }} />}
+                  </span>
+                )}
               </li>
             )
           })}
@@ -406,7 +414,7 @@ export default function MarketingPage() {
                 </InShort>
               )}
               <ZPipeline
-                flow
+                per100
                 label="From seen to lead"
                 changed={[]}
                 steps={funnelSteps(d.funnel, s.funnelSpend)}

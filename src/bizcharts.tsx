@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Breakdown } from './breakdown'
 import { StatusIcon } from './ui'
 import { Check, ExternalLink, FileSpreadsheet } from 'lucide-react'
 import type { Count, SourceRef, Stage } from '../api/excel'
 import { ago, compactRupees, count, rupees, shortDate } from './meta'
 import { Nil } from './bits'
+import { Blocks, Dots, HeatDays, Ticks } from './viz'
 
 /* Pipeline stages are ordered, so they use one blue ramp light → dark (dataviz ordinal ramp, step 250 → 650).
    Lost is a warm grey; "Not mentioned" is a pale outline so gaps in the sheet stay visible. */
@@ -13,11 +14,11 @@ export const STAGE_COLOR: Record<Stage, string> = {
   'In discussion': 'var(--ramp-2)',
   'Site visit': 'var(--ramp-3)',
   Negotiation: 'var(--ramp-4)',
-  'On hold': '#cbb27a',
+  'On hold': 'var(--cat-6)',
   Closed: 'var(--ramp-5)',
-  Lost: '#8f897e',
+  Lost: 'var(--cat-5)',
   'Not mentioned': 'var(--hatch)',
-  Other: '#d6d1c7',
+  Other: 'var(--cat-unknown)',
 }
 export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Negotiation', 'On hold', 'Closed', 'Lost', 'Not mentioned', 'Other']
 
@@ -25,7 +26,6 @@ export const STAGE_ORDER: Stage[] = ['New', 'In discussion', 'Site visit', 'Nego
 
 export function StageBars({ stages, raw, total }: { stages: { stage: Stage; count: number }[]; raw: Count[]; total: number }) {
   const [open, setOpen] = useState<Stage | null>(null)
-  const peak = Math.max(1, ...stages.map((s) => s.count))
   const ordered = STAGE_ORDER.map((st) => stages.find((s) => s.stage === st)).filter((x): x is { stage: Stage; count: number } => !!x)
   return (
     <ul className="sbars">
@@ -40,12 +40,7 @@ export function StageBars({ stages, raw, total }: { stages: { stage: Stage; coun
           >
             <button className="sbar-btn" onClick={() => setOpen(open === s.stage ? null : s.stage)} aria-expanded={open === s.stage}>
               <span className="sbar-label">{s.stage}</span>
-              <span className="sbar-track" aria-hidden>
-                <span
-                  className={`sbar-fill ${s.stage === 'Not mentioned' ? 'is-empty' : ''}`}
-                  style={{ width: `${(s.count / peak) * 100}%`, background: STAGE_COLOR[s.stage] }}
-                />
-              </span>
+              <Ticks share={total ? s.count / total : 0} of={1} color={s.stage === 'Not mentioned' ? 'var(--cat-unknown)' : STAGE_COLOR[s.stage]} />
               <span className="sbar-val">
                 {s.count}
                 <span className="muted"> · {total ? Math.round((s.count / total) * 100) : 0}%</span>
@@ -63,58 +58,44 @@ export function StageBars({ stages, raw, total }: { stages: { stage: Stage; coun
   )
 }
 
-/* ---------- owner scoreboard: one stacked bar per person, by stage ---------- */
+/* ---------- who holds what: people down, stages across, darker where there are more leads ---------- */
 
 export function OwnerStack({ owners }: { owners: { owner: string; total: number; stages: Partial<Record<Stage, number>> }[] }) {
-  const [hover, setHover] = useState<string | null>(null)
-  useEffect(() => {
-    if (!hover) return
-    const off = () => setHover(null)
-    window.addEventListener('scroll', off, { passive: true })
-    return () => window.removeEventListener('scroll', off)
-  }, [hover])
-  const peak = Math.max(1, ...owners.map((o) => o.total))
   const used = STAGE_ORDER.filter((st) => owners.some((o) => o.stages[st]))
+  const peak = Math.max(1, ...owners.flatMap((o) => used.map((st) => o.stages[st] ?? 0)))
+  const level = (n: number) => (n ? Math.min(5, Math.ceil((n / peak) * 5)) : 0)
+  if (!owners.length) return <p className="viz-empty">No owner is named in the sheet yet.</p>
   return (
-    <div className="ostack">
-      <ul>
-        {owners.map((o) => (
-          <li
-            key={o.owner}
-            className={`orow ${hover === o.owner ? 'is-on' : ''}`}
-            tabIndex={0}
-            aria-label={`${o.owner}: ${o.total} leads. ${used.filter((st) => o.stages[st]).map((st) => `${st} ${o.stages[st]}`).join(', ')}`}
-            onMouseEnter={() => setHover(o.owner)}
-            onMouseLeave={() => setHover(null)}
-            onFocus={() => setHover(o.owner)}
-            onBlur={() => setHover(null)}
-          >
-            <span className="oname">{o.owner}</span>
-            <span className="obar" style={{ width: `${(o.total / peak) * 100}%` }} aria-hidden>
-              {used.map((st) =>
-                o.stages[st] ? <span key={st} className="oseg" style={{ flexGrow: o.stages[st], background: STAGE_COLOR[st] }} title={`${st}: ${o.stages[st]}`} /> : null,
-              )}
-            </span>
-            <span className="ototal">{o.total}</span>
-            {hover === o.owner && (
-              <span className="otip" aria-hidden>
-                {used.filter((st) => o.stages[st]).map((st) => (
-                  <span key={st}>
-                    <i style={{ background: STAGE_COLOR[st] }} /> {st} {o.stages[st]}
-                  </span>
-                ))}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="slegend">
-        {used.map((st) => (
-          <span key={st}>
-            <i style={{ background: STAGE_COLOR[st] }} className={st === 'Not mentioned' ? 'is-empty' : ''} /> {st}
-          </span>
-        ))}
-      </p>
+    <div className="mx-wrap" role="region" aria-label="Leads by owner and stage" tabIndex={0}>
+      <table className="mx" style={{ '--n': used.length } as CSSProperties}>
+        <thead>
+          <tr>
+            <th scope="col">Owner</th>
+            {used.map((st) => (
+              <th key={st} scope="col">
+                {st}
+              </th>
+            ))}
+            <th scope="col">All</th>
+          </tr>
+        </thead>
+        <tbody>
+          {owners.map((o) => (
+            <tr key={o.owner}>
+              <th scope="row">{o.owner}</th>
+              {used.map((st) => {
+                const n = o.stages[st] ?? 0
+                return (
+                  <td key={st} title={`${o.owner}, ${st}: ${n}`}>
+                    <span className={`mx-c l${level(n)}`}>{n || <span className="sr-only">0</span>}</span>
+                  </td>
+                )
+              })}
+              <td className="mx-all">{o.total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -128,7 +109,8 @@ export function FollowUps({
   f: { overdue: number; today: number; next7: number; later: number; none: number }
   calendar: { date: string; count: number }[]
 }) {
-  const peak = Math.max(1, ...calendar.map((c) => c.count))
+  // one dot is one follow-up, unless a day has more than ten
+  const per = Math.max(1, Math.ceil(Math.max(0, ...calendar.map((c) => c.count)) / 10))
   const tiles = [
     { k: 'overdue', label: 'Overdue', n: f.overdue, tone: f.overdue ? 'bad' : 'plain' },
     { k: 'today', label: 'Due today', n: f.today, tone: 'plain' },
@@ -155,8 +137,10 @@ export function FollowUps({
           const dow = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow', timeZone: 'Asia/Kolkata' }).format(d)
           return (
             <div key={c.date} className={`fday ${i === 0 ? 'is-today' : ''}`} title={`${shortDate(c.date)}: ${c.count} follow-up${c.count === 1 ? '' : 's'}`}>
-              <span className="fday-bar">
-                <span style={{ height: c.count ? `${20 + (c.count / peak) * 80}%` : '0%' }} />
+              <span className="fday-dots">
+                {Array.from({ length: Math.ceil(c.count / per) }, (_, k) => (
+                  <i key={k} />
+                ))}
               </span>
               <span className="fday-n">{c.count || ''}</span>
               <span className="fday-d">{dow}</span>
@@ -165,6 +149,7 @@ export function FollowUps({
           )
         })}
       </div>
+      <p className="viz-key">Next 14 days · one dot is {per === 1 ? 'one follow-up' : `up to ${per} follow-ups`}</p>
     </div>
   )
 }
@@ -179,9 +164,7 @@ export function AdFollowUp({ projects }: { projects: { project: string; leads: n
         return (
           <li key={p.project} className="adfu-row">
             <span className="adfu-name">{p.project}</span>
-            <span className="adfu-track" role="img" aria-label={`${p.project}: ${p.followedUp} of ${p.leads} followed up`}>
-              <span className="adfu-fill" style={{ width: `${pct * 100}%` }} />
-            </span>
+            <Ticks share={pct} of={1} label={`${p.project}: ${p.followedUp} of ${p.leads} followed up`} />
             <span className="adfu-val">
               <strong>{Math.round(pct * 100)}%</strong>
               <span className="muted">
@@ -196,64 +179,14 @@ export function AdFollowUp({ projects }: { projects: { project: string; leads: n
   )
 }
 
-/* ---------- simple single-hue bars (months, requirements) ---------- */
+/* ---------- amounts by month or by size, and counts by day ---------- */
 
-/** latest: the last bar is the current period and stands out; off for categories or future months */
-export function MiniBars({ items, format = count, latest = true }: { items: { label: string; value: number }[]; format?: (n: number) => string; latest?: boolean }) {
-  const [hover, setHover] = useState<number | null>(null)
-  const peak = Math.max(1, ...items.map((i) => i.value))
-  return (
-    <div className={`mbars ${latest ? '' : 'is-flat'}`} onMouseLeave={() => setHover(null)}>
-      {items.map((it, i) => (
-        <div key={it.label} className={`mbar ${hover === i ? 'is-on' : ''}`} onMouseEnter={() => setHover(i)}>
-          <span className="mbar-v">{format(it.value)}</span>
-          <span className="mbar-col">
-            <span style={{ height: `${Math.max(4, (it.value / peak) * 100)}%` }} />
-          </span>
-          <span className="mbar-l">{it.label}</span>
-        </div>
-      ))}
-    </div>
-  )
+/** latest: the last column is the current period, still running; off for categories or future months */
+export function MiniBars({ items, format = count, latest = true, label = 'Amounts', noun }: { items: { label: string; value: number }[]; format?: (n: number) => string; latest?: boolean; label?: string; noun?: string }) {
+  return <Blocks items={items} format={format} running={latest} label={label} noun={noun} />
 }
 
-/* ---------- one bar per day (30 days): a label once a week, the value on hover ---------- */
-
-const dayLabel = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
-
-export function DailyBars({ days, noun, format = count }: { days: { date: string; value: number }[]; noun: string; format?: (n: number) => string }) {
-  const [hover, setHover] = useState<number | null>(null)
-  const peak = Math.max(1, ...days.map((d) => d.value))
-  const total = days.reduce((s, d) => s + d.value, 0)
-  const on = hover === null ? null : days[hover]
-  return (
-    <figure className="dbars" aria-label={`${format(total)} ${noun} over ${days.length} days, ${dayLabel(days[0].date)} to ${dayLabel(days[days.length - 1].date)}`}>
-      <p className="dbars-read" aria-hidden>
-        {on ? (
-          <>
-            <strong>{format(on.value)}</strong> {noun} on {dayLabel(on.date)}
-          </>
-        ) : (
-          <>
-            Peak <strong>{format(peak === 1 && total === 0 ? 0 : peak)}</strong> in a day · point at a day
-          </>
-        )}
-      </p>
-      <div className="dbars-plot" onMouseLeave={() => setHover(null)} aria-hidden>
-        {days.map((d, i) => (
-          <span key={d.date} className={`dbar ${hover === i ? 'is-on' : ''} ${d.value === 0 ? 'is-zero' : ''}`} onMouseEnter={() => setHover(i)}>
-            <span style={{ height: `${d.value ? Math.max(4, (d.value / peak) * 100) : 0}%` }} />
-          </span>
-        ))}
-      </div>
-      <div className="dbars-axis" aria-hidden>
-        {days.map((d, i) => (
-          <span key={d.date}>{(days.length - 1 - i) % 7 === 0 ? dayLabel(d.date) : ''}</span>
-        ))}
-      </div>
-    </figure>
-  )
-}
+export const DailyBars = HeatDays
 
 export function RankBars({ items }: { items: { label: string; count: number }[] }) {
   const peak = Math.max(1, ...items.map((i) => i.count))
@@ -262,9 +195,7 @@ export function RankBars({ items }: { items: { label: string; count: number }[] 
       {items.map((it) => (
         <li key={it.label}>
           <span className="rb-l">{it.label}</span>
-          <span className="rb-t" aria-hidden>
-            <span style={{ width: `${(it.count / peak) * 100}%` }} />
-          </span>
+          {peak <= 12 ? <Dots n={it.count} color={it.count === peak ? 'var(--ramp-4)' : 'var(--ramp-2)'} /> : <Ticks share={it.count / peak} color={it.count === peak ? 'var(--ramp-4)' : 'var(--ramp-2)'} />}
           <span className="rb-v">{count(it.count)}</span>
         </li>
       ))}
@@ -386,10 +317,7 @@ export function BudgetBullets({ rows }: { rows: { project: string; plan: number;
         return (
           <li key={r.project} className="bullet">
             <span className="bl-name">{r.project}</span>
-            <span className="bl-track" role="img" aria-label={`${r.project}: planned ${rupees(r.plan)}, spent ${r.actual !== null ? rupees(r.actual) : 'unknown'}`}>
-              <span className="bl-plan" style={{ width: `${(r.plan / peak) * 100}%` }} />
-              {r.actual !== null && <span className={`bl-actual ${used !== null && used > 1 ? 'is-over' : ''}`} style={{ width: `${(r.actual / peak) * 100}%` }} />}
-            </span>
+            <Ticks share={(r.actual ?? 0) / peak} of={r.plan / peak} mark={r.plan / peak} over label={`${r.project}: planned ${rupees(r.plan)}, spent ${r.actual !== null ? rupees(r.actual) : 'unknown'}`} />
             <span className="bl-val">
               <strong>{r.actual !== null ? compactRupees(r.actual) : '—'}</strong>
               <span className="muted"> of {compactRupees(r.plan)}</span>

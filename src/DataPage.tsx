@@ -1,3 +1,4 @@
+import { Ticks } from './viz'
 import { useState } from 'react'
 import { ChevronRight, Database, ExternalLink, Info } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
@@ -119,9 +120,7 @@ function Progress({ label, done, total, note, tone }: { label: string; done: num
         <span>{label}</span>
         <strong>{pctText(p)}</strong>
       </div>
-      <span className="dprog-t" aria-hidden>
-        <span className={`is-${tone}`} style={{ width: `${Math.max(p, 0.6)}%` }} />
-      </span>
+      <Ticks share={Math.max(p, 0.6) / 100} of={1} color={tone === 'ok' ? undefined : tone === 'warn' ? 'var(--warning)' : 'var(--critical)'} />
       <span className="muted dprog-note">{note}</span>
     </div>
   )
@@ -206,9 +205,7 @@ export default function DataPage() {
                   {count(INV.parcelsSaved)} of {count(INV.parcelsExpected)} statewide parcels on the map
                 </span>
               </div>
-              <span className="dprog-t is-big" aria-hidden>
-                <span className="is-ok" style={{ width: `${parcelPct}%` }} />
-              </span>
+              <Ticks share={parcelPct / 100} of={1} />
               <div className="fup-tiles dtiles">
                 <div className="fup-tile is-plain">
                   <span className="fup-n">33</span>
@@ -286,9 +283,7 @@ export default function DataPage() {
                         {f.label}
                         <span className="muted dfold-holds">{f.holds}</span>
                       </span>
-                      <span className="rb-t" aria-hidden>
-                        <span style={{ width: `${Math.max(0.8, (f.count / TGRAC_FOLDERS[0].count) * 100)}%` }} />
-                      </span>
+                      <Ticks share={Math.max(0.008, f.count / TGRAC_FOLDERS[0].count)} />
                       <span className="rb-v" title={count(f.count)}>
                         {short(f.count)}
                       </span>
@@ -473,13 +468,16 @@ export default function DataPage() {
               <strong>{SUMMARY.find((x) => x.id === 'done')?.n ?? 0}</strong>
               <span>of {ROWS.length} sources complete</span>
             </p>
-            <div className="dstat-bar" role="img" aria-label={SUMMARY.map((x) => `${x.n} ${x.label.toLowerCase()}`).join(', ')}>
+            <div className="dstat-sq" role="img" aria-label={SUMMARY.map((x) => `${x.n} ${x.label.toLowerCase()}`).join(', ')}>
               {SUMMARY.map((x) => (
-                <span key={x.id} className={`is-${x.level}`} style={{ flexGrow: x.n }} title={`${x.n} ${x.label.toLowerCase()}`}>
-                  {x.n}
+                <span key={x.id} className="dstat-set" title={`${x.n} ${x.label.toLowerCase()}`}>
+                  {Array.from({ length: x.n }, (_, i) => (
+                    <i key={i} className={`is-${x.level}`} />
+                  ))}
                 </span>
               ))}
             </div>
+            <p className="viz-key">One square is one source</p>
           </div>
           <ul className="dsum" aria-label="Sources by state">
             {SUMMARY.map((x) => (

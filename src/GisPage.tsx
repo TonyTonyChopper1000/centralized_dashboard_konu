@@ -4,6 +4,7 @@ import { Check, Map as MapIcon, Search, TriangleAlert } from 'lucide-react'
 import { useLiveTeams } from './shared'
 import { AlertList, InShort, KpiCard, KpiGrid, PageHeader, SnapshotPill, StatusIcon } from './ui'
 import { useChartHover } from './hover'
+import { Ticks } from './viz'
 import { shortDate } from './meta'
 import { DISTRICTS, DONE, GIS_AS_OF, GIS_DETAIL, GIS_SOURCE, GIS_TOTALS as T, MISSING, NAWABPET, ORR_DISTRICTS, SETS, TS_MANDALS } from './gis'
 
@@ -76,6 +77,51 @@ type Sort = 'parcels' | 'gaps'
 
 const TOP = 10
 
+/* every district as a dot: further right is bigger, higher up has more parcels with no number */
+function DistrictMap({ on, pick, avg, shown }: { on: string | null; pick: (name: string | null) => void; avg: number; shown: string[] }) {
+  const xTop = Math.ceil(Math.max(...DISTRICTS.map((d) => d.parcels)) / 50000) * 50000
+  const yTop = Math.ceil((Math.max(...DISTRICTS.map((d) => d.noNumber / d.parcels)) * 100) / 2) * 2
+  const at = (d: (typeof DISTRICTS)[number]) => ({ left: `${(d.parcels / xTop) * 100}%`, bottom: `${((d.noNumber / d.parcels) * 100 * 100) / yTop}%` })
+  const big = DISTRICTS.reduce((a, b) => (b.parcels > a.parcels ? b : a)).name
+  const gap = DISTRICTS.reduce((a, b) => (b.noNumber / b.parcels > a.noNumber / a.parcels ? b : a)).name
+  // every dot can be read here, not only the ten in the list
+  const [own, setOwn] = useState<string | null>(null)
+  const at1 = own ?? on
+  const named = at1 ? [at1] : [big, gap]
+  return (
+    <figure className="sc">
+      <figcaption className="sc-y">Share with no survey number</figcaption>
+      <div className="sc-body">
+        <div className="sc-ticks" aria-hidden>
+          <span>{yTop}%</span>
+          <span>{yTop / 2}%</span>
+          <span>0%</span>
+        </div>
+        <div className="sc-plot" role="img" aria-label={`${DISTRICTS.length} districts by size and share with no survey number. ${big} is the biggest; ${gap} has the largest share with no number. The list beside this chart has every value.`} onPointerLeave={() => {
+            setOwn(null)
+            pick(null)
+          }}>
+          <span className="sc-avg" style={{ bottom: `${(avg * 100 * 100) / yTop}%` }} />
+          {DISTRICTS.map((d) => (
+            <span key={d.name} className={`sc-dot ${at1 === d.name ? 'is-on' : ''} ${named.includes(d.name) ? 'is-named' : ''} ${d.noNumber / d.parcels >= 0.045 ? 'is-high' : ''} ${at1 && at1 !== d.name ? 'is-dim' : ''}`} style={at(d)} onPointerEnter={() => {
+                setOwn(d.name)
+                pick(shown.includes(d.name) ? d.name : null)
+              }}>
+              {named.includes(d.name) && <span className={`sc-name ${d.parcels / xTop > 0.7 ? 'is-end' : ''}`}>{d.name}{at1 === d.name && `: ${fmt.format(d.parcels)}, ${p1((d.noNumber / d.parcels) * 100)} blank`}</span>}
+            </span>
+          ))}
+        </div>
+        <div className="sc-x" aria-hidden>
+          <span>0</span>
+          <span>{fmt.format(xTop / 2)}</span>
+          <span>{fmt.format(xTop)}</span>
+        </div>
+      </div>
+      <p className="viz-key">Further right: more parcels. Orange: 4.5% or more with no number. Dashed line: state average {p1(avg * 100)}.</p>
+    </figure>
+  )
+}
+
 function DistrictBars() {
   const [sort, setSort] = useState<Sort>('parcels')
   const share = (d: (typeof DISTRICTS)[number]) => d.noNumber / d.parcels
@@ -107,6 +153,8 @@ function DistrictBars() {
           </span>
         </p>
       </div>
+      <div className="dsplit">
+      <DistrictMap on={hover} pick={setHover} avg={avg} shown={rows.map((r) => r.name)} />
       <ul className="vbars" {...keys} aria-label="Districts. Use the arrow keys to read each district.">
         {rows.map((d) => {
           const parts = [
@@ -149,6 +197,7 @@ function DistrictBars() {
           )
         })}
       </ul>
+      </div>
       {sorted.length > TOP && (
         <button className="btn vb-more" onClick={() => setAll((v) => !v)} aria-expanded={all}>
           {all ? `Show the top ${TOP}` : `Show all ${sorted.length} districts`}
@@ -173,9 +222,7 @@ function CountBars({ rows: all, color, top, noun }: { rows: { name: string; parc
         {rows.map((r) => (
           <li key={r.name}>
             <span className="rb-l">{r.name}</span>
-            <span className="rb-t" aria-hidden>
-              <span style={{ width: `${(r.parcels / peak) * 100}%`, background: color }} />
-            </span>
+            <Ticks share={r.parcels / peak} color={color} />
             <span className="rb-v">
               {fmt.format(r.parcels)}
               <span className="muted gbars-gap"> · {p1(pct(r.noNumber, r.parcels))} blank</span>

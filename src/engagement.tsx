@@ -3,7 +3,7 @@
    the last-30-day daily series the Meta function returns. */
 import { useId, useState } from 'react'
 import { ChartSource } from './shared'
-import { DailyBars } from './bizcharts'
+import { PairDays, Ticks } from './viz'
 import { InShort, StatusIcon } from './ui'
 import { Nil } from './bits'
 import { compactRupees, count, rupees, shortDate, type MetaOk } from './meta'
@@ -86,16 +86,13 @@ export function CampaignDays({ d, period = "Last 30 days" }: { d: MetaOk; period
       ) : (
         <p className="zhint">Nothing was spent in the last 30 days.</p>
       )}
-      <div className="ce-pair">
-        <div>
-          <h3 className="sub-h">Spent each day</h3>
-          <DailyBars days={days.map((date, i) => ({ date, value: spend[i] }))} noun="spent" format={compactRupees} />
-        </div>
-        <div>
-          <h3 className="sub-h">Engagement each day</h3>
-          <DailyBars days={days.map((date, i) => ({ date, value: eng[i] }))} noun="engagements" />
-        </div>
-      </div>
+      {(total > 0 || totalEng > 0) && (
+        <PairDays
+          dates={days}
+          up={{ name: 'spent', values: spend, format: compactRupees, color: 'var(--ramp-4)' }}
+          down={{ name: 'engagements', values: eng, format: count, color: 'var(--cat-3)' }}
+        />
+      )}
       <ChartSource from="Meta Ads" detail="daily campaign insights: spend and post engagement" />
     </section>
   )
@@ -172,9 +169,7 @@ export function EngagementTable({ d, period = "Last 30 days" }: { d: MetaOk; per
                     <Nil />
                   ) : (
                     <span className="ce-cpe">
-                      <span className="ce-bar" aria-hidden>
-                        <span style={{ width: `${Math.max(3, (r.cpe / worst) * 100)}%` }} />
-                      </span>
+                      <Ticks share={r.cpe / worst} color={r.gap ? 'var(--warning)' : 'var(--ramp-3)'} />
                       {each(r.cpe)}
                     </span>
                   )}
