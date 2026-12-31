@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ALERTS, TEAMS, type Alert, type Status, type Team, type TeamId } from './data'
+import { googleAlerts, useGoogle } from './google'
 import { liveMarketingAlerts, liveMarketingTeam, useMeta } from './meta'
 import { liveBizAlerts, liveFinanceTeam, liveSalesTeam, useBusiness } from './business'
 import { liveZohoAlerts, useZoho, withZoho } from './zoho'
@@ -47,10 +48,11 @@ export const STATUS_WORD: Record<Status, string> = { ok: 'On track', warn: 'Watc
 
 export const teamById = (id: TeamId) => TEAMS.find((t) => t.id === id) as Team
 
-/* Teams and alerts with live sources swapped in. Marketing comes from Meta Ads;
+/* Teams and alerts with live sources swapped in. Marketing comes from Meta Ads and Google Ads;
    while it loads or fails it says so, and never falls back to sample numbers. */
 export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   const meta = useMeta()
+  const google = useGoogle()
   const biz = useBusiness()
   const zoho = useZoho()
   const pending = (t: Team, failed: boolean, what: string): Team => ({
@@ -66,7 +68,13 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   ]
   const teams = TEAMS.map((t) => {
     if (t.id === 'sales' && biz.data && zoho.data) return withZoho(liveSalesTeam(t, biz.data), zoho.data, zohoAlerts)
-    if (t.id === 'marketing') return meta.data ? liveMarketingTeam(t, meta.data) : pending(t, !!meta.error, 'Meta data')
+    if (t.id === 'marketing') {
+      const team = meta.data ? liveMarketingTeam(t, meta.data) : pending(t, !!meta.error, 'Meta data')
+      // a worse Google alert leads; otherwise Meta's own status stands
+      const g = google.ads ? googleAlerts(google.ads) : []
+      const worst = g.find((a) => a.level === 'bad') ?? g[0]
+      return worst && meta.data && team.status !== 'bad' && (team.status === 'ok' || worst.level === 'bad') ? { ...team, status: worst.level, headline: worst.text } : team
+    }
     if (t.id === 'sales') return biz.data ? liveSalesTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
     if (t.id === 'finance') return biz.data ? liveFinanceTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
     // snapshot teams: an open Act now alert always shows on the team, whatever status src/data.ts gives it
@@ -76,6 +84,8 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
   const alerts = [
     ...(meta.data ? liveMarketingAlerts(meta.data) : []),
     ...(meta.error ? [{ id: 'meta-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Meta Ads data could not load', ago: 'just now', source: 'Meta Ads' }] : []),
+    ...(google.ads ? googleAlerts(google.ads) : []),
+    ...(google.error ? [{ id: 'google-error', team: 'marketing' as TeamId, level: 'warn' as const, text: 'Google Ads data could not load', ago: 'just now', source: 'Google Ads' }] : []),
     ...(biz.data ? liveBizAlerts(biz.data) : []),
     ...(biz.error ? [{ id: 'biz-error', team: 'sales' as TeamId, level: 'warn' as const, text: 'Sales sheets could not load', ago: 'just now', source: 'Team sheets' }] : []),
     ...zohoAlerts,

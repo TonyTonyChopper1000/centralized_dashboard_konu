@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, Maximize2, MessageCircle, Mic, Minimize2, Square, SquarePen, X } from 'lucide-react'
 import { DOCK, closeAssistant, useAssistant, useMedia } from './assistant'
+import { useGoogle } from './google'
 import { useMeta } from './meta'
 import { useLiveTeams, type Route } from './shared'
 import { useBusiness } from './business'
@@ -87,16 +88,17 @@ function useAsk() {
   const meta = useMeta()
   const biz = useBusiness()
   const zoho = useZoho()
-  const now = useRef({ teams, alerts, meta, biz, zoho })
+  const google = useGoogle()
+  const now = useRef({ teams, alerts, meta, google, biz, zoho })
   useLayoutEffect(() => {
-    now.current = { teams, alerts, meta, biz, zoho }
+    now.current = { teams, alerts, meta, google, biz, zoho }
   })
   const snap = useRef<{ data: unknown; today: string; at: number } | null>(null)
 
   const ask = async (history: { role: 'user' | 'assistant'; content: string }[], onText: (t: string) => void, signal: AbortSignal) => {
     // answers in one chat work from the same figures, until those figures are 30 minutes old
     if (!snap.current || tooOld(snap.current.at)) {
-      const read = [now.current.zoho, now.current.biz, now.current.meta].map((s) => s.checkedAt ?? Date.now())
+      const read = [now.current.zoho, now.current.biz, now.current.meta, now.current.google].map((s) => s.checkedAt ?? Date.now())
       snap.current = { data: await dashboardSnapshot(now.current), today: todayLabel(), at: Math.min(...read) }
     }
     const res = await apiFetch('/api/chat', {

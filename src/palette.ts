@@ -21,7 +21,7 @@ export const SLOTS = [CAT.blue, CAT.violet, CAT.teal, CAT.magenta, CAT.slate, CA
 const UNKNOWN_LABELS = /^(not mentioned|unknown|not typed|other reasons|none|—|-|n\/a)$/i
 export const isUnknown = (label: string) => UNKNOWN_LABELS.test(label.trim())
 
-/* Projects (Meta Ads campaign names → api/meta.ts PROJECTS) and portals / lead sources.
+/* Projects (Meta Ads campaign names → api/_projects.ts) and portals / lead sources.
    One fixed slot each, the same everywhere. */
 const FIXED: Record<string, string> = {
   // projects

@@ -3,7 +3,9 @@ import { ChartSource } from './shared'
 import { ProjectDays, WeeklyCpl } from './charts'
 import { ZPipeline } from './zohocharts'
 import { CampaignDays, EngagementTable } from './engagement'
-import { SocialEngagement } from './social'
+import { refreshSocial, SocialEngagement } from './social'
+import { GoogleAds } from './googleads'
+import { googleProjects, refreshGoogle, useGoogle } from './google'
 import { MonthByMonth } from './monthly'
 import { FilterBar, projectsOf, scopeLabel, scopeMeta, useMarketingFilter, type MFilter, type Scoped } from './mfilter'
 import { Megaphone, RefreshCw } from 'lucide-react'
@@ -18,7 +20,6 @@ import {
   count,
   cpl,
   leadCost,
-  marketingStatus,
   refreshMeta,
   rupees,
   shortDate,
@@ -37,7 +38,7 @@ function Figures({ s, f, changed }: { s: Scoped; f: MFilter; changed: string[] }
   const paused = running.campaigns === 0
   return (
     <KpiGrid label="Marketing numbers">
-      <KpiCard changed={changed.includes('spend')} label={`Ad spend, ${f.days} days`} value={rupees(now.spend)} note={before ? `${prev} ${rupees(before.spend)}` : 'Meta returns 90 days, so there is no earlier period'} />
+      <KpiCard changed={changed.includes('spend')} label={`Meta ad spend, ${f.days} days`} value={rupees(now.spend)} note={before ? `${prev} ${rupees(before.spend)}` : 'Meta returns 90 days, so there is no earlier period'} />
       {hiringOnly ? (
         <KpiCard changed={changed.includes('hiring')} label={`Hiring applicants, ${f.days} days`} value={count(now.hiring)} note={before ? `${prev} ${count(before.hiring)}` : ' '} />
       ) : (
@@ -55,14 +56,14 @@ function Figures({ s, f, changed }: { s: Scoped; f: MFilter; changed: string[] }
       )}
       <KpiCard
         changed={changed.includes('running')}
-        label="Ads running now"
+        label="Meta ads running now"
         value={`${running.campaigns} of ${running.total}`}
         note={paused ? (f.project ? 'None running' : s.v.lastSpendDate ? `Last spend ${shortDate(s.v.lastSpendDate)}` : 'None yet') : f.project ? f.project : `${s.v.running.adSets} ad sets`}
         tone={paused ? 'warn' : undefined}
       />
       <KpiCard
         changed={changed.includes('budget')}
-        label="Daily budget live"
+        label="Daily Meta budget live"
         value={rupees(running.dailyBudget)}
         note={paused ? 'All paused' : `About ${rupees(running.dailyBudget * 30)} a month`}
         tone={paused ? 'warn' : undefined}
@@ -174,7 +175,7 @@ function Campaigns({ d }: { d: MetaOk }) {
       <div className="panel-head">
         <div>
           <h2 id="camp-h" className="panel-title">
-            Campaigns
+            Meta campaigns
           </h2>
           <p className="muted panel-sub">{all ? `All ${d.campaigns.length}` : 'Running or spent in the last 30 days'}</p>
         </div>
@@ -267,13 +268,17 @@ function Edits({ d, changed }: { d: MetaOk; changed: boolean }) {
 
 export default function MarketingPage() {
   const meta = useMeta()
-  const { alerts } = useLiveTeams()
+  const google = useGoogle()
+  const { alerts, teams } = useLiveTeams()
+  const team = teams.find((t) => t.id === 'marketing')!
   const full = meta.data
   const [f, setF] = useMarketingFilter()
   const s = full ? scopeMeta(full, f) : null
   const d = s?.v ?? null // the data cut to the filter; header and alerts use the full data
   const period = scopeLabel(f)
-  const status = full ? marketingStatus(full) : null
+  const busy = meta.loading || google.loading
+  const projects = full ? projectsOf(full) : []
+  if (google.ads) for (const name of googleProjects(google.ads)) if (!projects.includes(name)) projects.push(name)
   const mAlerts = alerts.filter((a) => a.team === 'marketing')
   // weeks that had leads, with their cost per lead, oldest first
   const weeks = (d?.weekly ?? []).map((w) => ({ week: w.week, c: cpl(w.spend, w.leads) })).filter((w): w is { week: string; c: number } => w.c !== null)
@@ -284,12 +289,12 @@ export default function MarketingPage() {
       <PageHeader
         icon={Megaphone}
         title="Marketing"
-        status={status?.status ?? 'warn'}
-        reason={status ? status.headline : meta.error ? 'Meta data unavailable' : 'Loading Meta data…'}
+        status={team.status}
+        reason={team.headline}
         fresh={<LivePill checkedAt={meta.checkedAt} error={meta.error} loading={meta.loading} extra={d ? `Meta Ads · ${d.account.name}` : 'Meta Ads'} />}
         actions={
-          <button className="btn" onClick={() => refreshMeta(true)} disabled={meta.loading} aria-busy={meta.loading}>
-            <RefreshCw size={15} aria-hidden className={meta.loading ? 'spin' : ''} /> {meta.loading ? 'Checking' : 'Refresh'}
+          <button className="btn" onClick={() => { void refreshMeta(true); void refreshGoogle(true); void refreshSocial(true) }} disabled={busy} aria-busy={busy}>
+            <RefreshCw size={15} aria-hidden className={busy ? 'spin' : ''} /> {busy ? 'Checking' : 'Refresh'}
           </button>
         }
       />
@@ -317,7 +322,7 @@ export default function MarketingPage() {
 
       {d && full && s && (
         <>
-          <FilterBar f={f} setF={setF} projects={projectsOf(full)} />
+          <FilterBar f={f} setF={setF} projects={projects} />
 
           <Figures s={s} f={f} changed={meta.changedKeys} />
 
@@ -329,17 +334,30 @@ export default function MarketingPage() {
             label="On this page"
             items={[
               { id: 'mg0', label: 'Social media' },
-              { id: 'mg1', label: 'Ad spend' },
+              { id: 'mgg', label: 'Google Ads' },
+              { id: 'mg1', label: 'Meta spend' },
               { id: 'mg2', label: 'Spend to leads' },
               { id: 'mg3', label: 'Campaigns' },
             ]}
           />
 
+        </>
+      )}
+
+      {/* these two read their own sources, so they stay when Meta Ads can't be read */}
+      {(d || meta.error) && (
+        <>
           <Group id="mg0" title="Social media" summary="Followers and how people engage with our own posts, not the paid ads. The filters above don’t change this section.">
             <SocialEngagement />
           </Group>
 
-          <Group id="mg1" title="Where the ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
+          <GoogleAds f={f} meta={s} />
+        </>
+      )}
+
+      {d && full && s && (
+        <>
+          <Group id="mg1" title="Where the Meta ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
           <Projects d={d} period={period} />
 
           <MonthByMonth key={`mm-${f.project ?? 'all'}`} d={d} colorOf={swatchOf(full)} thisMonth={d.thisMonth.from.slice(0, 7)} />
@@ -441,7 +459,7 @@ export default function MarketingPage() {
 
           </Group>
 
-          <Group id="mg3" fold="Show every campaign" title="Every campaign" summary="Each campaign on its own, and the latest changes made to the ads.">
+          <Group id="mg3" fold="Show every campaign" title="Every Meta campaign" summary="Each campaign on its own, and the latest changes made to the ads.">
             <Campaigns d={d} />
 
             <Edits d={d} changed={meta.changedKeys.includes('edits')} />

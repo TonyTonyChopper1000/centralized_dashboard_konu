@@ -14,10 +14,17 @@ function localApi(env: Record<string, string>): Plugin {
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))
       })
+      server.middlewares.use('/api/google', async (req, res) => {
+        const mod = await server.ssrLoadModule('/api/google.ts')
+        const fresh = new URL(req.url ?? '', 'http://x').searchParams.get('fresh') === '1'
+        const data = await mod.getGoogleSummary({ ...process.env, ...env }, fresh)
+        res.statusCode = data.ok ? 200 : 502
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(data))
+      })
       server.middlewares.use('/api/social', async (req, res) => {
         const mod = await server.ssrLoadModule('/api/social.ts')
-        const fresh = new URL(req.url ?? '', 'http://x').searchParams.get('fresh') === '1'
-        const data = await mod.socialSummary({ ...process.env, ...env }, fresh)
+        const data = await mod.socialAnswer({ ...process.env, ...env }, Object.fromEntries(new URL(req.url ?? '', 'http://x').searchParams))
         res.statusCode = 200
         res.setHeader('Content-Type', 'application/json')
         res.end(JSON.stringify(data))

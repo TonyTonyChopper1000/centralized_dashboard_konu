@@ -19,6 +19,7 @@ import './redesign.css'
 import './shell.css'
 import './today.css'
 import './viz.css'
+import './marketing.css'
 
 const AgentsPage = lazy(() => import('./AgentsPage'))
 const AgentMapPage = lazy(() => import('./AgentMapPage'))
