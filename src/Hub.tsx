@@ -1,92 +1,12 @@
-/* Today's company map: Konu at the centre, every part of the company around it, grouped by
-   section on its own coloured arc. Pointing at or focusing a part fills the panel beside the
-   orbit; Enter or a click opens it. Phones get the same parts as grouped tiles.
-   Display only: every value comes from the same stores and page summaries as before. */
+/* The map view of the teams on Today: Konu at the centre, every part of the company around it, grouped by
+   section on its own arc. Pointing at or focusing a part fills the panel beside the orbit; Enter or a click
+   opens it. Display only: it draws the same parts as the list (src/parts.ts). */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowRight, BellRing, MapPinned, Users, type LucideIcon } from 'lucide-react'
-import type { Alert, Status, TeamId } from './data'
-import { count } from './meta'
-import { ICONS, LOGO_SRC, STATUS_WORD, href, teamLabel, useLiveTeams } from './shared'
-import { AlertList, StatusIcon, StatusPill } from './ui'
-
-type SectionKey = 'business' | 'data' | 'agents'
-
-const SECTION_NAME: Record<SectionKey, string> = { business: 'Business', data: 'Data', agents: 'Agents' }
-const SECTION_NOTE: Record<SectionKey, string> = { business: 'Live', data: 'Snapshot', agents: 'Snapshot' }
-
-type Fact = { label: string; value: string }
-type Part = {
-  key: string
-  short?: string // the ring's label when the full name is long
-  section: SectionKey
-  name: string
-  icon: LucideIcon
-  to: string
-  status?: Status
-  line: string // one sentence: why it stands where it stands
-  facts: Fact[]
-  alerts?: number
-  also?: { label: string; to: string; icon: LucideIcon } // a second way in, e.g. the agent map
-}
-
-// the agent numbers live in the lazily loaded agent bundle; read them only once Today asks
-type AgentSum = { leads: number; agents: number; onboarded: number; called: number; placed: number; exact: number; status: Status }
-function useAgentSum() {
-  const [sum, setSum] = useState<AgentSum | null>(null)
-  useEffect(() => {
-    let on = true
-    import('./agentview').then((m) => on && setSum({ ...m.SUM, status: m.AGENTS_STATUS }))
-    return () => {
-      on = false
-    }
-  }, [])
-  return sum
-}
-
-function useParts(): Part[] {
-  const { teams, alerts } = useLiveTeams()
-  const agents = useAgentSum()
-  const team = (id: TeamId, section: SectionKey): Part => {
-    const t = teams.find((x) => x.id === id)!
-    return {
-      key: id,
-      section,
-      name: teamLabel(t),
-      short: t.name,
-      icon: ICONS[id],
-      to: href.team(id),
-      status: t.status,
-      line: t.headline,
-      facts: t.metrics.slice(0, 3).map((m) => ({ label: m.label, value: m.value })),
-      alerts: alerts.filter((a) => a.team === id).length,
-    }
-  }
-  return [
-    team('sales', 'business'),
-    team('marketing', 'business'),
-    team('finance', 'business'),
-    team('tech', 'data'),
-    team('data', 'data'),
-    team('gis', 'data'),
-    {
-      key: 'agents',
-      section: 'agents',
-      name: 'Agents',
-      icon: Users,
-      to: href.agents,
-      status: agents?.status, // the same status as the Agents page header
-      line: agents ? `${agents.onboarded} onboarded from ${count(agents.leads)} leads in Hyderabad` : 'Reading the agent sheet…',
-      facts: agents
-        ? [
-            { label: 'Leads in the sheet', value: count(agents.leads) },
-            { label: 'Agents onboarded', value: count(agents.onboarded) },
-            { label: 'Leads placed on the map', value: count(agents.placed) },
-          ]
-        : [],
-      also: { label: 'Open the agent map', to: href.agentMap(), icon: MapPinned },
-    },
-  ]
-}
+import { ArrowRight, BellRing } from 'lucide-react'
+import type { Alert } from './data'
+import { SECTION_NAME, SECTION_NOTE, type Part, type SectionKey } from './parts'
+import { LOGO_SRC, STATUS_WORD, useLiveTeams } from './shared'
+import { StatusIcon, StatusPill } from './ui'
 
 /* ---------- geometry: seven parts, 360/7° apart, Business across the top ---------- */
 
@@ -110,7 +30,7 @@ function arc(a0: number, a1: number, r: number, upright = false) {
 function Peek({ part, siblings, top }: { part: Part; siblings: Part[]; top: Alert[] }) {
   const Icon = part.icon
   return (
-    <div className={`hub-peek t-${part.section}`}>
+    <div className={`hub-peek`}>
       <div className="hub-peek-top">
         <span className="hub-peek-icon" aria-hidden>
           <Icon size={22} strokeWidth={1.75} />
@@ -188,8 +108,7 @@ function Peek({ part, siblings, top }: { part: Part; siblings: Part[]; top: Aler
   )
 }
 
-export default function Hub({ checked }: { checked?: string }) {
-  const parts = useParts()
+export default function Hub({ parts }: { parts: Part[] }) {
   const { alerts } = useLiveTeams()
   const urgent = parts.find((p) => p.status === 'bad') ?? parts[0]
   const [active, setActive] = useState<string | null>(null)
@@ -232,22 +151,11 @@ export default function Hub({ checked }: { checked?: string }) {
     nodes.current[(i + step + parts.length) % parts.length]?.focus()
   }
 
-  // pointing at an alert lights up its team on the ring
-  const fromAlert = (e: { target: EventTarget }) => {
-    const a = (e.target as HTMLElement).closest('a[href^="#/team/"]')
-    const id = a?.getAttribute('href')?.split('/').pop()
-    if (id && parts.some((p) => p.key === id)) setActive(id)
-  }
-
-  const toAlerts = () => document.getElementById('hub-alerts-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const toAlerts = () => document.getElementById('today-alerts-h')?.scrollIntoView({ block: 'center' })
   const sections = (['business', 'data', 'agents'] as SectionKey[]).map((s) => ({ s, parts: parts.filter((p) => p.section === s) }))
 
   return (
-    <section className="hub" aria-labelledby="hub-h">
-      <h2 id="hub-h" className="sr-only">
-        Konu at a glance: every team and tool
-      </h2>
-
+    <div className="hub">
       <div className="hub-body">
         <div className="hub-stage">
         <div ref={orbit} className={`hub-orbit ${entering ? 'is-entering' : ''} ${visible ? '' : 'is-paused'}`}>
@@ -257,7 +165,7 @@ export default function Hub({ checked }: { checked?: string }) {
               <circle cx="50" cy="50" r="24" className="hub-ring is-inner" />
             </g>
             {sections.map(({ s }) => (
-              <g key={s} className={`hub-sector t-${s} ${shown.section === s ? 'is-on' : ''}`}>
+              <g key={s} className={`hub-sector ${shown.section === s ? 'is-on' : ''}`}>
                 <path d={arc(SECTOR[s][0], SECTOR[s][1], 47)} className="hub-arc" />
                 <path id={`hub-arc-${s}`} d={arc(SECTOR[s][0], SECTOR[s][1], 48.6, true)} fill="none" stroke="none" />
                 <text className="hub-arc-label">
@@ -279,7 +187,7 @@ export default function Hub({ checked }: { checked?: string }) {
                   y2={b.y}
                   pathLength={100}
                   style={{ ['--i' as string]: i }}
-                  className={`hub-spoke t-${p.section} is-${p.status ?? 'none'} ${shown.key === p.key ? 'is-on' : ''}`}
+                  className={`hub-spoke is-${p.status ?? 'none'} ${shown.key === p.key ? 'is-on' : ''}`}
                 />
               )
             })}
@@ -293,7 +201,7 @@ export default function Hub({ checked }: { checked?: string }) {
                 <g
                   key={p.key}
                   style={{ ['--i' as string]: i }}
-                  className={`hub-packet t-${p.section} ${SECTION_NOTE[p.section] === 'Live' ? 'is-live' : 'is-snap'} ${shown.key === p.key ? 'is-on' : ''}`}
+                  className={`hub-packet ${SECTION_NOTE[p.section] === 'Live' ? 'is-live' : 'is-snap'} ${shown.key === p.key ? 'is-on' : ''}`}
                 >
                   <line {...line} className="hub-packet-glow" />
                   <line {...line} className="hub-packet-dot" />
@@ -321,7 +229,7 @@ export default function Hub({ checked }: { checked?: string }) {
                   nodes.current[i] = el
                 }}
                 href={p.to}
-                className={`hub-node t-${p.section} ${p.status ? `is-${p.status}` : ''} ${shown.key === p.key ? 'is-on' : ''} ${y > 80 ? 'is-low' : ''}`}
+                className={`hub-node ${p.status ? `is-${p.status}` : ''} ${shown.key === p.key ? 'is-on' : ''} ${y > 80 ? 'is-low' : ''}`}
                 style={{ left: `${x}%`, top: `${y}%`, ['--i' as string]: i }}
                 onPointerEnter={() => setActive(p.key)}
                 onFocus={() => setActive(p.key)}
@@ -358,43 +266,7 @@ export default function Hub({ checked }: { checked?: string }) {
             top={[...alerts.filter((a) => a.team === shown.key && a.level === 'bad'), ...alerts.filter((a) => a.team === shown.key && a.level === 'warn')].slice(0, 2)}
           />
         </div>
-
-        <div className="hub-alerts" onPointerOver={fromAlert} onFocus={fromAlert}>
-          <AlertList alerts={alerts} showTeam link headingId="hub-alerts-h" checked={checked} />
-        </div>
       </div>
-
-      {/* phones and narrow tablets: the same parts, grouped */}
-      <div className="hub-list">
-        {sections.map(({ s, parts: ps }) => (
-          <div key={s} className={`hub-group t-${s}`}>
-            <h3 className="hub-group-h">
-              {SECTION_NAME[s]} <span>{SECTION_NOTE[s]}</span>
-            </h3>
-            <ul>
-              {ps.map((p) => {
-                const Icon = p.icon
-                return (
-                  <li key={p.key}>
-                    <a className="hub-tile" href={p.to}>
-                      <span className="hub-tile-icon" aria-hidden>
-                        <Icon size={20} strokeWidth={1.75} />
-                      </span>
-                      <span className="hub-tile-text">
-                        <span className="hub-tile-name">{p.name}</span>
-                        <span className="hub-tile-fact" title={p.facts[0] ? `${p.facts[0].label}: ${p.facts[0].value}` : p.line}>
-                          {p.facts[0] ? `${p.facts[0].label}: ${p.facts[0].value}` : p.line}
-                        </span>
-                      </span>
-                      {p.status && <StatusPill status={p.status} />}
-                    </a>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
+    </div>
   )
 }

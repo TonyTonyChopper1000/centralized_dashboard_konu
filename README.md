@@ -1,6 +1,6 @@
 # centralized_dashboard_konu
 
-Konu Pulse: centralized dashboard for leadership (sales, marketing, finance, tech by PeopleTech, data collection, GIS). Pages: Home, Overview, and one page per team.
+Konu Pulse: centralized dashboard for leadership (sales, marketing, finance, tech by PeopleTech, data collection, GIS). Pages: Today, one page per team, Agents (list and map) and All files.
 All numbers are **sample data** in `src/data.ts` until the live feeds are connected. Product brief: `PRODUCT.md`.
 
 ```bash
@@ -8,6 +8,14 @@ npm install
 npm run dev     # start dev server
 npm run build   # type-check and build to dist/
 ```
+
+## Where the interface lives
+
+- `src/shell.tsx`, `src/shell.css`: sidebar, top bar, phone tabs. `src/assistant.ts`: opens Ask Pulse from anywhere.
+- `src/TodayPage.tsx`, `src/trend.tsx`, `src/today.css`: the Today page. `src/parts.ts` feeds its team list and map.
+- `src/index.css`: every colour, for light and dark. `src/redesign.css`: shared parts. `src/App.css`: chart internals.
+- Page layouts use container queries on `.page`, not window widths, because the sidebar and the docked assistant
+  change how wide the page is.
 
 ## Claude Code skills
 
@@ -70,7 +78,7 @@ To refresh, recount from `konu_gis/public/data/index.json`, `ghmc/index.json` an
 
 ## Agents and Agent map (snapshot)
 
-Two header tabs built from the "Hyd Agents & Developers" Google Sheet (read 30 Nov 2026):
+Two sidebar pages built from the "Hyd Agents & Developers" Google Sheet (read 30 Nov 2026):
 
 - **Agents** (`#/agents`, `src/AgentsPage.tsx`): lead counts, lead-to-partner funnel, kind of business, top areas,
   the onboarding list with status read from the call notes, and a searchable list of every lead.

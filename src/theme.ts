@@ -1,10 +1,10 @@
-/* Light or dark, chosen with the switch in the top bar and kept in this browser.
+/* Light or dark, chosen with the switch in the sidebar (the top bar on small screens) and kept in this browser.
    The choice applies inside the dashboard only; the front door keeps its own look. */
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 
 export type Theme = 'light' | 'dark'
 const KEY = 'konu:theme'
-const BAR = { light: '#f2f8fd', dark: '#0b131c' } // the browser's own bar follows the page
+const BAR = { light: '#f4f5f6', dark: '#0e1114' } // the browser's own bar follows the page
 
 function saved(): Theme {
   try {
@@ -14,8 +14,31 @@ function saved(): Theme {
   }
 }
 
+// one choice shared by every switch on the page
+let current: Theme | null = null
+const listeners = new Set<() => void>()
+const subscribe = (cb: () => void) => {
+  listeners.add(cb)
+  return () => listeners.delete(cb)
+}
+const read = () => (current ??= saved())
+function setTheme(t: Theme) {
+  current = t
+  try {
+    localStorage.setItem(KEY, t)
+  } catch {
+    /* private mode: the choice lasts this visit */
+  }
+  listeners.forEach((l) => l())
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(saved)
+  return [useSyncExternalStore(subscribe, read), setTheme] as const
+}
+
+/* Paints the choice on the page; the dashboard calls it once */
+export function usePaintTheme() {
+  const [theme] = useTheme()
   useLayoutEffect(() => {
     const root = document.documentElement
     // swap every colour in one frame rather than letting each card fade on its own
@@ -23,11 +46,6 @@ export function useTheme() {
     root.dataset.theme = theme
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-swap')))
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme])
-    try {
-      localStorage.setItem(KEY, theme)
-    } catch {
-      /* private mode: the choice lasts this visit */
-    }
     return () => {
       cancelAnimationFrame(raf)
       root.classList.remove('theme-swap')
@@ -35,5 +53,4 @@ export function useTheme() {
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR.light)
     }
   }, [theme])
-  return [theme, setTheme] as const
 }

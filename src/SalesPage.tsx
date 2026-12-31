@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { BlockedSheets, ChartSource, useLiveTeams } from "./shared";
-import { AlertList, Group, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
+import { AlertList, Group, InShort, JumpNav, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
 import { Nil } from "./bits";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
 import { ago, compactRupees, count, shortDate } from "./meta";
@@ -171,9 +171,17 @@ function ZohoSection() {
 
       {d && (
         <div className={`zview ${z.loading ? "is-loading" : ""}`}>
+          <JumpNav
+            label="On this page"
+            items={[
+              { id: "zg1", label: "Where sales stand" },
+              { id: "zg2", label: "What clients ask for" },
+              { id: "zg3", label: "Follow-up" },
+              { id: "zg4", label: "Record checks" },
+            ]}
+          />
           <Group
             id="zg1"
-            n={1}
             title="Where sales stand"
             summary={
               <>
@@ -372,7 +380,7 @@ function ZohoSection() {
 
           </Group>
 
-          <Group id="zg2" n={2} fold="Show what they ask for" title="What clients are asking for" summary="Read from the enquiry forms and from the notes the team writes after each call.">
+          <Group id="zg2" fold="Show what they ask for" title="What clients are asking for" summary="Read from the enquiry forms and from the notes the team writes after each call.">
             <div className="mk-grid two">
               <ZAsks d={d} />
               <ZNotes d={d} />
@@ -381,7 +389,6 @@ function ZohoSection() {
 
           <Group
             id="zg3"
-            n={3}
             fold="Show the follow-up detail"
             title="Are leads being followed up?"
             summary={
@@ -423,7 +430,6 @@ function ZohoSection() {
 
           <Group
             id="zg4"
-            n={4}
             fold="Show the record checks"
             title="Is Zoho kept up to date?"
             summary={

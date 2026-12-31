@@ -3,7 +3,7 @@
    on every chart and page. Red, amber and green are never used here: they mean status.
    Five hues plus slate, a deliberate grey-blue for "Other", hiring and similar background categories.
    Checked with the dataviz palette validator against the chart surface, EVERY pair (not only neighbours),
-   light and dark: colour-blind separation >= 9.5, normal-vision >= 15.8, contrast >= 3:1. */
+   light and dark: colour-blind separation >= 8.8, normal-vision >= 15.8, contrast >= 3:1. */
 
 export const CAT = {
   blue: 'var(--cat-1)',
@@ -87,4 +87,4 @@ export function categoryColors(labels: string[]): Record<string, string> {
 export const colorOf = (label: string) => (isUnknown(label) ? UNKNOWN : (FIXED[label] ?? SLOTS[hash(label) % SLOTS.length]))
 
 /* The same slots as plain hex, for canvas and SVG drawing (Leaflet cannot read CSS variables) */
-export const HEX = { blue: '#073fe3', violet: '#9783e7', teal: '#1aa68f', magenta: '#c10a9b', slate: '#4b575f', ochre: '#967a14', unknown: '#bfd0e0', brand: '#0a6fbd' } as const
+export const HEX = { blue: '#1f55c4', violet: '#9585db', teal: '#219a86', magenta: '#a83a72', slate: '#5b6673', ochre: '#a87c22', unknown: '#c9ced4', brand: '#1f55c4' } as const

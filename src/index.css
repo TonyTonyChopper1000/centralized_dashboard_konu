@@ -18,42 +18,60 @@
 }
 
 :root {
-  /* Konu Pulse tokens. Every colour is defined once here so a dark theme can override this block later. */
-  --bg: #f2f8fd;
+  /* Konu Pulse tokens. Every colour is defined once here; the dark theme overrides this block below.
+     Neutral greys carry the page, ink marks what is picked, and one blue means "link" or "data".
+     Red, amber and green mean status and nothing else. */
+  --bg: #f4f5f6;
   --surface: #ffffff;
-  --surface-2: #e9f2fb;
-  --line: #dae6f1;
-  --line-strong: #bfd0e0;
-  --ink: #0e1a27;
-  --ink-2: #475769;
-  --ink-3: #586a7e; /* meta text: 5.2:1 on --bg, 4.9:1 on --surface-2, 5.6:1 on white */
-  --brand: #0a6fbd; /* sky blue: current-page underline, links, focus rings (the logo image keeps Konu crimson) */
-  --action: #0a6fbd; /* primary buttons: white text 5.2:1 */
+  --surface-2: #f0f2f4;
+  --line: #e4e7ea;
+  --line-strong: #c9ced4;
+  --ink: #14181d;
+  --ink-2: #4a5460;
+  --ink-3: #616b77; /* meta text: 4.9:1 on --bg, 4.8:1 on --surface-2, 5.4:1 on white */
+  --brand: #1f55c4; /* links, focus rings, single-series charts (the logo image keeps Konu crimson) */
+  --brand-soft: #e8eefb;
+  --action: var(--ink); /* primary buttons and whatever is picked */
   --on-action: #ffffff;
   --on-ink: #ffffff; /* text on an --ink fill: tooltips, picked chips */
-  --top-glass: rgb(242 248 253 / 0.9);
+  --top-glass: rgb(244 245 246 / 0.92);
+
+  /* the one dark card on Today: money */
+  --hero: #14181d;
+  --hero-ink: #ffffff;
+  --hero-ink-2: #aeb7c2;
+  --hero-line: #323a44;
+  --hero-bar: #7ea2f2;
 
   /* status: only for Act now / Watch / On track, always with an icon and a word */
   --critical: #b42318;
-  --critical-bg: #fee4e2;
-  --warning: #b54708;
-  --warning-bg: #fef0c7;
+  --critical-bg: #fdeceb;
+  --warning: #a4470a;
+  --warning-bg: #fdf3dc;
   --warning-ink: #7a4a08; /* body text on --warning-bg */
   --highlight: #fff3c4; /* a just-changed row or a search hit */
   --ok: #067647;
-  --ok-bg: #dcfae6;
+  --ok-bg: #e3f6ec;
 
-  --live: #2e7cf6; /* the "Live" freshness dot, nothing else */
+  --live: #1f55c4; /* the "Live" freshness dot */
+
+  /* chart ramp: one blue, light to dark, for ordered steps and single-series marks */
+  --ramp-1: #9db8f0;
+  --ramp-2: #6c93e6;
+  --ramp-3: #3f70d8;
+  --ramp-4: #1f55c4;
+  --ramp-5: #163f94;
+  --ramp-6: #102e6c;
 
   /* chart categories: a project or portal keeps its slot on every chart */
-  --cat-1: #073fe3;
-  --cat-2: #9783e7;
-  --cat-3: #1aa68f;
-  --cat-4: #c10a9b;
-  --cat-5: #4b575f;
-  --cat-6: #967a14;
-  --cat-unknown: #bfd0e0;
-  --hatch: repeating-linear-gradient(135deg, #bfd0e0 0 3px, #dae6f1 3px 6px);
+  --cat-1: #1f55c4;
+  --cat-2: #9585db;
+  --cat-3: #219a86;
+  --cat-4: #a83a72;
+  --cat-5: #5b6673;
+  --cat-6: #a87c22;
+  --cat-unknown: #c9ced4;
+  --hatch: repeating-linear-gradient(135deg, #c9ced4 0 3px, #e4e7ea 3px 6px);
 
   /* older names, kept as aliases so existing rules follow the new palette */
   --muted: var(--ink-2);
@@ -63,33 +81,20 @@
   --warn-soft: var(--warning-bg);
   --bad: var(--critical);
   --bad-soft: var(--critical-bg);
+  --t: var(--brand);
+  --t-soft: var(--brand-soft);
 
-  --radius: 14px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(14, 26, 39, 0.04), 0 4px 16px rgba(14, 26, 39, 0.04);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(20 24 29 / 0.04);
   --header-h: 56px;
-  --subnav-h: 0px;
+  --side-w: 232px;
+  --rail-w: 76px;
+  --dock-w: 384px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --fast: 150ms;
-
-  /* section themes: each part of the company keeps one hue (light pages, dark hub) */
-  --t-today: #0a6fbd;
-  --t-today-dark: #6cc0ff;
-  --t-today-soft: #e1f0fc;
-  --t-business: #3d5ad6;
-  --t-business-dark: #93a6ff;
-  --t-business-soft: #e9edfc;
-  --t-agents: #0b7a6e;
-  --t-agents-dark: #4fd6c2;
-  --t-agents-soft: #ddf2ee;
-  --t-data: #6a47e6;
-  --t-data-dark: #b7a4ff;
-  --t-data-soft: #ede8fd;
-  --t-files: #556070;
-  --t-files-dark: #b7c0cc;
-  --t-files-soft: #e9ecf0;
 
   font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
@@ -100,34 +105,47 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Dark: the same roles on a deep navy. Status keeps its icon and word; hues are lifted so they read on dark. */
+/* Dark: the same roles as layered greys, each surface a step lighter than the one below. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0b131c;
-  --surface: #131c26;
-  --surface-2: #1b2633;
-  --line: #263444;
-  --line-strong: #3a4b5e;
-  --ink: #e9f2fb;
-  --ink-2: #b2c1d1;
-  --ink-3: #93a5b8;
-  --brand: #6cc0ff;
-  --action: #6cc0ff;
-  --on-action: #0b131c;
-  --on-ink: #0b131c;
-  --top-glass: rgb(11 19 28 / 0.88);
-  --on-brand: #0b131c;
-  --on-t: #0b131c; /* text on a section colour fill, which is light here */
+  --bg: #0e1114;
+  --surface: #16191e;
+  --surface-2: #1f242a;
+  --line: #2a3038;
+  --line-strong: #434c57;
+  --ink: #eef1f4;
+  --ink-2: #b3bcc6;
+  --ink-3: #939da9;
+  --brand: #86aaf8;
+  --brand-soft: #1b2640;
+  --on-action: #14181d;
+  --on-ink: #14181d;
+  --on-brand: #0e1114;
+  --on-t: #0e1114; /* text on a --t fill, which is light here */
+  --top-glass: rgb(14 17 20 / 0.92);
+
+  --hero: #222831;
+  --hero-ink: #ffffff;
+  --hero-ink-2: #b3bcc6;
+  --hero-line: #3a434e;
+  --hero-bar: #86aaf8;
 
   --critical: #ff8a80;
-  --critical-bg: #3b1a17;
-  --warning: #f5b454;
-  --warning-bg: #3a2a12;
+  --critical-bg: #391c1a;
+  --warning: #f0b45c;
+  --warning-bg: #352812;
   --warning-ink: #f5c37a;
   --highlight: #3a3212;
   --ok: #5fd39a;
-  --ok-bg: #143224;
-  --live: #6aa5ff;
+  --ok-bg: #15301f;
+  --live: #86aaf8;
+
+  --ramp-1: #b3c8f7;
+  --ramp-2: #8fadf0;
+  --ramp-3: #6c93e6;
+  --ramp-4: #4f7bdb;
+  --ramp-5: #3f68c4;
+  --ramp-6: #3a5cab;
 
   --cat-1: #3b9cf6;
   --cat-2: #864df5;
@@ -135,21 +153,10 @@
   --cat-4: #d51cb2;
   --cat-5: #546c7e;
   --cat-6: #847e1a;
-  --cat-unknown: #3a4b5e;
-  --hatch: repeating-linear-gradient(135deg, #3a4b5e 0 3px, #263444 3px 6px);
+  --cat-unknown: #434c57;
+  --hatch: repeating-linear-gradient(135deg, #434c57 0 3px, #2a3038 3px 6px);
 
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
-
-  --t-today: #ff6e93;
-  --t-today-soft: #3a1823;
-  --t-business: #93a6ff;
-  --t-business-soft: #1f2440;
-  --t-agents: #4fd6c2;
-  --t-agents-soft: #12302c;
-  --t-data: #b7a4ff;
-  --t-data-soft: #261f42;
-  --t-files: #b7c0cc;
-  --t-files-soft: #262a30;
+  --shadow: none;
 }
 
 *,
@@ -190,8 +197,8 @@ button {
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--on-ink);
+  background: var(--brand-soft);
+  color: var(--ink);
 }
 
 :focus-visible {

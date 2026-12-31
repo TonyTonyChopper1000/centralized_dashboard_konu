@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, Database, ExternalLink, Info } from 'lucide-react'
 import { ChartSource, useLiveTeams } from './shared'
-import { AlertList, Details, Group, InShort, KpiCard, KpiGrid, PageHeader, Scroller, SnapshotPill, StatusIcon } from './ui'
+import { AlertList, Details, Group, JumpNav, InShort, KpiCard, KpiGrid, PageHeader, Scroller, SnapshotPill, StatusIcon } from './ui'
 import { Nil } from './bits'
 import { count, shortDate } from './meta'
 import { RankBars } from './bizcharts'
@@ -172,9 +172,17 @@ export default function DataPage() {
         <AlertList alerts={mine} headingId="d-alerts-h" />
       </section>
 
+      <JumpNav
+        label="On this page"
+        items={[
+          { id: 'd-g1', label: 'What we have' },
+          { id: 'd-g2', label: 'What is stuck' },
+          { id: 'd-g3', label: 'Reading the numbers' },
+        ]}
+      />
+
       <Group
         id="d-g1"
-        n={1}
         title="What we have"
         summary={
           <>
@@ -388,7 +396,6 @@ export default function DataPage() {
 
       <Group
         id="d-g2"
-        n={2}
         title="What is stuck and why"
         summary={
           <>
@@ -489,7 +496,7 @@ export default function DataPage() {
         </section>
       </Group>
 
-      <Group id="d-g3" n={3} title="What the numbers mean" summary={<>{CAVEATS.length} things to keep in mind before quoting these numbers.</>}>
+      <Group id="d-g3" title="What the numbers mean" summary={<>{CAVEATS.length} things to keep in mind before quoting these numbers.</>}>
         <section className="panel dcav-panel" aria-labelledby="d-cav-h">
           <h3 id="d-cav-h" className="panel-title">
             Reading these numbers

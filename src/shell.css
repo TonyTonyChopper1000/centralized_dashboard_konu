@@ -1,0 +1,551 @@
+/* The frame: sidebar, top bar, bottom tabs, and the room the docked assistant takes.
+   Widths live in index.css (--side-w, --rail-w, --dock-w). Window breakpoints: 900 (sidebar appears),
+   1200 (assistant docks). Everything inside .page answers to the page's own width (@container page). */
+
+.shell {
+  --left: 0px;
+  --right: 0px;
+  padding: 0 var(--right) 0 var(--left);
+}
+
+.page {
+  container: page / inline-size;
+}
+
+.app {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 8px 28px 64px;
+}
+
+.app:focus {
+  outline: none;
+}
+
+/* ---------- brand ---------- */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  flex: none;
+}
+
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 22px;
+}
+
+.brand-name {
+  padding-left: 10px;
+  border-left: 1px solid var(--line-strong);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* ---------- sidebar ---------- */
+
+.side {
+  display: none;
+}
+
+.side-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.side-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.side-icon {
+  flex: none;
+}
+
+.side-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.side-link[aria-current='page'] {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .side-link:not([aria-current]):hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    color: var(--ink);
+  }
+}
+
+.side-status {
+  display: grid;
+}
+
+.side-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.side-h span {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.side-nav ul {
+  display: grid;
+  gap: 2px;
+}
+
+@media (min-width: 900px) {
+  .shell {
+    --left: var(--side-w);
+  }
+  .shell[data-rail] {
+    --left: var(--rail-w);
+  }
+  .side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: var(--left);
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .side-brand {
+    height: var(--header-h);
+    margin: 0 20px;
+  }
+  .side-nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    padding: 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .side-foot {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* narrow: the icon with its name under it, so nothing depends on a tooltip */
+  .shell[data-rail] .side-brand {
+    justify-content: center;
+    margin: 0;
+  }
+  .shell[data-rail] :is(.side-nav, .side-foot) {
+    padding-inline: 8px;
+  }
+  .shell[data-rail] .side-nav {
+    gap: 9px;
+  }
+  .shell[data-rail] .side-h {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .shell[data-rail] .side-group,
+  .shell[data-rail] .side-last {
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+  .shell[data-rail] .side-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 0 2px;
+    font-size: 0.6875rem;
+  }
+  .shell[data-rail] .side-label {
+    flex: none;
+  }
+  .shell[data-rail] .side-status {
+    position: absolute;
+    top: 3px;
+    right: 9px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .shell[data-rail] .side-link[aria-current] .side-status {
+    background: var(--surface);
+  }
+}
+
+.side-mark {
+  display: block;
+  border-radius: 9px;
+  background: #fff;
+}
+
+/* ---------- top bar ---------- */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--top-glass);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--fast) ease;
+}
+
+.top.is-scrolled {
+  background: var(--bg);
+  border-bottom-color: var(--line);
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1560px;
+  height: var(--header-h);
+  margin: 0 auto;
+  padding: 0 28px 0 20px;
+}
+
+.top-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-2);
+}
+
+.top-icon[aria-current='page'] {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .top-icon:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
+}
+
+.crumb {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.crumb strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.top-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: auto;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.top-ask svg {
+  color: var(--brand);
+}
+
+.top-ask-hint {
+  margin-left: -3px;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.top-ask kbd {
+  margin-left: 40px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.top-ask[aria-expanded='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+.top-ask:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .top-ask:hover {
+    border-color: var(--ink-3);
+  }
+}
+
+.top-brand,
+.top-narrow,
+.subnav,
+.tabbar {
+  display: none;
+}
+
+/* ---------- phones and small tablets: brand and tools on top, sections at the thumb ---------- */
+
+@media (max-width: 899px) {
+  .top {
+    background: var(--bg);
+    border-bottom-color: var(--line);
+  }
+  .top-row {
+    gap: 2px;
+    padding: 0 8px 0 16px;
+  }
+  .top-brand {
+    display: inline-flex;
+    margin-right: auto;
+  }
+  .top-narrow {
+    display: grid;
+  }
+  .top-toggle,
+  .crumb,
+  .top-ask-hint,
+  .top-ask kbd {
+    display: none;
+  }
+  .top-ask {
+    margin: 0 6px 0 0;
+    padding: 0 12px;
+  }
+  .subnav {
+    display: flex;
+    padding: 0 8px;
+    border-top: 1px solid var(--line);
+  }
+  .subnav-link {
+    position: relative;
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .subnav-link:focus-visible,
+  .tabbar-link:focus-visible {
+    outline-offset: -4px;
+  }
+  .subnav-link[aria-current='page'] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .subnav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset: auto 12px 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--ink);
+  }
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .tabbar-link {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    min-height: 52px;
+    border-radius: 12px;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .tabbar-link[aria-current] {
+    background: var(--surface-2);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .app {
+    padding: 16px 20px calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --header-h: 52px;
+  }
+  .app {
+    padding-inline: 16px;
+  }
+}
+
+/* small phones: the logo alone names the product, and the ask button keeps its icon */
+@media (max-width: 420px) {
+  .top-brand .brand-name {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .top-ask {
+    padding: 0 10px;
+  }
+  .top-ask-l {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- the docked assistant: a column of its own, the page gives it room ---------- */
+
+@media (min-width: 1200px) {
+  .shell[data-dock] {
+    --right: var(--dock-w);
+  }
+  .chat.is-docked {
+    inset: 0 0 0 auto;
+    z-index: 30;
+    width: var(--dock-w);
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .chat.is-docked .chat-head {
+    height: var(--header-h);
+  }
+}
+
+/* ---------- a long page's parts ---------- */
+
+.jump {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  margin: 20px -28px 0;
+  padding: 0 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.jump::-webkit-scrollbar {
+  display: none;
+}
+
+.jump-btn {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.jump-btn:focus-visible {
+  outline-offset: -4px;
+}
+
+.jump-btn[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.jump-btn[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .jump-btn:hover {
+    color: var(--ink);
+  }
+}
+
+.qgroup {
+  scroll-margin-top: calc(var(--header-h) + 60px);
+}
+
+@media (max-width: 899px) {
+  /* under the bar and its row of pages */
+  .jump {
+    top: calc(var(--header-h) + 45px);
+    margin-inline: -20px;
+    padding-inline: 8px;
+  }
+  .qgroup {
+    scroll-margin-top: calc(var(--header-h) + 105px);
+  }
+}
+
+@media (max-width: 640px) {
+  .jump {
+    margin-inline: -16px;
+    padding-inline: 4px;
+  }
+}

@@ -5,7 +5,7 @@ import { Breakdown } from "./breakdown";
 import { useChartHover } from "./hover";
 
 /* The pipeline is ordered, so its steps share one blue ramp, light → dark (the same ramp as the sheet stages). */
-const RAMP = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0b3a78"];
+const RAMP = ["var(--ramp-1)", "var(--ramp-2)", "var(--ramp-3)", "var(--ramp-4)", "var(--ramp-5)", "var(--ramp-6)"];
 
 /* ---------- the pipeline: six steps from enquiry to won deal ---------- */
 

@@ -3,18 +3,18 @@
    (api/_chat-prompt.ts). Answers stream in as they are written. */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, Maximize2, MessageCircle, Mic, Minimize2, Square, SquarePen, X } from 'lucide-react'
+import { DOCK, closeAssistant, useAssistant, useMedia } from './assistant'
 import { useMeta } from './meta'
-import { useLiveTeams } from './shared'
+import { useLiveTeams, type Route } from './shared'
 import { useBusiness } from './business'
 import { useZoho } from './zoho'
 import { apiFetch } from './session'
 import { dashboardSnapshot, todayLabel } from './chatdata'
 import { ChartPending, ChatChart } from './chatchart'
 import { readChart } from './chatspec'
+import { suggestFor } from './suggest'
 
 type Msg = { id: number; who: 'you' | 'pulse'; text: string; busy?: boolean; failed?: boolean }
-
-const SUGGEST = ['What needs attention today?', 'How are leads from ads this month?', 'Which follow-ups are overdue?', 'Summarise finance for me']
 
 /* ---------- the greeting: by the clock in India, like the Today page ---------- */
 
@@ -177,16 +177,20 @@ function useVoice(onFinal: (text: string) => void, onInterim: (text: string) => 
   return { supported: !!SpeechRec, listening, error, start, stop }
 }
 
-/* ---------- the panel ---------- */
+/* ---------- the panel ----------
+   One <dialog>, two ways to stand. On a wide window it docks at the right edge and the page makes room, so
+   the numbers stay readable and usable beside the conversation. Narrower, or full screen, it is modal.
+   Moving between the two keeps the conversation: it is the same element. */
 
-export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ChatPanel({ route, full, setFull }: { route: Route; full: boolean; setFull: (f: boolean) => void }) {
+  const { open, calm, ask: handed } = useAssistant()
+  const docked = useMedia(DOCK) && !full
   const box = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
   const stopper = useRef<AbortController | null>(null)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [draft, setDraft] = useState('')
-  const [full, setFull] = useState(false)
   const { ask, reset } = useAsk()
   const [hi] = useState(greeting)
   const busy = msgs.some((m) => m.busy)
@@ -227,33 +231,63 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
   useLayoutEffect(() => {
     const d = box.current
     if (!d) return
-    if (open && !d.open) {
-      d.showModal()
-      input.current?.focus()
-    } else if (!open && d.open) d.close()
-  }, [open])
+    if (d.open) d.close() // stand up again the other way
+    if (!open) return
+    if (docked) d.show()
+    else d.showModal()
+    input.current?.focus()
+  }, [open, docked])
+
+  // a question handed over by the page is sent once; while an answer is still coming it waits in the box
+  const taken = useRef(0)
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    if (!handed || handed.n === taken.current) return
+    taken.current = handed.n
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    if (busy) setDraft(handed.q)
+    else send(handed.q)
+  })
+
+  const close = () => {
+    voice.stop()
+    closeAssistant()
+    setFull(false)
+    // a docked panel is not modal, so the browser does not hand the focus back by itself
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) document.getElementById('ask-pulse')?.focus()
+    })
+  }
+  useEffect(() => {
+    // only the conversation scrolls: scrollIntoView would move the page behind a docked panel too
+    const el = log.current
+    if (el) el.scrollTop = msgs.length ? el.scrollHeight : 0
   }, [msgs])
 
   return (
     <dialog
       ref={box}
-      className={`chat ${full ? 'is-full' : ''}`}
+      id="assistant"
+      className={`chat ${docked ? 'is-docked' : ''} ${full ? 'is-full' : ''}`}
+      data-calm={calm || undefined}
       aria-labelledby="chat-h"
       onClose={() => {
-        voice.stop()
-        onClose()
+        if (open && !box.current?.open) close() // closed by the browser (Esc, a phone's Back)
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation() // Esc here closes the assistant; it must not also leave the page
+        if (docked) close()
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) box.current?.close() // a press on the backdrop
-        if ((e.target as HTMLElement).closest('a[data-chat-link]')) box.current?.close() // a link to a page: show the page
+        if (docked) return // the page beside it already shows whatever a link opens
+        if (e.target === e.currentTarget) close() // a press on the backdrop
+        if ((e.target as HTMLElement).closest('a[data-chat-link]')) close() // a link to a page: show the page
       }}
     >
       <div className="chat-in">
         <header className="chat-head">
           <p id="chat-h" className="chat-title">
-            <MessageCircle size={17} strokeWidth={1.9} aria-hidden /> Chat
+            <MessageCircle size={17} strokeWidth={1.9} aria-hidden /> Ask Pulse
           </p>
           <div className="chat-tools">
             {msgs.length > 0 && (
@@ -261,16 +295,16 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
                 <SquarePen size={17} strokeWidth={1.9} aria-hidden />
               </button>
             )}
-            <button type="button" className="chat-x" onClick={() => setFull((f) => !f)} aria-pressed={full} aria-label="Full screen" title={full ? 'Exit full screen' : 'Full screen'}>
+            <button type="button" className="chat-x" onClick={() => setFull(!full)} aria-pressed={full} aria-label="Full screen" title={full ? 'Exit full screen' : 'Full screen'}>
               {full ? <Minimize2 size={17} strokeWidth={1.9} aria-hidden /> : <Maximize2 size={17} strokeWidth={1.9} aria-hidden />}
             </button>
-            <button type="button" className="chat-x" onClick={() => box.current?.close()} aria-label="Close chat" title="Close">
+            <button type="button" className="chat-x" onClick={close} aria-label="Close Ask Pulse" title="Close">
               <X size={18} strokeWidth={1.9} aria-hidden />
             </button>
           </div>
         </header>
 
-        <div className="chat-body">
+        <div className="chat-body" ref={log}>
           <div className="chat-col">
             {msgs.length === 0 ? (
               <div className="chat-hello">
@@ -278,7 +312,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
                 <h2>{hi.hello}</h2>
                 <p>{hi.line}</p>
                 <ul className="chat-suggest" aria-label="Try asking">
-                  {SUGGEST.map((s) => (
+                  {suggestFor(route).map((s) => (
                     <li key={s}>
                       <button type="button" onClick={() => send(s)}>
                         {s}
@@ -308,7 +342,6 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
                 ))}
               </ol>
             )}
-            <div ref={end} />
           </div>
         </div>
 
