@@ -1116,6 +1116,9 @@ function filterRaw(raw: Awaited<ReturnType<typeof readRaw>>, f: ZFilter, now: nu
   };
 }
 
+// Both caches are aged from when Zoho was read, never from when the copy was last used, so reusing a copy can't keep
+// it alive. A summary is reused only while it comes from the newest read.
+const FRESH_MS = 90_000;
 let rawCache: { at: number; raw: Awaited<ReturnType<typeof readRaw>> } | null = null;
 const summaryCache = new Map<string, { at: number; data: ZohoSummary }>();
 
@@ -1126,7 +1129,7 @@ export async function zohoSummary(
 ): Promise<ZohoSummary> {
   const key = `${filter.days ?? "all"}|${filter.source ?? ""}`;
   const hit = summaryCache.get(key);
-  if (!force && hit && Date.now() - hit.at < 90_000) return hit.data;
+  if (!force && hit && hit.at === rawCache?.at && Date.now() - hit.at < FRESH_MS) return hit.data;
   const missing = REQUIRED.filter((k) => !env[k]?.trim());
   if (missing.length)
     return {
@@ -1154,8 +1157,13 @@ export async function zohoSummary(
   }
   try {
     const now = Date.now();
-    const fresh = !force && rawCache && Date.now() - rawCache.at < 90_000 ? rawCache.raw : await readRaw(api, token);
-    rawCache = { at: Date.now(), raw: fresh };
+    let read = rawCache;
+    if (force || !read || now - read.at >= FRESH_MS) {
+      read = { at: now, raw: await readRaw(api, token) };
+      // a slow read that finishes late must not replace a newer one
+      if (!rawCache || read.at >= rawCache.at) rawCache = read;
+    }
+    const fresh = read.raw;
     const { leadMeta, dealMeta, contactMeta, logMeta, roundFields, reason, siteVisits, offers, followUpLogs, notes, tasks, showings, offerRows } = fresh;
     const view = filterRaw(fresh, filter, now);
     const { noteRows, contacts, leads, logRows, deals, calls, events, srcLeads, srcContacts, srcCalls, srcLogRows, D } = view;
@@ -1781,7 +1789,7 @@ export async function zohoSummary(
       .filter((t): t is number => t !== null);
     const data: ZohoSummary = {
       ok: true,
-      checkedAt: new Date().toISOString(),
+      checkedAt: new Date(read.at).toISOString(),
       filter: { days: filter.days, source: filter.source, sources: sourceOptions(fresh) },
       lastChange: touched.length
         ? new Date(Math.max(...touched)).toISOString()
@@ -1796,7 +1804,7 @@ export async function zohoSummary(
       activity,
       alerts,
     };
-    summaryCache.set(key, { at: Date.now(), data });
+    summaryCache.set(key, { at: read.at, data });
     return data;
   } catch (e) {
     return {
