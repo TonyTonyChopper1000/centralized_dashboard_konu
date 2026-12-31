@@ -69,7 +69,8 @@ export function useLiveTeams(): { teams: Team[]; alerts: Alert[] } {
     if (t.id === 'marketing') return meta.data ? liveMarketingTeam(t, meta.data) : pending(t, !!meta.error, 'Meta data')
     if (t.id === 'sales') return biz.data ? liveSalesTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
     if (t.id === 'finance') return biz.data ? liveFinanceTeam(t, biz.data) : pending(t, !!biz.error, 'sheet data')
-    return t
+    // snapshot teams: an open Act now alert always shows on the team, whatever status src/data.ts gives it
+    return ALERTS.some((x) => x.team === t.id && x.level === 'bad') ? { ...t, status: 'bad' as Status } : t
   })
   const LIVE: TeamId[] = ['marketing', 'sales', 'finance']
   const alerts = [
