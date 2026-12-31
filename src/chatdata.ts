@@ -1,6 +1,6 @@
 /* What Chat sends to Claude: the numbers the dashboard has loaded, as they are on screen.
    Totals only. The CRM and sheet reads already hold no client names, phones or e-mails, and the agent
-   list goes as counts, never names. Built once when a chat starts and kept for the whole chat. */
+   list goes as counts, never names. Built when a chat starts, and again once it is 30 minutes old. */
 import type { Alert, Team } from './data'
 import { apiFetch } from './session'
 import * as inv from './datainv'

@@ -10,12 +10,14 @@ type State = {
   data: ZohoOk | null;
   error: string | null;
   loading: boolean;
-  checkedAt: number | null;
+  checkedAt: number | null; // when the numbers on screen were read; a failed read never moves it
   changes: Change[];
   changedKeys: string[];
 };
 
-const POLL_MS = 2 * 60_000;
+const POLL_MS = 2 * 60_000; // how often an open page asks again
+export const MAX_AGE_MS = 30 * 60_000; // older than this is never shown: it is dropped and read again straight from Zoho
+const TIMEOUT_MS = 90_000; // a request that hangs (a laptop waking up) must not block the next one
 const STORE_KEY = "konu.zoho.snapshot.v1";
 
 let state: State = {
@@ -180,15 +182,33 @@ function saveSnapshot(s: Snapshot) {
 /* ---------- fetching ---------- */
 
 let inflight: Promise<void> | null = null;
+let triedAt = 0;
+
+// one read of /api/zoho: never a browser copy, and given up on after TIMEOUT_MS whatever it is stuck on
+export async function readZoho(query = ""): Promise<ZohoOk> {
+  let timer = 0;
+  const late = new Promise<never>((_, no) => {
+    timer = window.setTimeout(() => no(new Error("Zoho took too long to answer")), TIMEOUT_MS);
+  });
+  try {
+    const r = await Promise.race([apiFetch(`/api/zoho${query}`, { cache: "no-store" }), late]);
+    const body = (await Promise.race([r.json().catch(() => null), late])) as ZohoSummary | null;
+    if (!body) throw new Error(`Server returned ${r.status}`);
+    if (!body.ok) throw new Error(body.error);
+    return body;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export const tooOld = (at: number | null) => at !== null && Date.now() - at >= MAX_AGE_MS;
 
 export function refreshZoho(force = false) {
   if (inflight) return inflight;
+  triedAt = Date.now();
   emit({ loading: true });
-  inflight = apiFetch(`/api/zoho${force ? "?fresh=1" : ""}`)
-    .then(async (r) => {
-      const body = (await r.json().catch(() => null)) as ZohoSummary | null;
-      if (!body) throw new Error(`Server returned ${r.status}`);
-      if (!body.ok) throw new Error(body.error);
+  inflight = readZoho(force ? "?fresh=1" : "")
+    .then((body) => {
       const prev = state.data ? snapshot(state.data) : readSnapshot();
       const { changes, keys } = prev
         ? diff(prev, body)
@@ -205,7 +225,6 @@ export function refreshZoho(force = false) {
     .catch((e: unknown) =>
       emit({
         error: e instanceof Error ? e.message : "Could not reach Zoho",
-        checkedAt: Date.now(),
       }),
     )
     .finally(() => {
@@ -215,22 +234,26 @@ export function refreshZoho(force = false) {
   return inflight;
 }
 
+// Drops numbers past MAX_AGE_MS, then reads again if the last try is `wait` old. With nothing recent on screen the
+// read skips the server's copy too.
+function check(wait: number) {
+  if (tooOld(state.checkedAt))
+    emit({ data: null, checkedAt: null, changes: [], changedKeys: [] });
+  if (document.visibilityState === "visible" && Date.now() - triedAt >= wait)
+    refreshZoho(state.checkedAt === null);
+}
+
 let started = false;
 function start() {
   if (started) return;
   started = true;
   refreshZoho();
-  window.setInterval(
-    () => document.visibilityState === "visible" && refreshZoho(),
-    POLL_MS,
-  );
-  document.addEventListener("visibilitychange", () => {
-    if (
-      document.visibilityState === "visible" &&
-      (!state.checkedAt || Date.now() - state.checkedAt > 60_000)
-    )
-      refreshZoho();
-  });
+  // a short beat, so a computer that slept or a throttled tab catches up within seconds
+  window.setInterval(() => check(POLL_MS), 10_000);
+  const back = () => check(60_000);
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("pageshow", back);
+  window.addEventListener("online", () => check(5_000));
 }
 
 export function useZoho(): State {

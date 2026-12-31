@@ -1126,7 +1126,9 @@ export async function zohoSummary(
   env: Env,
   force = false,
   filter: ZFilter = Z_ALL,
+  after = 0, // the caller already has numbers read at this time, so an older copy won't do
 ): Promise<ZohoSummary> {
+  if (after && (!rawCache || rawCache.at < after)) force = true;
   const key = `${filter.days ?? "all"}|${filter.source ?? ""}`;
   const hit = summaryCache.get(key);
   if (!force && hit && hit.at === rawCache?.at && Date.now() - hit.at < FRESH_MS) return hit.data;
@@ -1875,7 +1877,7 @@ export default async function handler(req: Req, res: Res) {
       : await zohoSummary(env, q("fresh") === "1", {
           days: (["7", "30", "90"].includes(q("days") ?? "") ? Number(q("days")) : null) as ZFilter["days"],
           source: q("source")?.trim().slice(0, 80) || null,
-        });
+        }, Math.min(Number(q("after")) || 0, Date.now()));
   // never a shared edge copy: Vercel's edge would hand it out without the sign-in check above
   res.setHeader("Cache-Control", "no-store");
   res.status(data.ok ? 200 : 502).json(data);

@@ -3,11 +3,8 @@
    with no filter the page uses the shared Zoho read, so the hub's alerts and cards never change with it. */
 import { createContext, useContext, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import type { ZohoSummary } from '../api/zoho'
-import { apiFetch } from './session'
-import { useZoho } from './zoho'
+import { readZoho, tooOld, useZoho, type ZohoOk } from './zoho'
 
-type ZohoOk = Extract<ZohoSummary, { ok: true }>
 export type SRange = 7 | 30 | 90 | null
 export type SFilter = { days: SRange; source: string | null }
 export const S_DEFAULT: SFilter = { days: null, source: null }
@@ -59,21 +56,21 @@ export function useZohoView(f: SFilter): View {
   // a filtered read follows the shared one: when Zoho is checked again, so is the filtered view
   useEffect(() => {
     if (isDefault(f)) return
-    const hit = cache.get(key)
+    const kept = cache.get(key)
+    const hit = kept && !tooOld(kept.at) ? kept : undefined
     if (hit && z.checkedAt !== null && hit.at >= z.checkedAt) {
       setGot({ key, data: hit.data, error: null, at: hit.at, loading: false })
       return
     }
     let live = true
-    setGot((g) => ({ key, data: g.key === key ? g.data : (hit?.data ?? null), error: null, at: g.at, loading: true }))
+    setGot({ key, data: hit?.data ?? null, error: null, at: hit?.at ?? null, loading: true })
     const q = new URLSearchParams()
     if (f.days) q.set('days', String(f.days))
     if (f.source) q.set('source', f.source)
-    apiFetch(`/api/zoho?${q}`)
-      .then(async (r) => {
-        const body = (await r.json().catch(() => null)) as ZohoSummary | null
-        if (!body) throw new Error(`Server returned ${r.status}`)
-        if (!body.ok) throw new Error(body.error)
+    // the server may reuse its copy only if that is at least as new as the shared read
+    if (z.data) q.set('after', String(Date.parse(z.data.checkedAt)))
+    readZoho(`?${q}`)
+      .then((body) => {
         const at = Date.now()
         cache.set(key, { at, data: body })
         if (live) setGot({ key, data: body, error: null, at, loading: false })
@@ -87,11 +84,11 @@ export function useZohoView(f: SFilter): View {
   }, [key, z.checkedAt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isDefault(f)) return { data: z.data, loading: z.loading, error: z.error, checkedAt: z.checkedAt, changedKeys: z.changedKeys }
-  const mine = got.key === key
+  const mine = got.key === key && !tooOld(got.at)
   return {
-    data: mine ? got.data : (cache.get(key)?.data ?? null),
-    loading: mine ? got.loading : true,
-    error: mine ? got.error : null,
+    data: mine ? got.data : null,
+    loading: got.key === key ? got.loading : true,
+    error: got.key === key ? (got.error ?? z.error) : null,
     checkedAt: mine ? got.at : null,
     changedKeys: [],
   }

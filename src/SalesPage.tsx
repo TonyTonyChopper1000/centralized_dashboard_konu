@@ -152,7 +152,7 @@ function ZohoSection() {
             <span className="muted">Last edit in Zoho {ago(d.lastChange)}</span>
           )}
           <span className="muted">
-            {z.checkedAt ? `Checked ${ago(z.checkedAt)}` : "Checking…"}
+            {z.checkedAt ? `Read from Zoho ${ago(z.checkedAt)}` : z.loading ? "Reading Zoho…" : "Not loaded"}
           </span>
         </span>
       </div>
@@ -161,8 +161,8 @@ function ZohoSection() {
         <div className="notice is-warn" role="alert">
           <strong>Could not read Zoho CRM.</strong> {z.error}.{" "}
           {d
-            ? "Showing the last numbers that loaded."
-            : "No numbers are shown rather than guesses."}
+            ? `These numbers were read ${z.checkedAt ? ago(z.checkedAt) : "earlier"}; they are removed once they are 30 minutes old.`
+            : "Trying again every 2 minutes. No old numbers are shown."}
         </div>
       )}
       <SalesFilterBar f={f} setF={setF} sources={sources} loading={z.loading} />
@@ -542,7 +542,7 @@ export default function SalesPage() {
         title="Sales"
         status={team.status}
         reason={team.headline}
-        fresh={<LivePill checkedAt={z.checkedAt ?? b.checkedAt} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
+        fresh={<LivePill checkedAt={z.checkedAt ?? (z.error ? null : b.checkedAt)} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
         actions={
           <button
             className="btn"
