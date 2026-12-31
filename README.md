@@ -65,6 +65,20 @@ the 30-minute rule below. Until `GOOGLE_ADS_KEY` is set, Marketing says Google A
 - Projects are read from campaign names, with the same list as Meta (`api/_projects.ts`).
 - A conversion is whatever the Google account counts as one, so it is never added to Meta leads.
 
+## Content calendar (Marketing)
+
+`GET /api/social?month=2026-12` gives one month of real posts from Instagram, YouTube and Facebook, placed on the day
+and time (IST) they went out. `GET /api/social?plan=1` reads the team's plan from their Google Sheet, read-only, and
+each planned post is then marked posted, late, not posted, or not planned (`src/month.ts`). Without a sheet the
+calendar shows published posts only.
+
+1. In the Google Cloud project of `GOOGLE_ADS_KEY`, also enable the **Google Sheets API**.
+2. Share the sheet with the service account's e-mail (`client_email` in the key file) as **Viewer**.
+3. In Vercel, set `CONTENT_SHEET_URL` to the sheet's link and redeploy.
+
+The sheet needs a heading row with a date column and a title or platform column. Time, format, status, owner and post
+link columns are used when present; several tabs (one a month, say) are all read. LinkedIn and X rows show as planned but can't be checked.
+
 ## Every post (Marketing)
 
 `GET /api/social?posts=instagram|youtube|facebook` returns posts 48 at a time, newest first, each with its own counts;

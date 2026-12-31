@@ -1,6 +1,8 @@
 // Organic social engagement for the Marketing section: Facebook Page, Instagram account and YouTube channel.
 // Read-only; tokens never reach the browser, only counts, captions and picture links do.
 //   GET /api/social                               the last 30 days per platform, in totals
+//   GET /api/social?month=2026-12                 every post of one month on all three, for the content calendar
+//   GET /api/social?plan=1                        the team's content plan, from their Google Sheet (api/_plan.ts)
 //   GET /api/social?posts=instagram&after=…       every post with its own engagement, 48 at a time, newest first
 //   GET /api/social?insights=<Instagram post id>  reach, views, saves and shares of one Instagram post
 //
@@ -10,6 +12,8 @@
 //   META_ACCESS_TOKEN (required), META_PAGE_ID (optional: which Page, when the token sees several), META_API_VERSION
 // YouTube uses a YouTube Data API key and the channel's id (public counts only):
 //   YOUTUBE_API_KEY, YOUTUBE_CHANNEL_ID
+
+import { contentPlan } from './_plan.js'
 
 type Env = Record<string, string | undefined>
 
@@ -220,6 +224,8 @@ async function youtube(env: Env, now: number): Promise<SocialPlatform> {
 /* ---------- every post, a page at a time ---------- */
 
 const PER_PAGE = '48'
+// Meta writes +0000, which some browsers can't read as a date
+const when = (s: string | undefined) => (Number.isNaN(Date.parse(s ?? '')) ? '' : new Date(s!).toISOString())
 const maybe = (v: unknown) => (v === undefined || v === null || v === '' ? null : n(v))
 const text = (s: string | undefined) => (s ?? '').trim().slice(0, 2200)
 
@@ -250,7 +256,7 @@ async function instagramPosts(env: Env, after: string): Promise<PostsPage> {
       return {
         id: m.id,
         kind: m.media_product_type === 'REELS' ? 'reel' : m.media_type === 'CAROUSEL_ALBUM' ? 'album' : m.media_type === 'VIDEO' ? 'video' : 'photo',
-        date: m.timestamp,
+        date: when(m.timestamp),
         text: text(m.caption),
         url: m.permalink ?? null,
         image: m.thumbnail_url ?? (m.media_type === 'VIDEO' ? null : m.media_url) ?? kids[0]?.thumbnail_url ?? media.find((x) => x.type === 'image')?.url ?? null,
@@ -283,7 +289,7 @@ async function facebookPosts(env: Env, after: string): Promise<PostsPage> {
       return {
         id: p.id,
         kind: type === 'video' ? 'video' : type === 'album' ? 'album' : p.full_picture ? 'photo' : 'text',
-        date: p.created_time,
+        date: when(p.created_time),
         text: text(p.message),
         url: p.permalink_url ?? null,
         image: p.full_picture ?? null,
@@ -327,7 +333,7 @@ async function youtubePosts(env: Env, after: string): Promise<PostsPage> {
         return {
           id: v.id,
           kind: 'video',
-          date: v.snippet?.publishedAt ?? '',
+          date: when(v.snippet?.publishedAt),
           text: text(v.snippet?.title),
           url: `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`,
           image: t?.medium?.url ?? t?.high?.url ?? null,
@@ -353,12 +359,47 @@ export async function socialPosts(env: Env, platform: string, after = '', force 
   if (!force && kept && Date.now() - kept.at < 5 * 60_000) return kept.data
   try {
     const data = await READ[platform as keyof typeof READ](env, after)
-    if (pages.size > 60) pages.clear()
+    if (pages.size > 200) pages.clear()
     if (data.ok) pages.set(id, { at: Date.now(), data })
     return data
   } catch (e) {
     return { ok: false, error: `Couldn’t read the posts: ${(e as Error).message}` }
   }
+}
+
+/* ---------- one month of posts, for the content calendar ---------- */
+
+export type MonthPlatform =
+  | { key: Post3; ok: true; complete: boolean; posts: Post[] } // complete: every post back to the start of the month was read
+  | { key: Post3; ok: false; error: string; missing?: string[] }
+type Post3 = 'instagram' | 'youtube' | 'facebook'
+export type SocialMonth = { ok: true; month: string; fetchedAt: string; platforms: MonthPlatform[] } | { ok: false; error: string }
+
+const EDGE = 3 * DAY // a few days either side, so a post that went out late still finds its plan
+
+// newest first, a page at a time, until the month's first day is passed. Pages are kept, so a far month that runs out
+// of time carries on from there on the next try
+async function monthOf(env: Env, key: Post3, month: string, force: boolean, until: number): Promise<MonthPlatform> {
+  const from = Date.parse(`${month}-01T00:00:00+05:30`) - EDGE
+  const to = Date.parse(`${month}-01T00:00:00+05:30`) + 31 * DAY + EDGE
+  const posts: Post[] = []
+  let after = ''
+  for (;;) {
+    const page = await socialPosts(env, key, after, force)
+    if (!page.ok) return after ? { key, ok: true, complete: false, posts } : { key, ...page }
+    posts.push(...page.posts.filter((p) => Date.parse(p.date) >= from && Date.parse(p.date) < to))
+    const passed = page.posts.some((p) => Date.parse(p.date) < from)
+    if (passed || !page.next) return { key, ok: true, complete: true, posts }
+    if (Date.now() > until) return { key, ok: true, complete: false, posts }
+    after = page.next
+  }
+}
+
+export async function socialMonth(env: Env, month: string, force = false): Promise<SocialMonth> {
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) return { ok: false, error: 'There is no such month' }
+  const until = Date.now() + 25_000
+  const platforms = await Promise.all((['instagram', 'youtube', 'facebook'] as const).map((k) => monthOf(env, k, month, force, until)))
+  return { ok: true, month, fetchedAt: new Date().toISOString(), platforms }
 }
 
 /* Instagram gives reach, saves and shares one post at a time, so they are read when a post is opened */
@@ -383,9 +424,11 @@ export async function postInsights(env: Env, id: string): Promise<PostInsights> 
 
 /* ---------- summary ---------- */
 
-type Query = { posts?: string; after?: string; insights?: string; fresh?: string }
+type Query = { month?: string; plan?: string; posts?: string; after?: string; insights?: string; fresh?: string }
 export function socialAnswer(env: Env, q: Query) {
   if (q.insights) return postInsights(env, q.insights)
+  if (q.plan) return contentPlan(env, q.fresh === '1')
+  if (q.month) return socialMonth(env, q.month, q.fresh === '1')
   if (q.posts) return socialPosts(env, q.posts, q.after, q.fresh === '1')
   return socialSummary(env, q.fresh === '1')
 }
@@ -448,7 +491,7 @@ export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
   if (!(await allowed(env, req, res))) return
   const one = (k: keyof Query) => [req.query?.[k]].flat()[0]
-  const data = await socialAnswer(env, { posts: one('posts'), after: one('after'), insights: one('insights'), fresh: one('fresh') })
+  const data = await socialAnswer(env, { month: one('month'), plan: one('plan'), posts: one('posts'), after: one('after'), insights: one('insights'), fresh: one('fresh') })
   res.setHeader('Cache-Control', 'no-store')
   res.status(200).json(data)
 }

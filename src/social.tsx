@@ -10,6 +10,7 @@ import { Nil } from './bits'
 import { count, shortDate } from './meta'
 import { createLive } from './live'
 import { Posts } from './posts'
+import { ContentCalendar } from './calendar'
 
 const social = createLive<SocialSummary, object>({ path: '/api/social', name: 'the social media check', poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
 const useSocial = social.useLive
@@ -49,7 +50,7 @@ function PlatformCard({ p, days }: { p: SocialPlatform; days: string[] }) {
     )
   const per = p.posts30 ? p.engagement30 / p.posts30 : null
   return (
-    <article className="soc-card" aria-label={label}>
+    <article className="soc-card" data-pl={p.key} aria-label={label}>
       <header className="soc-head">
         <Icon size={18} aria-hidden />
         <h3>{label}</h3>
@@ -147,6 +148,7 @@ export function SocialEngagement() {
       )}
       <ChartSource from="Meta Graph API and YouTube Data API" detail="Page posts, Instagram media and channel videos" />
     </section>
+    {live.length > 0 && <ContentCalendar />}
     <Posts connected={live.map((p) => p.key)} />
     </>
   )

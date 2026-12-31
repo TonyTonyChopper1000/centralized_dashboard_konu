@@ -4,6 +4,7 @@ import { ProjectDays, WeeklyCpl } from './charts'
 import { ZPipeline } from './zohocharts'
 import { CampaignDays, EngagementTable } from './engagement'
 import { refreshSocial, SocialEngagement } from './social'
+import { refreshCalendar } from './month'
 import { GoogleAds } from './googleads'
 import { googleProjects, refreshGoogle, useGoogle } from './google'
 import { MonthByMonth } from './monthly'
@@ -293,7 +294,7 @@ export default function MarketingPage() {
         reason={team.headline}
         fresh={<LivePill checkedAt={meta.checkedAt} error={meta.error} loading={meta.loading} extra={d ? `Meta Ads · ${d.account.name}` : 'Meta Ads'} />}
         actions={
-          <button className="btn" onClick={() => { void refreshMeta(true); void refreshGoogle(true); void refreshSocial(true) }} disabled={busy} aria-busy={busy}>
+          <button className="btn" onClick={() => { void refreshMeta(true); void refreshGoogle(true); void refreshSocial(true); refreshCalendar() }} disabled={busy} aria-busy={busy}>
             <RefreshCw size={15} aria-hidden className={busy ? 'spin' : ''} /> {busy ? 'Checking' : 'Refresh'}
           </button>
         }
