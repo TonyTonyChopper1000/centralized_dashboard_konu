@@ -2,6 +2,7 @@
    Totals only. The CRM and sheet reads already hold no client names, phones or e-mails, and the agent
    list goes as counts, never names. Built when a chat starts, and again once it is 30 minutes old. */
 import type { Alert, Team } from './data'
+import type { GoogleSummary } from '../api/google'
 import { apiFetch } from './session'
 import * as inv from './datainv'
 import * as gis from './gis'
@@ -17,7 +18,7 @@ const live = <T,>(name: string, s: Live<T>) => ({
 
 const counts = <K extends string>(m: Map<K, number>, label?: Record<string, string>) => Object.fromEntries([...m].map(([k, v]) => [label?.[k] ?? k, v]))
 
-export async function dashboardSnapshot(input: { teams: Team[]; alerts: Alert[]; meta: Live<unknown>; biz: Live<unknown>; zoho: Live<unknown> }) {
+export async function dashboardSnapshot(input: { teams: Team[]; alerts: Alert[]; meta: Live<unknown>; google: Live<GoogleSummary>; biz: Live<unknown>; zoho: Live<unknown> }) {
   const [social, ag, av] = await Promise.all([
     apiFetch('/api/social')
       .then((r) => (r.ok ? r.json() : { ok: false, error: `Server returned ${r.status}` }))
@@ -33,6 +34,8 @@ export async function dashboardSnapshot(input: { teams: Team[]; alerts: Alert[];
     sales: live('Zoho CRM (live)', input.zoho),
     sheets: live('Team sheets in SharePoint: sales and finance (live)', input.biz),
     marketing: live('Meta Ads (live)', input.meta),
+    // months and campaigns are enough to answer from; the 180 single days are left out
+    googleAds: live('Google Ads (live)', { ...input.google, data: input.google.data && 'days' in input.google.data ? { ...input.google.data, days: undefined } : input.google.data }),
     social: { source: 'Facebook, Instagram, YouTube (live, last 30 days)', data: social },
     agents: {
       source: `${ag.AGENTS_SOURCE}, snapshot ${ag.AGENTS_AS_OF}, not verified`,

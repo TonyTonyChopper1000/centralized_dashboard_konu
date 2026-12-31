@@ -17,17 +17,19 @@ export function projectColors(projects: string[]) {
 type Metric = 'spend' | 'leads'
 const RANGES = [7, 30, 90] as const
 
-export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint[]; projects: string[]; range?: number }) {
+type Days = { daily: DayPoint[]; projects: string[]; range?: number; result?: 'leads' | 'conversions'; money?: (n: number) => string; source?: string }
+export function ProjectDays({ daily, projects, range: fixed, result = 'leads', money = rupees, source = 'Meta' }: Days) {
+  const Result = result === 'leads' ? 'Business leads' : 'Conversions'
+  const one = result === 'leads' ? 'business lead' : 'conversion'
   const [metric, setMetric] = useState<Metric>('spend')
   const [own, setRange] = useState<(typeof RANGES)[number]>(30)
   const range = fixed ?? own // the page's filter sets the range when it has one
   const [hidden, setHidden] = useState<string[]>([])
 
-  const series = [...projects, OTHER]
   const colors = projectColors(projects)
   const days = daily.slice(-range)
   const { hover, setHover, keys } = useChartHover(days.length)
-  const fmt = metric === 'spend' ? rupees : count
+  const fmt = metric === 'spend' ? money : count
 
   // value of one series on one day
   const val = (d: DayPoint, s: string) => {
@@ -38,6 +40,8 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
     }
     return d.byProject[s]?.[metric] ?? 0
   }
+  // "Other" only when a smaller project did spend or bring something in
+  const series = !projects.length || days.some((d) => Object.entries(d.byProject).some(([k, v]) => !projects.includes(k) && (v.spend || v.leads))) ? [...projects, OTHER] : projects
   const visible = series.filter((s) => !hidden.includes(s))
   const totals = days.map((d) => visible.reduce((t, s) => t + val(d, s), 0))
   const top = Math.max(0, ...visible.flatMap((s) => days.map((d) => val(d, s))))
@@ -59,7 +63,7 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
     </div>
   )
   const toggle = (s: string) => setHidden((h) => (h.includes(s) ? h.filter((x) => x !== s) : visible.length > 1 ? [...h, s] : h))
-  if (!days.length) return <p className="viz-empty">Meta returned no days for this period.</p>
+  if (!days.length) return <p className="viz-empty">{source} returned no days for this period.</p>
 
   return (
     <div className="pchart">
@@ -67,7 +71,7 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
         <div className="seg seg-sm" role="radiogroup" aria-label="Measure">
           {(['spend', 'leads'] as Metric[]).map((m) => (
             <button key={m} role="radio" aria-checked={metric === m} className="seg-btn" onClick={() => setMetric(m)}>
-              {m === 'spend' ? 'Spend' : 'Leads'}
+              {m === 'spend' ? 'Spend' : result === 'leads' ? 'Leads' : 'Conversions'}
             </button>
           ))}
         </div>
@@ -79,7 +83,7 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
           ))}
         </div>}
         <p className="pchart-total">
-          <span className="muted">{metric === 'spend' ? 'Spent' : 'Business leads'}</span> {fmt(grand)}
+          <span className="muted">{metric === 'spend' ? 'Spent' : Result}</span> {fmt(grand)}
         </p>
       </div>
 
@@ -102,7 +106,7 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
           {...keys}
           role="group"
           aria-roledescription="chart"
-          aria-label={`${metric === 'spend' ? 'Spend' : 'Business leads'} per day for the last ${days.length} days, by project. Total ${fmt(grand)}. Use the arrow keys to read each day.`}
+          aria-label={`${metric === 'spend' ? 'Spend' : Result} per day for the last ${days.length} days, by project. Total ${fmt(grand)}. Use the arrow keys to read each day.`}
         >
           {visible.length > 1 && row('All shown', totals, Math.max(1, ...totals), 'var(--ink)', true)}
           {visible.map((s) => row(s, days.map((d) => val(d, s)), peak, colors[s]))}
@@ -115,9 +119,9 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
         <p className="viz-key" aria-live="polite">
           {hover === null
             ? !top
-              ? `No ${metric} on any of these days`
+              ? `No ${metric === 'spend' ? 'spend' : result} on any of these days`
               : `Projects share one scale (${fmt(top)} at most in a day)${visible.length > 1 ? '; the top row has its own' : ''}`
-            : `${shortDate(days[hover].date)}: ${metric === 'spend' ? `${days[hover].leads} business lead${days[hover].leads === 1 ? '' : 's'}` : `${rupees(days[hover].spend)} spent`}, all projects`}
+            : `${shortDate(days[hover].date)}: ${metric === 'spend' ? `${count(days[hover].leads)} ${one}${days[hover].leads === 1 ? '' : 's'}` : `${money(days[hover].spend)} spent`}, all projects`}
         </p>
       </div>
     </div>

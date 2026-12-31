@@ -9,9 +9,11 @@ import { InShort, LastRead, StatusIcon } from './ui'
 import { Nil } from './bits'
 import { count, shortDate } from './meta'
 import { createLive } from './live'
+import { Posts } from './posts'
 
 const social = createLive<SocialSummary, object>({ path: '/api/social', name: 'the social media check', poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
 const useSocial = social.useLive
+export const refreshSocial = social.refresh
 
 const LOOK: Record<SocialPlatform['key'], { label: string; Icon: LucideIcon; noun: string }> = {
   facebook: { label: 'Facebook', Icon: Facebook, noun: 'reactions, comments and shares' },
@@ -108,6 +110,7 @@ export function SocialEngagement() {
   const live = data?.platforms.filter((p): p is Extract<SocialPlatform, { ok: true }> => p.ok) ?? []
   const best = [...live].sort((a, b) => b.engagement30 - a.engagement30)[0]
   return (
+    <>
     <section className="panel" aria-labelledby="soc-h">
       <h2 id="soc-h" className="panel-title">
         Social media engagement
@@ -144,5 +147,7 @@ export function SocialEngagement() {
       )}
       <ChartSource from="Meta Graph API and YouTube Data API" detail="Page posts, Instagram media and channel videos" />
     </section>
+    <Posts connected={live.map((p) => p.key)} />
+    </>
   )
 }

@@ -1,8 +1,12 @@
 // Organic social engagement for the Marketing section: Facebook Page, Instagram account and YouTube channel.
-// GET /api/social. Read-only; tokens never reach the browser, only counts and post titles do.
+// Read-only; tokens never reach the browser, only counts, captions and picture links do.
+//   GET /api/social                               the last 30 days per platform, in totals
+//   GET /api/social?posts=instagram&after=…       every post with its own engagement, 48 at a time, newest first
+//   GET /api/social?insights=<Instagram post id>  reach, views, saves and shares of one Instagram post
 //
 // Facebook and Instagram use the Meta token the ads already use, which needs the Page permissions
-// pages_show_list, pages_read_engagement and (for Instagram) instagram_basic:
+// pages_show_list, pages_read_engagement and (for Instagram) instagram_basic; reach, saves and shares of an
+// Instagram post also need instagram_manage_insights:
 //   META_ACCESS_TOKEN (required), META_PAGE_ID (optional: which Page, when the token sees several), META_API_VERSION
 // YouTube uses a YouTube Data API key and the channel's id (public counts only):
 //   YOUTUBE_API_KEY, YOUTUBE_CHANNEL_ID
@@ -24,6 +28,24 @@ export type SocialPlatform =
       top: SocialPost[]
     }
   | { key: 'facebook' | 'instagram' | 'youtube'; ok: false; error: string; missing?: string[] }
+
+/* one post, with the counts its platform gives; null where the platform doesn't say */
+export type Post = {
+  id: string
+  kind: 'photo' | 'video' | 'reel' | 'album' | 'text'
+  date: string
+  text: string
+  url: string | null
+  image: string | null
+  media: { type: 'image' | 'video'; url: string }[] // what opens: an album has several
+  seconds: number | null
+  likes: number | null
+  comments: number | null
+  shares: number | null
+  views: number | null
+}
+export type PostsPage = { ok: true; fetchedAt: string; posts: Post[]; next: string | null } | { ok: false; error: string; missing?: string[] }
+export type PostInsights = { ok: true; reach: number | null; views: number | null; saves: number | null; shares: number | null } | { ok: false; error: string }
 
 export type SocialSummary = { ok: true; fetchedAt: string; days: string[]; platforms: SocialPlatform[] }
 
@@ -77,38 +99,47 @@ function summarise(key: 'facebook' | 'instagram' | 'youtube', name: string, url:
 
 type Page = { id: string; name: string; link?: string; access_token?: string; followers_count?: number; fan_count?: number; instagram_business_account?: { id: string } }
 
-async function meta(env: Env, now: number): Promise<SocialPlatform[]> {
+type Off = { error: string; missing?: string[] }
+type Graph = { g: <T>(path: string, params: Record<string, string>) => Promise<T>; page: Page }
+let pageCache: { at: number; for: string; graph: Graph } | null = null
+
+// the Facebook Page the token manages, and a reader signed in as that Page
+async function findPage(env: Env): Promise<Graph | Off> {
   const token = env.META_ACCESS_TOKEN?.trim()
   const version = env.META_API_VERSION?.trim() || 'v21.0'
-  if (!token)
-    return (['facebook', 'instagram'] as const).map((key) => ({ key, ok: false as const, error: 'The Meta token is not set', missing: ['META_ACCESS_TOKEN'] }))
-  const g = <T>(path: string, params: Record<string, string>, tk = token) =>
+  if (!token) return { error: 'The Meta token is not set', missing: ['META_ACCESS_TOKEN'] }
+  const wanted = env.META_PAGE_ID?.trim()
+  const same = `${token}|${wanted}|${version}`
+  if (pageCache && pageCache.for === same && Date.now() - pageCache.at < 5 * 60_000) return pageCache.graph
+  const as = (tk: string) => <T,>(path: string, params: Record<string, string>) =>
     getJson<T>(`https://graph.facebook.com/${version}/${path}?${new URLSearchParams(params)}`, { Authorization: `Bearer ${tk}` })
   const pageFields = 'id,name,link,access_token,followers_count,fan_count,instagram_business_account'
   let page: Page | undefined
   try {
-    const wanted = env.META_PAGE_ID?.trim()
-    const list = await g<{ data: Page[] }>('me/accounts', { fields: pageFields, limit: '50' }).catch(() => ({ data: [] as Page[] }))
+    const list = await as(token)<{ data: Page[] }>('me/accounts', { fields: pageFields, limit: '50' }).catch(() => ({ data: [] as Page[] }))
     page = wanted ? list.data.find((p) => p.id === wanted) : list.data[0]
-    if (!page && wanted) page = await g<Page>(wanted, { fields: pageFields })
+    if (!page && wanted) page = await as(token)<Page>(wanted, { fields: pageFields })
   } catch (e) {
-    const msg = `The Meta token can’t read the Facebook Page: ${(e as Error).message}`
-    return (['facebook', 'instagram'] as const).map((key) => ({ key, ok: false as const, error: msg }))
+    return { error: `The Meta token can’t read the Facebook Page: ${(e as Error).message}` }
   }
-  if (!page) {
-    const msg = 'The Meta token can’t see a Facebook Page. Give it the pages_show_list and pages_read_engagement permissions, or set META_PAGE_ID.'
-    return (['facebook', 'instagram'] as const).map((key) => ({ key, ok: false as const, error: msg, missing: ['META_PAGE_ID'] }))
-  }
-  const pageToken = page.access_token ?? token
+  if (!page) return { error: 'The Meta token can’t see a Facebook Page. Give it the pages_show_list and pages_read_engagement permissions, or set META_PAGE_ID.', missing: ['META_PAGE_ID'] }
+  const graph = { g: as(page.access_token ?? token), page }
+  pageCache = { at: Date.now(), for: same, graph }
+  return graph
+}
+
+async function meta(env: Env, now: number): Promise<SocialPlatform[]> {
+  const found = await findPage(env)
+  if ('error' in found) return (['facebook', 'instagram'] as const).map((key) => ({ key, ok: false as const, ...found }))
+  const { g, page } = found
   const since = String(Math.floor((now - 30 * DAY) / 1000))
 
   const fb = (async (): Promise<SocialPlatform> => {
     try {
       type FbPost = { id: string; created_time: string; message?: string; permalink_url?: string; reactions?: { summary?: { total_count?: number } }; comments?: { summary?: { total_count?: number } }; shares?: { count?: number } }
       const body = await g<{ data: FbPost[] }>(
-        `${page!.id}/posts`,
+        `${page.id}/posts`,
         { fields: 'id,created_time,message,permalink_url,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares', since, limit: '100' },
-        pageToken,
       )
       const posts = body.data.map((p) => ({
         t: Date.parse(p.created_time),
@@ -117,20 +148,20 @@ async function meta(env: Env, now: number): Promise<SocialPlatform[]> {
         url: p.permalink_url ?? null,
         engagement: n(p.reactions?.summary?.total_count) + n(p.comments?.summary?.total_count) + n(p.shares?.count),
       }))
-      return summarise('facebook', page!.name, page!.link ?? null, page!.followers_count ?? page!.fan_count ?? null, posts, now)
+      return summarise('facebook', page.name, page.link ?? null, page.followers_count ?? page.fan_count ?? null, posts, now)
     } catch (e) {
       return { key: 'facebook', ok: false, error: `Couldn’t read the Page’s posts: ${(e as Error).message}` }
     }
   })()
 
   const ig = (async (): Promise<SocialPlatform> => {
-    const igId = page!.instagram_business_account?.id
+    const igId = page.instagram_business_account?.id
     if (!igId) return { key: 'instagram', ok: false, error: 'No Instagram business account is linked to the Facebook Page, or the token lacks instagram_basic.' }
     try {
       type IgMedia = { id: string; timestamp: string; caption?: string; permalink?: string; like_count?: number; comments_count?: number }
       const [acct, media] = await Promise.all([
-        g<{ username?: string; followers_count?: number }>(igId, { fields: 'username,followers_count' }, pageToken),
-        g<{ data: IgMedia[] }>(`${igId}/media`, { fields: 'id,timestamp,caption,permalink,like_count,comments_count', limit: '100' }, pageToken),
+        g<{ username?: string; followers_count?: number }>(igId, { fields: 'username,followers_count' }),
+        g<{ data: IgMedia[] }>(`${igId}/media`, { fields: 'id,timestamp,caption,permalink,like_count,comments_count', limit: '100' }),
       ])
       const posts = media.data.map((m) => ({
         t: Date.parse(m.timestamp),
@@ -186,7 +217,178 @@ async function youtube(env: Env, now: number): Promise<SocialPlatform> {
   }
 }
 
+/* ---------- every post, a page at a time ---------- */
+
+const PER_PAGE = '48'
+const maybe = (v: unknown) => (v === undefined || v === null || v === '' ? null : n(v))
+const text = (s: string | undefined) => (s ?? '').trim().slice(0, 2200)
+
+type IgChild = { media_type?: string; media_url?: string; thumbnail_url?: string }
+const igFile = (m: IgChild): Post['media'] => {
+  if (m.media_type === 'VIDEO') return m.media_url ? [{ type: 'video', url: m.media_url }] : m.thumbnail_url ? [{ type: 'image', url: m.thumbnail_url }] : []
+  return m.media_url ? [{ type: 'image', url: m.media_url }] : []
+}
+
+async function instagramPosts(env: Env, after: string): Promise<PostsPage> {
+  const found = await findPage(env)
+  if ('error' in found) return { ok: false, ...found }
+  const igId = found.page.instagram_business_account?.id
+  if (!igId) return { ok: false, error: 'No Instagram business account is linked to the Facebook Page, or the token lacks instagram_basic.' }
+  type Media = IgChild & { id: string; timestamp: string; caption?: string; permalink?: string; media_product_type?: string; like_count?: number; comments_count?: number; children?: { data?: IgChild[] } }
+  const body = await found.g<{ data: Media[]; paging?: { cursors?: { after?: string }; next?: string } }>(`${igId}/media`, {
+    fields: 'id,timestamp,caption,permalink,media_type,media_product_type,media_url,thumbnail_url,like_count,comments_count,children{media_type,media_url,thumbnail_url}',
+    limit: PER_PAGE,
+    ...(after ? { after } : {}),
+  })
+  return {
+    ok: true,
+    fetchedAt: new Date().toISOString(),
+    next: body.paging?.next ? (body.paging.cursors?.after ?? null) : null,
+    posts: body.data.map((m) => {
+      const kids = m.children?.data ?? []
+      const media = kids.length ? kids.flatMap(igFile) : igFile(m)
+      return {
+        id: m.id,
+        kind: m.media_product_type === 'REELS' ? 'reel' : m.media_type === 'CAROUSEL_ALBUM' ? 'album' : m.media_type === 'VIDEO' ? 'video' : 'photo',
+        date: m.timestamp,
+        text: text(m.caption),
+        url: m.permalink ?? null,
+        image: m.thumbnail_url ?? (m.media_type === 'VIDEO' ? null : m.media_url) ?? kids[0]?.thumbnail_url ?? media.find((x) => x.type === 'image')?.url ?? null,
+        media,
+        seconds: null,
+        likes: maybe(m.like_count), // left out by Instagram when the likes are hidden
+        comments: maybe(m.comments_count),
+        shares: null,
+        views: null,
+      }
+    }),
+  }
+}
+
+async function facebookPosts(env: Env, after: string): Promise<PostsPage> {
+  const found = await findPage(env)
+  if ('error' in found) return { ok: false, ...found }
+  type FbPost = { id: string; created_time: string; message?: string; permalink_url?: string; full_picture?: string; attachments?: { data?: { media_type?: string }[] }; reactions?: { summary?: { total_count?: number } }; comments?: { summary?: { total_count?: number } }; shares?: { count?: number } }
+  const body = await found.g<{ data: FbPost[]; paging?: { cursors?: { after?: string }; next?: string } }>(`${found.page.id}/posts`, {
+    fields: 'id,created_time,message,permalink_url,full_picture,attachments{media_type},reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares',
+    limit: PER_PAGE,
+    ...(after ? { after } : {}),
+  })
+  return {
+    ok: true,
+    fetchedAt: new Date().toISOString(),
+    next: body.paging?.next ? (body.paging.cursors?.after ?? null) : null,
+    posts: body.data.map((p) => {
+      const type = p.attachments?.data?.[0]?.media_type
+      return {
+        id: p.id,
+        kind: type === 'video' ? 'video' : type === 'album' ? 'album' : p.full_picture ? 'photo' : 'text',
+        date: p.created_time,
+        text: text(p.message),
+        url: p.permalink_url ?? null,
+        image: p.full_picture ?? null,
+        media: p.full_picture ? [{ type: 'image', url: p.full_picture }] : [],
+        seconds: null,
+        likes: n(p.reactions?.summary?.total_count),
+        comments: n(p.comments?.summary?.total_count),
+        shares: n(p.shares?.count),
+        views: null,
+      }
+    }),
+  }
+}
+
+const secondsOf = (iso: string | undefined) => {
+  const m = iso?.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)
+  return m ? n(m[1]) * 86_400 + n(m[2]) * 3600 + n(m[3]) * 60 + n(m[4]) : null
+}
+
+async function youtubePosts(env: Env, after: string): Promise<PostsPage> {
+  const key = env.YOUTUBE_API_KEY?.trim()
+  const channel = env.YOUTUBE_CHANNEL_ID?.trim()
+  const missing = [!key && 'YOUTUBE_API_KEY', !channel && 'YOUTUBE_CHANNEL_ID'].filter(Boolean) as string[]
+  if (missing.length) return { ok: false, error: 'YouTube is not connected yet', missing }
+  const yt = <T,>(path: string, params: Record<string, string>) => getJson<T>(`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams({ ...params, key: key! })}`)
+  const ch = await yt<{ items?: { contentDetails?: { relatedPlaylists?: { uploads?: string } } }[] }>('channels', { part: 'contentDetails', id: channel! })
+  const uploads = ch.items?.[0]?.contentDetails?.relatedPlaylists?.uploads
+  if (!uploads) return { ok: false, error: 'No YouTube channel has that id. Check YOUTUBE_CHANNEL_ID.' }
+  const list = await yt<{ nextPageToken?: string; items?: { contentDetails?: { videoId?: string } }[] }>('playlistItems', { part: 'contentDetails', playlistId: uploads, maxResults: PER_PAGE, ...(after ? { pageToken: after } : {}) })
+  const ids = (list.items ?? []).map((i) => i.contentDetails?.videoId).filter((x): x is string => !!x)
+  type Thumb = { url?: string }
+  type Vid = { id: string; snippet?: { title?: string; publishedAt?: string; thumbnails?: { medium?: Thumb; high?: Thumb; standard?: Thumb } }; contentDetails?: { duration?: string }; statistics?: { viewCount?: string; likeCount?: string; commentCount?: string } }
+  const vids = ids.length ? ((await yt<{ items?: Vid[] }>('videos', { part: 'snippet,contentDetails,statistics', id: ids.join(',') })).items ?? []) : []
+  return {
+    ok: true,
+    fetchedAt: new Date().toISOString(),
+    next: list.nextPageToken ?? null,
+    posts: vids
+      .map((v): Post => {
+        const t = v.snippet?.thumbnails
+        return {
+          id: v.id,
+          kind: 'video',
+          date: v.snippet?.publishedAt ?? '',
+          text: text(v.snippet?.title),
+          url: `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`,
+          image: t?.medium?.url ?? t?.high?.url ?? null,
+          media: [],
+          seconds: secondsOf(v.contentDetails?.duration),
+          likes: maybe(v.statistics?.likeCount),
+          comments: maybe(v.statistics?.commentCount), // left out when comments are switched off
+          shares: null,
+          views: maybe(v.statistics?.viewCount),
+        }
+      })
+      .sort((a, b) => b.date.localeCompare(a.date)),
+  }
+}
+
+const READ = { instagram: instagramPosts, facebook: facebookPosts, youtube: youtubePosts }
+const pages = new Map<string, { at: number; data: PostsPage }>()
+
+export async function socialPosts(env: Env, platform: string, after = '', force = false): Promise<PostsPage> {
+  if (!Object.hasOwn(READ, platform) || after.length > 600) return { ok: false, error: 'There is no such list of posts' }
+  const id = `${platform}|${after}`
+  const kept = pages.get(id)
+  if (!force && kept && Date.now() - kept.at < 5 * 60_000) return kept.data
+  try {
+    const data = await READ[platform as keyof typeof READ](env, after)
+    if (pages.size > 60) pages.clear()
+    if (data.ok) pages.set(id, { at: Date.now(), data })
+    return data
+  } catch (e) {
+    return { ok: false, error: `Couldn’t read the posts: ${(e as Error).message}` }
+  }
+}
+
+/* Instagram gives reach, saves and shares one post at a time, so they are read when a post is opened */
+export async function postInsights(env: Env, id: string): Promise<PostInsights> {
+  if (!/^\d{5,30}$/.test(id)) return { ok: false, error: 'There is no such post' }
+  const found = await findPage(env)
+  if ('error' in found) return { ok: false, error: found.error }
+  type Body = { data?: { name: string; values?: { value?: number }[]; total_value?: { value?: number } }[] }
+  const read = (metric: string) => found.g<Body>(`${id}/insights`, { metric })
+  try {
+    // older posts and older API versions have no "views", and one unknown name fails the whole request
+    const body = await read('reach,saved,shares,views').catch(() => read('reach,saved'))
+    const of = (name: string) => {
+      const m = body.data?.find((x) => x.name === name)
+      return maybe(m?.values?.[0]?.value ?? m?.total_value?.value)
+    }
+    return { ok: true, reach: of('reach'), views: of('views'), saves: of('saved'), shares: of('shares') }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message }
+  }
+}
+
 /* ---------- summary ---------- */
+
+type Query = { posts?: string; after?: string; insights?: string; fresh?: string }
+export function socialAnswer(env: Env, q: Query) {
+  if (q.insights) return postInsights(env, q.insights)
+  if (q.posts) return socialPosts(env, q.posts, q.after, q.fresh === '1')
+  return socialSummary(env, q.fresh === '1')
+}
 
 let cache: { at: number; data: SocialSummary } | null = null
 
@@ -245,7 +447,8 @@ async function allowed(env: Env, req: Req, res: Res) {
 export default async function handler(req: Req, res: Res) {
   const env = (globalThis as unknown as { process: { env: Env } }).process.env
   if (!(await allowed(env, req, res))) return
-  const data = await socialSummary(env, req.query?.fresh === '1')
+  const one = (k: keyof Query) => [req.query?.[k]].flat()[0]
+  const data = await socialAnswer(env, { posts: one('posts'), after: one('after'), insights: one('insights'), fresh: one('fresh') })
   res.setHeader('Cache-Control', 'no-store')
   res.status(200).json(data)
 }

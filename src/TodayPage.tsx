@@ -10,6 +10,7 @@ import type { Status, TeamId } from './data'
 import { millions } from './DataPage'
 import { INV } from './datainv'
 import Hub from './Hub'
+import { useGoogle } from './google'
 import { ago, leadCost, rupees, useMeta, type MetaOk } from './meta'
 import { SECTION_NAME, SECTION_NOTE, useParts, type Part } from './parts'
 import { STATUS_WORD, formatInr, href, inr, useLiveTeams } from './shared'
@@ -28,6 +29,7 @@ function Brief() {
   const zoho = useZoho()
   const biz = useBusiness()
   const meta = useMeta()
+  const google = useGoogle()
   const now = new Date()
   const hour = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(now))
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
@@ -41,6 +43,7 @@ function Brief() {
     { name: 'Zoho CRM', s: zoho },
     { name: 'the team sheets', s: biz },
     { name: 'Meta Ads', s: meta },
+    { name: 'Google Ads', s: google },
   ].filter((x) => x.s.error && !x.s.data)
   const list = (names: string[]) => new Intl.ListFormat('en-GB').format(names)
   // what moved since the last check, from the three live sources
@@ -245,6 +248,7 @@ function SourcesCard() {
   const zoho = useZoho()
   const biz = useBusiness()
   const meta = useMeta()
+  const google = useGoogle()
   const edited = biz.data?.sources.map((x) => x.lastModified).filter((x): x is string => !!x).sort().pop()
   const rows: { name: string; feeds: string; team: TeamId; pill: ReactNode }[] = [
     { name: 'Zoho CRM', feeds: 'Sales', team: 'sales', pill: <LivePill checkedAt={zoho.checkedAt} error={zoho.error} loading={zoho.loading} /> },
@@ -255,6 +259,7 @@ function SourcesCard() {
       pill: <LivePill checkedAt={biz.checkedAt} error={biz.error} loading={biz.loading} extra={edited ? `edited ${ago(edited)}` : undefined} />,
     },
     { name: 'Meta Ads', feeds: 'Marketing', team: 'marketing', pill: <LivePill checkedAt={meta.checkedAt} error={meta.error} loading={meta.loading} /> },
+    { name: 'Google Ads', feeds: 'Marketing', team: 'marketing', pill: google.off ? <span className="fresh">Not connected yet</span> : <LivePill checkedAt={google.checkedAt} error={google.error} loading={google.loading} /> },
     { name: 'Property scrape', feeds: 'Tech', team: 'tech', pill: <SnapshotPill date="29 Nov" /> },
     { name: 'Data inventory', feeds: 'Data', team: 'data', pill: <SnapshotPill date="29 Nov, 14:09" /> },
     { name: 'GIS parcel map', feeds: 'GIS', team: 'gis', pill: <SnapshotPill date="29 Nov" /> },

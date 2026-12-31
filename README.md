@@ -37,10 +37,39 @@ without it the first ad account the token can see is used.
 
 - Hiring campaigns (names containing "hiring", "recruit", "intern") are counted as hiring applicants,
   not leads, and their spend is left out of cost per lead.
-- Projects are read from campaign names (see `PROJECTS` in `api/meta.ts`); add a line there for a new project.
+- Projects are read from campaign names (see `PROJECTS` in `api/_projects.ts`); add a line there for a new project.
 - The page re-checks every 5 minutes and highlights what changed since the last check.
 
 Local dev: put `META_ACCESS_TOKEN=...` and `META_API_VERSION=v21.0` in `.env.local` (git-ignored) and run `npm run dev`.
+
+## Live data: Google Ads (Marketing)
+
+`api/google.ts` (`GET /api/google`) reads the Google Ads API with a service account: spend, views, clicks and
+conversions per campaign for 180 days, budgets and what is running. The page re-checks every 5 minutes and follows
+the 30-minute rule below. Until `GOOGLE_ADS_KEY` is set, Marketing says Google Ads isn't connected.
+
+1. In Google Cloud (console.cloud.google.com), pick or create a project and enable the **Google Ads API**.
+   Google no longer uses developer tokens (since September 2026): access belongs to this project. If the
+   dashboard later reports that the project lacks access, apply for a higher level on the Google Ads API page there.
+2. IAM & Admin → Service Accounts → create one, then Keys → Add key → JSON. A file downloads; treat it like a password.
+3. In Google Ads: Admin → Access and security → + → paste the service account's e-mail, with **Read only** access.
+4. In Vercel → Project → Environment Variables, add the variables and redeploy.
+
+| Variable | Value |
+|---|---|
+| `GOOGLE_ADS_KEY` | the whole content of the JSON key file, marked Sensitive |
+| `GOOGLE_ADS_CUSTOMER_ID` | the ads account, `123-456-7890`; only needed when the key sees more than one |
+| `GOOGLE_ADS_MANAGER_ID` | the manager account's id; only when access was given there instead |
+| `GOOGLE_ADS_API_VERSION` | optional, default `v26` (Google expects to retire it around November 2027) |
+
+- Projects are read from campaign names, with the same list as Meta (`api/_projects.ts`).
+- A conversion is whatever the Google account counts as one, so it is never added to Meta leads.
+
+## Every post (Marketing)
+
+`GET /api/social?posts=instagram|youtube|facebook` returns posts 48 at a time, newest first, each with its own counts;
+`&after=` gives the page before. Pictures load straight from the platform. Reach, views, saves and shares of an
+Instagram post are read when it is opened and need the `instagram_manage_insights` permission on the Meta token.
 
 ## Live data: Excel in SharePoint (Azure app)
 
