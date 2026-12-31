@@ -1,7 +1,7 @@
-// Organic social engagement for the Marketing section: Facebook Page, Instagram account and YouTube channel.
+// Organic social engagement for the Marketing section: Facebook Page, Instagram, YouTube, LinkedIn and X.
 // Read-only; tokens never reach the browser, only counts, captions and picture links do.
 //   GET /api/social                               the last 30 days per platform, in totals
-//   GET /api/social?month=2026-12                 every post of one month on all three, for the content calendar
+//   GET /api/social?month=2026-12                 every post of one month on all of them, for the content calendar
 //   GET /api/social?plan=1                        the team's content plan, from their Google Sheet (api/_plan.ts)
 //   GET /api/social?posts=instagram&after=…       every post with its own engagement, 48 at a time, newest first
 //   GET /api/social?insights=<Instagram post id>  reach, views, saves and shares of one Instagram post
@@ -12,26 +12,30 @@
 //   META_ACCESS_TOKEN (required), META_PAGE_ID (optional: which Page, when the token sees several), META_API_VERSION
 // YouTube uses a YouTube Data API key and the channel's id (public counts only):
 //   YOUTUBE_API_KEY, YOUTUBE_CHANNEL_ID
+// LinkedIn and X: see api/_x-linkedin.ts
 
 import { contentPlan } from './_plan.js'
+import { linkedinPosts, linkedinProfile, xPosts, xProfile, type Range } from './_x-linkedin.js'
 
 type Env = Record<string, string | undefined>
 
+export type PlatformKey = 'instagram' | 'youtube' | 'facebook' | 'linkedin' | 'x'
 export type SocialPost = { title: string; date: string; engagement: number; url: string | null }
 export type SocialPlatform =
   | {
-      key: 'facebook' | 'instagram' | 'youtube'
+      key: PlatformKey
       ok: true
       name: string
       url: string | null
       followers: number | null
       posts30: number
-      engagement30: number // FB: reactions + comments + shares; Instagram and YouTube: likes + comments
+      engagement30: number // Instagram and YouTube: likes + comments; the others: with shares too
+      uncounted?: number // posts in the 30 days whose counts the platform didn't give, so not in the engagement
       views30: number | null // YouTube only: views of the videos posted in the last 30 days
       daily: number[] // engagement by the day each post went up, last 30 days, oldest first
       top: SocialPost[]
     }
-  | { key: 'facebook' | 'instagram' | 'youtube'; ok: false; error: string; missing?: string[] }
+  | { key: PlatformKey; ok: false; error: string; missing?: string[] }
 
 /* one post, with the counts its platform gives; null where the platform doesn't say */
 export type Post = {
@@ -77,7 +81,7 @@ function window30(now: number) {
   return { days, index, from: now - 30 * DAY }
 }
 
-function summarise(key: 'facebook' | 'instagram' | 'youtube', name: string, url: string | null, followers: number | null, posts: (SocialPost & { t: number })[], now: number, views30: number | null = null): SocialPlatform {
+function summarise(key: PlatformKey, name: string, url: string | null, followers: number | null, posts: (SocialPost & { t: number })[], now: number, views30: number | null = null): SocialPlatform {
   const { index, from } = window30(now)
   const recent = posts.filter((p) => p.t >= from)
   const daily = Array(30).fill(0) as number[]
@@ -349,11 +353,34 @@ async function youtubePosts(env: Env, after: string): Promise<PostsPage> {
   }
 }
 
-const READ = { instagram: instagramPosts, facebook: facebookPosts, youtube: youtubePosts }
+const READ = { instagram: instagramPosts, facebook: facebookPosts, youtube: youtubePosts, linkedin: linkedinPosts, x: xPosts }
 const pages = new Map<string, { at: number; data: PostsPage }>()
 
-export async function socialPosts(env: Env, platform: string, after = '', force = false): Promise<PostsPage> {
+// X charges for reads and LinkedIn allows few a day, so for these two one read is shared by everything on the page and
+// kept for 25 minutes (5 when someone presses Refresh). A refusal is kept for 2, so a closed door isn't knocked on.
+const METERED = ['linkedin', 'x']
+const reading = new Map<string, Promise<PostsPage>>()
+function meteredPosts(env: Env, platform: 'linkedin' | 'x', after: string, force: boolean, range?: Range): Promise<PostsPage> {
+  const id = `${platform}|${after}|${range?.from ?? ''}`
+  const kept = pages.get(id)
+  if (kept && Date.now() - kept.at < (!kept.data.ok ? 2 : force ? 5 : 25) * 60_000) return Promise.resolve(kept.data)
+  const busy = reading.get(id)
+  if (busy) return busy
+  const job = (platform === 'x' ? xPosts(env, after, range) : linkedinPosts(env, after))
+    .catch((e: Error): PostsPage => ({ ok: false, error: `Couldn’t read the posts: ${e.message}` }))
+    .then((data) => {
+      if (pages.size > 200) pages.clear()
+      pages.set(id, { at: Date.now(), data })
+      return data
+    })
+    .finally(() => reading.delete(id))
+  reading.set(id, job)
+  return job
+}
+
+export async function socialPosts(env: Env, platform: string, after = '', force = false, range?: Range): Promise<PostsPage> {
   if (!Object.hasOwn(READ, platform) || after.length > 600) return { ok: false, error: 'There is no such list of posts' }
+  if (METERED.includes(platform)) return meteredPosts(env, platform as 'linkedin' | 'x', after, force, range)
   const id = `${platform}|${after}`
   const kept = pages.get(id)
   if (!force && kept && Date.now() - kept.at < 5 * 60_000) return kept.data
@@ -370,22 +397,22 @@ export async function socialPosts(env: Env, platform: string, after = '', force 
 /* ---------- one month of posts, for the content calendar ---------- */
 
 export type MonthPlatform =
-  | { key: Post3; ok: true; complete: boolean; posts: Post[] } // complete: every post back to the start of the month was read
-  | { key: Post3; ok: false; error: string; missing?: string[] }
-type Post3 = 'instagram' | 'youtube' | 'facebook'
+  | { key: PlatformKey; ok: true; complete: boolean; posts: Post[] } // complete: every post back to the start of the month was read
+  | { key: PlatformKey; ok: false; error: string; missing?: string[] }
 export type SocialMonth = { ok: true; month: string; fetchedAt: string; platforms: MonthPlatform[] } | { ok: false; error: string }
 
 const EDGE = 3 * DAY // a few days either side, so a post that went out late still finds its plan
 
 // newest first, a page at a time, until the month's first day is passed. Pages are kept, so a far month that runs out
 // of time carries on from there on the next try
-async function monthOf(env: Env, key: Post3, month: string, force: boolean, until: number): Promise<MonthPlatform> {
+async function monthOf(env: Env, key: PlatformKey, month: string, force: boolean, until: number): Promise<MonthPlatform> {
   const from = Date.parse(`${month}-01T00:00:00+05:30`) - EDGE
   const to = Date.parse(`${month}-01T00:00:00+05:30`) + 31 * DAY + EDGE
+  const range = key === 'x' ? { from, to } : undefined // X can be asked for just these days, and is paid by the post
   const posts: Post[] = []
   let after = ''
   for (;;) {
-    const page = await socialPosts(env, key, after, force)
+    const page = await socialPosts(env, key, after, force, range)
     if (!page.ok) return after ? { key, ok: true, complete: false, posts } : { key, ...page }
     posts.push(...page.posts.filter((p) => Date.parse(p.date) >= from && Date.parse(p.date) < to))
     const passed = page.posts.some((p) => Date.parse(p.date) < from)
@@ -398,7 +425,7 @@ async function monthOf(env: Env, key: Post3, month: string, force: boolean, unti
 export async function socialMonth(env: Env, month: string, force = false): Promise<SocialMonth> {
   if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) return { ok: false, error: 'There is no such month' }
   const until = Date.now() + 25_000
-  const platforms = await Promise.all((['instagram', 'youtube', 'facebook'] as const).map((k) => monthOf(env, k, month, force, until)))
+  const platforms = await Promise.all((['instagram', 'youtube', 'facebook', 'linkedin', 'x'] as const).map((k) => monthOf(env, k, month, force, until)))
   return { ok: true, month, fetchedAt: new Date().toISOString(), platforms }
 }
 
@@ -433,13 +460,45 @@ export function socialAnswer(env: Env, q: Query) {
   return socialSummary(env, q.fresh === '1')
 }
 
+// LinkedIn and X: the same pages the post list and calendar use, so the summary costs nothing extra
+async function fromPages(env: Env, key: 'linkedin' | 'x', now: number, force: boolean): Promise<{ p: SocialPlatform; at: string | null }> {
+  try {
+    const [first, who] = await Promise.all([socialPosts(env, key, '', force), key === 'x' ? xProfile(env) : linkedinProfile(env)])
+    if (!first.ok) return { p: { key, ...first }, at: null }
+    if (!who.ok) return { p: { key, ...who }, at: null }
+    const from = now - 30 * DAY
+    const posts = [...first.posts]
+    let { next } = first
+    for (let i = 0; next && i < 8 && !posts.some((p) => Date.parse(p.date) < from); i++) {
+      const page = await socialPosts(env, key, next, force)
+      if (!page.ok) return { p: { key, ...page }, at: null } // half a month would read as a bad month
+      posts.push(...page.posts)
+      next = page.next
+    }
+    const recent = posts.filter((p) => Date.parse(p.date) >= from)
+    const p = summarise(
+      key,
+      who.name,
+      who.url,
+      who.followers,
+      recent.map((p) => ({ t: Date.parse(p.date), date: p.date, title: short(p.text, 'Post without text'), url: p.url, engagement: n(p.likes) + n(p.comments) + n(p.shares) })),
+      now,
+    )
+    return { p: { ...p, uncounted: recent.filter((p) => p.likes === null).length } as SocialPlatform, at: first.fetchedAt }
+  } catch (e) {
+    return { p: { key, ok: false, error: `Couldn’t read ${key === 'x' ? 'X' : 'LinkedIn'}: ${(e as Error).message}` }, at: null }
+  }
+}
+
 let cache: { at: number; data: SocialSummary } | null = null
 
 export async function socialSummary(env: Env, force = false): Promise<SocialSummary> {
   if (!force && cache && Date.now() - cache.at < 5 * 60_000) return cache.data
   const now = Date.now()
-  const [fbIg, yt] = await Promise.all([meta(env, now), youtube(env, now)])
-  const data: SocialSummary = { ok: true, fetchedAt: new Date(now).toISOString(), days: window30(now).days, platforms: [...fbIg, yt] }
+  const [fbIg, yt, li, x] = await Promise.all([meta(env, now), youtube(env, now), fromPages(env, 'linkedin', now, force), fromPages(env, 'x', now, force)])
+  // as old as the oldest part of it
+  const fetchedAt = [new Date(now).toISOString(), li.at, x.at].filter((s): s is string => !!s).sort()[0]
+  const data: SocialSummary = { ok: true, fetchedAt, days: window30(now).days, platforms: [...fbIg, yt, li.p, x.p] }
   if (data.platforms.some((p) => p.ok)) cache = { at: Date.now(), data }
   return data
 }

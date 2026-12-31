@@ -1,22 +1,27 @@
-/* Marketing: every post on Instagram, YouTube and Facebook, laid out the way Instagram does it: a grid of pictures,
+/* Marketing: every post on Instagram, YouTube, Facebook, LinkedIn and X, laid out the way Instagram does it: a grid of pictures,
    each with its own counts, and a press opens the post with everything known about it.
-   Kept light: one platform is read at a time, 48 posts a time, pictures load as they are scrolled to, and reach,
+   Kept light: one platform is read at a time, 25 to 48 posts a time, pictures load as they are scrolled to, and reach,
    saves and shares are asked for only when a post is opened. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Eye, Facebook, FileText, Heart, Images, Instagram, MessageCircle, Play, Radio, Send, X, Youtube, type LucideIcon } from 'lucide-react'
-import type { Post, PostInsights, PostsPage } from '../api/social'
+import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Eye, Facebook, Heart, Images, Instagram, Linkedin, MessageCircle, Play, Radio, Send, Twitter, X, Youtube, type LucideIcon } from 'lucide-react'
+import type { PlatformKey, Post, PostInsights, PostsPage } from '../api/social'
 import { ChartSource } from './shared'
 import { InShort, LastRead } from './ui'
 import { createLive, readLive, tooOld } from './live'
 import { count, shortDate } from './meta'
 
-export type Platform = 'instagram' | 'youtube' | 'facebook'
-export const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook' }
-const ICON: Record<Platform, LucideIcon> = { instagram: Instagram, youtube: Youtube, facebook: Facebook }
-const ORDER: Platform[] = ['instagram', 'youtube', 'facebook']
+export type Platform = PlatformKey
+export const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', x: 'X' }
+const ICON: Record<Platform, LucideIcon> = { instagram: Instagram, youtube: Youtube, facebook: Facebook, linkedin: Linkedin, x: Twitter }
+const ORDER: Platform[] = ['instagram', 'youtube', 'facebook', 'linkedin', 'x']
+const API: Record<Platform, string> = { instagram: 'Meta Graph API', facebook: 'Meta Graph API', youtube: 'YouTube Data API', linkedin: 'LinkedIn API', x: 'X API' }
+export const sourcesOf = (list: Platform[]) => new Intl.ListFormat('en-GB').format([...new Set(ORDER.filter((p) => list.includes(p)).map((p) => API[p]))]) || 'Not connected yet'
+// these say how often every post was seen; Instagram only says it for one post at a time
+const SEEN: Partial<Record<Platform, string>> = { youtube: 'Views', x: 'Views', linkedin: 'Impressions' }
+const SHARED: Partial<Record<Platform, string>> = { facebook: 'Shares', x: 'Reposts', linkedin: 'Reposts' }
 const pathOf = (p: Platform) => `/api/social?posts=${p}`
 const source = (p: Platform) => createLive<PostsPage, object>({ path: pathOf(p), name: NAME[p], poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
-const LIVE = { instagram: source('instagram'), youtube: source('youtube'), facebook: source('facebook') }
+const LIVE = { instagram: source('instagram'), youtube: source('youtube'), facebook: source('facebook'), linkedin: source('linkedin'), x: source('x') }
 
 export const KIND: Record<Post['kind'], string> = { photo: 'Photo', video: 'Video', reel: 'Reel', album: 'Album', text: 'Text post' }
 type Sort = 'new' | 'engaged' | 'viewed'
@@ -43,19 +48,19 @@ export function Posts({ connected }: { connected: Platform[] }) {
           </h2>
           <p className="muted panel-sub">Each post with its own engagement, all the way back. Press one to open it.</p>
         </div>
-        <div className="seg seg-sm" role="radiogroup" aria-label="Platform">
+        <div className={`seg seg-sm${tabs.length > 3 ? ' is-many' : ''}`} role="radiogroup" aria-label="Platform">
           {tabs.map((p) => {
             const Icon = ICON[p]
             return (
-              <button key={p} role="radio" aria-checked={p === now} className="seg-btn pl-tab" data-pl={p} onClick={() => setPicked(p)}>
-                <Icon size={15} aria-hidden /> {NAME[p]}
+              <button key={p} role="radio" aria-checked={p === now} className="seg-btn pl-tab" data-pl={p} aria-label={NAME[p]} title={NAME[p]} onClick={() => setPicked(p)}>
+                <Icon size={15} aria-hidden /> <span>{NAME[p]}</span>
               </button>
             )
           })}
         </div>
       </div>
       <Feed key={now} platform={now} />
-      <ChartSource from={now === 'youtube' ? 'YouTube Data API' : 'Meta Graph API'} detail={`${NAME[now]} posts, newest first`} />
+      <ChartSource from={API[now]} detail={`${NAME[now]} posts, newest first`} />
     </section>
   )
 }
@@ -122,7 +127,7 @@ function Feed({ platform }: { platform: Platform }) {
       )}
       <div className="posts-bar">
         <div className="seg seg-sm" role="radiogroup" aria-label="Order">
-          {(platform === 'youtube' ? (['new', 'engaged', 'viewed'] as Sort[]) : (['new', 'engaged'] as Sort[])).map((k) => (
+          {(SEEN[platform] ? (['new', 'engaged', 'viewed'] as Sort[]) : (['new', 'engaged'] as Sort[])).map((k) => (
             <button key={k} role="radio" aria-checked={sort === k} className="seg-btn" onClick={() => setSort(k)}>
               {SORT[k]}
             </button>
@@ -161,10 +166,10 @@ export const usual = (posts: Post[]) => {
 
 type Stat = { k: string; Icon: LucideIcon; n: number | null; label: string }
 export const statsOf = (p: Post, platform: Platform): Stat[] => [
-  ...(platform === 'youtube' ? [{ k: 'views', Icon: Eye, n: p.views, label: 'Views' }] : []),
-  { k: 'likes', Icon: Heart, n: p.likes, label: platform === 'facebook' ? 'Reactions' : 'Likes' },
-  { k: 'comments', Icon: MessageCircle, n: p.comments, label: 'Comments' },
-  ...(platform === 'facebook' ? [{ k: 'shares', Icon: Send, n: p.shares, label: 'Shares' }] : []),
+  ...(SEEN[platform] ? [{ k: 'views', Icon: Eye, n: p.views, label: SEEN[platform]! }] : []),
+  { k: 'likes', Icon: Heart, n: p.likes, label: platform === 'facebook' || platform === 'linkedin' ? 'Reactions' : 'Likes' },
+  { k: 'comments', Icon: MessageCircle, n: p.comments, label: platform === 'x' ? 'Replies' : 'Comments' },
+  ...(SHARED[platform] ? [{ k: 'shares', Icon: Send, n: p.shares, label: SHARED[platform]! }] : []),
 ]
 
 export function Picture({ p, eager }: { p: Post; eager?: boolean }) {
@@ -175,7 +180,7 @@ export function Picture({ p, eager }: { p: Post; eager?: boolean }) {
 
 function Tile({ p, platform, onOpen }: { p: Post; platform: Platform; onOpen: () => void }) {
   const stats = statsOf(p, platform)
-  const Mark = p.kind === 'album' ? Images : p.kind === 'reel' || p.kind === 'video' ? Play : p.kind === 'text' ? FileText : null
+  const Mark = p.kind === 'album' ? Images : p.kind === 'reel' || p.kind === 'video' ? Play : null
   const said = stats.filter((s) => s.n !== null).map((s) => `${count(s.n!)} ${s.label.toLowerCase()}`)
   return (
     <button type="button" className="post" onClick={onOpen} aria-haspopup="dialog" aria-label={`${cut(titleOf(p), 90)}. ${KIND[p.kind]}, ${day(p.date)}. ${said.join(', ')}`}>

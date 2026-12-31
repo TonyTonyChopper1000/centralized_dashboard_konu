@@ -6,7 +6,7 @@
   --pl-instagram: #b832a8;
   --pl-youtube: #d92d20;
   --pl-facebook: #1a6fe0;
-  --pl-linkedin: #0f8a7a;
+  --pl-linkedin: #00836e;
 }
 :root[data-theme='dark'] {
   --pl-instagram: #d65bc4;
@@ -40,6 +40,14 @@
   --l3: color-mix(in srgb, var(--pl) 42%, var(--surface));
   --l4: var(--pl);
   --l5: color-mix(in srgb, var(--pl) 76%, var(--ink));
+}
+/* X's colour is ink itself, so its middle shades stay lighter to keep the numbers on them readable */
+.soc-card[data-pl='x'] .hd {
+  --l1: color-mix(in srgb, var(--pl) 7%, var(--surface));
+  --l2: color-mix(in srgb, var(--pl) 14%, var(--surface));
+  --l3: color-mix(in srgb, var(--pl) 24%, var(--surface));
+  --l4: color-mix(in srgb, var(--pl) 78%, var(--surface));
+  --l5: var(--pl);
 }
 .soc-card[data-pl] .soc-head > svg,
 #pv-h svg,
@@ -121,7 +129,9 @@
   --tile: 230px;
   --ratio: 16 / 9;
 }
-.posts.is-facebook {
+.posts.is-facebook,
+.posts.is-linkedin,
+.posts.is-x {
   --ratio: 1;
 }
 .post {
@@ -824,5 +834,30 @@ button.mcal-row {
   .posts-head .pl-tab {
     gap: 4px;
     padding-inline: 4px;
+  }
+  .posts-bar .seg-btn {
+    padding-inline: 5px;
+    font-size: 0.75rem;
+  }
+}
+/* four or five platforms: on a phone only the picked one is written out, the others keep their icon */
+@container page (max-width: 560px) {
+  .is-many .pl-tab:not([aria-checked='true']) span {
+    display: none;
+  }
+}
+/* four or five cards share full rows, so none stands next to a hole */
+@container page (min-width: 1031px) {
+  .soc-grid[data-n='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .soc-grid[data-n='5'] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .soc-grid[data-n='5'] > * {
+    grid-column: span 2;
+  }
+  .soc-grid[data-n='5'] > :nth-child(n + 4) {
+    grid-column: span 3;
   }
 }

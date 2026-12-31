@@ -67,7 +67,7 @@ the 30-minute rule below. Until `GOOGLE_ADS_KEY` is set, Marketing says Google A
 
 ## Content calendar (Marketing)
 
-`GET /api/social?month=2026-12` gives one month of real posts from Instagram, YouTube and Facebook, placed on the day
+`GET /api/social?month=2026-12` gives one month of real posts from every connected platform, placed on the day
 and time (IST) they went out. `GET /api/social?plan=1` reads the team's plan from their Google Sheet, read-only, and
 each planned post is then marked posted, late, not posted, or not planned (`src/month.ts`). Without a sheet the
 calendar shows published posts only.
@@ -77,13 +77,35 @@ calendar shows published posts only.
 3. In Vercel, set `CONTENT_SHEET_URL` to the sheet's link and redeploy.
 
 The sheet needs a heading row with a date column and a title or platform column. Time, format, status, owner and post
-link columns are used when present; several tabs (one a month, say) are all read. LinkedIn and X rows show as planned but can't be checked.
+link columns are used when present; several tabs (one a month, say) are all read. Rows for a platform that isn't connected show as planned but can't be checked.
 
 ## Every post (Marketing)
 
-`GET /api/social?posts=instagram|youtube|facebook` returns posts 48 at a time, newest first, each with its own counts;
+`GET /api/social?posts=instagram|youtube|facebook|linkedin|x` returns posts 48 at a time (X: 25), newest first, each with its own counts;
 `&after=` gives the page before. Pictures load straight from the platform. Reach, views, saves and shares of an
 Instagram post are read when it is opened and need the `instagram_manage_insights` permission on the Meta token.
+
+## LinkedIn and X (Marketing)
+
+`api/_x-linkedin.ts` reads the company's own LinkedIn Page and X account for the engagement cards, the calendar and
+Every post. Read-only. Until their variables are set, Marketing says they aren't connected.
+
+**X (Twitter).** X has no free access any more: it charges per post read, once a day for each post.
+1. Sign in at developer.x.com, create an app, add credit and set a spending limit if the console offers one.
+2. Copy the app's **Bearer Token** into Vercel as `X_BEARER_TOKEN` (Sensitive), and set `X_USERNAME` to the account's name.
+
+**LinkedIn.** LinkedIn has to approve the app first.
+1. At linkedin.com/developers create an app linked to the company Page, and have a Page admin verify it.
+2. Under Products, request the **Community Management API**.
+3. Once approved, a Page admin makes a token (Docs and tools → OAuth token tools) with `r_organization_social` and
+   `rw_organization_admin`.
+4. In Vercel set `LINKEDIN_ACCESS_TOKEN` (Sensitive) and `LINKEDIN_ORGANIZATION_ID` (the number in the Page's admin address).
+
+- A LinkedIn token lasts 60 days. If LinkedIn gives the app refresh tokens, set `LINKEDIN_CLIENT_ID`,
+  `LINKEDIN_CLIENT_SECRET` and `LINKEDIN_REFRESH_TOKEN` instead and it renews itself for a year.
+- LinkedIn's first access level allows about 100 calls a day and no batch reads, so post pictures only appear at the next level.
+- `LINKEDIN_API_VERSION` is optional (default `202611`, which LinkedIn expects to retire in November 2027).
+- Both are read at most every 25 minutes, or 5 when someone presses Refresh.
 
 ## Live data: Excel in SharePoint (Azure app)
 

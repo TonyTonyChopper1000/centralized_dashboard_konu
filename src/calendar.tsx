@@ -7,14 +7,14 @@ import { count } from './meta'
 import { ChartSource } from './shared'
 import { InShort, LastRead } from './ui'
 import { addDays, addMonths, daysOf, istDay, lineUp, useMonth, usePlan, type Entry } from './month'
-import { KIND, NAME, Picture, statsOf, timeOf, titleOf, Viewer, type Platform } from './posts'
+import { KIND, NAME, Picture, sourcesOf, statsOf, timeOf, titleOf, Viewer, type Platform } from './posts'
 
 const LOOK: Record<PlanPlatform, { name: string; Icon: LucideIcon }> = {
   instagram: { name: NAME.instagram, Icon: Instagram },
   youtube: { name: NAME.youtube, Icon: Youtube },
   facebook: { name: NAME.facebook, Icon: Facebook },
-  linkedin: { name: 'LinkedIn', Icon: Linkedin },
-  x: { name: 'X', Icon: Twitter },
+  linkedin: { name: NAME.linkedin, Icon: Linkedin },
+  x: { name: NAME.x, Icon: Twitter },
   other: { name: 'Another platform', Icon: Globe },
 }
 const look = (e: Entry) => (e.platform ? LOOK[e.platform] : { name: 'Any platform', Icon: CalendarClock })
@@ -161,7 +161,7 @@ export function ContentCalendar() {
       )}
 
       <SheetLine sheet={sheet} plan={plan} covered={covered} month={month} />
-      <ChartSource from="Meta Graph API and YouTube Data API" detail={plan ? `plan from the Google Sheet “${plan.name}”` : 'published posts'} />
+      <ChartSource from={sourcesOf(feeds.map((f) => f.key))} detail={plan ? `plan from the Google Sheet “${plan.name}”` : 'published posts'} />
       {at >= 0 && (
         <Viewer
           key={out[at].id}

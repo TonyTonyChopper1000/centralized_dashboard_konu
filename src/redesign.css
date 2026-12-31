@@ -3745,6 +3745,9 @@ button,
   grid-column: 2;
   margin: 0;
 }
+.soc-card.is-off .zhint {
+  padding: 0;
+}
 @container page (max-width: 640px) {
   .soc-card.is-off {
     grid-template-columns: 1fr;
