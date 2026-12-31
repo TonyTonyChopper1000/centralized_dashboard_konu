@@ -1,5 +1,6 @@
 // Labels and counts shared by the Agents page and the Agent map.
-import { AREAS, LEADS, ONBOARDED, type Group, type LeadStatus, type Located } from './agents'
+import type { Status } from './data'
+import { AREAS, FORM, LEADS, ONBOARDED, type Group, type LeadStatus, type Located } from './agents'
 import { HEX } from './palette'
 
 export const GROUP_LABEL: Record<Group, string> = {
@@ -91,3 +92,7 @@ export const SUM = {
   callback: ONBOARDED.filter((o) => o.status === 'callback').length,
   declined: ONBOARDED.filter((o) => o.status === 'declined').length,
 }
+
+// The Agents status on Today and on its own page: Act now while either of the page's Act now alerts is open
+export const FORMS_BEHIND = FORM.replies < SUM.onboarded
+export const AGENTS_STATUS: Status = SUM.noStatus > 0 || FORMS_BEHIND ? 'bad' : 'warn'

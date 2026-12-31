@@ -30,12 +30,12 @@ type Part = {
 }
 
 // the agent numbers live in the lazily loaded agent bundle; read them only once Today asks
-type AgentSum = { leads: number; agents: number; onboarded: number; called: number; placed: number; exact: number }
+type AgentSum = { leads: number; agents: number; onboarded: number; called: number; placed: number; exact: number; status: Status }
 function useAgentSum() {
   const [sum, setSum] = useState<AgentSum | null>(null)
   useEffect(() => {
     let on = true
-    import('./agentview').then((m) => on && setSum(m.SUM))
+    import('./agentview').then((m) => on && setSum({ ...m.SUM, status: m.AGENTS_STATUS }))
     return () => {
       on = false
     }
@@ -74,7 +74,7 @@ function useParts(): Part[] {
       name: 'Agents',
       icon: Users,
       to: href.agents,
-      status: 'warn', // the Agents page header's own status
+      status: agents?.status, // the same status as the Agents page header
       line: agents ? `${agents.onboarded} onboarded from ${count(agents.leads)} leads in Hyderabad` : 'Reading the agent sheet…',
       facts: agents
         ? [
