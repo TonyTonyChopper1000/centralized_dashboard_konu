@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { FileGroup, TeamFile } from "../api/excel";
+import { LastRead } from "./ui";
 import { useFiles, type FileMark } from "./files";
 import { ago } from "./meta";
 
@@ -193,7 +194,7 @@ export default function TeamFiles() {
     <section className="team-files" aria-label="Team files">
       {s.error && (
         <div className="notice is-warn" role="alert">
-          <strong>Could not load the files.</strong> {s.error}.
+          <strong>Could not load the files.</strong> {s.error}. <LastRead at={s.checkedAt} every={5} />
         </div>
       )}
 

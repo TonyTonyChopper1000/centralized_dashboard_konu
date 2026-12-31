@@ -1,9 +1,10 @@
 import { Ticks } from './viz'
 import { RefreshCw, Wallet } from 'lucide-react'
 import { BlockedSheets, ChartSource, useLiveTeams } from './shared'
-import { AlertList, InShort, KpiCard, KpiGrid, LivePill, PageHeader } from './ui'
+import { AlertList, InShort, KpiCard, KpiGrid, LastRead, LivePill, PageHeader } from './ui'
 import { refreshBusiness, useBusiness, type BizOk } from './business'
-import { ago, compactRupees, shortDate, useMeta, type MetaOk } from './meta'
+import { oldestRead } from './live'
+import { ago, compactRupees, refreshMeta, shortDate, useMeta, type MetaOk } from './meta'
 import { BudgetBullets, DealLadder, MiniBars, Sources, STAGE_COLOR } from './bizcharts'
 import { Chips, PageFilterBar, useSessionFilter } from './pagefilter'
 import { ZPipeline } from './zohocharts'
@@ -79,6 +80,7 @@ function Figures({ c, plan, project, metaSpent, changed }: { c: Closures; plan: 
 export default function FinancePage() {
   const b = useBusiness()
   const meta = useMeta()
+  const busy = b.loading || meta.loading
   const { teams, alerts } = useLiveTeams()
   const team = teams.find((t) => t.id === 'finance')!
   const d = b.data
@@ -104,17 +106,22 @@ export default function FinancePage() {
         title="Finance"
         status={team.status}
         reason={team.headline}
-        fresh={<LivePill checkedAt={b.checkedAt} error={b.error} loading={b.loading} extra="team sheets and Meta Ads" />}
+        fresh={<LivePill part={!!b.data || !!meta.data} checkedAt={oldestRead(b, meta)} error={b.error ?? meta.error} loading={busy} extra="team sheets and Meta Ads" />}
         actions={
-          <button className="btn" onClick={() => refreshBusiness(true)} disabled={b.loading} aria-busy={b.loading}>
-            <RefreshCw size={15} aria-hidden className={b.loading ? 'spin' : ''} /> {b.loading ? 'Checking' : 'Refresh'}
+          <button className="btn" onClick={() => { void refreshBusiness(true); void refreshMeta(true) }} disabled={busy} aria-busy={busy}>
+            <RefreshCw size={15} aria-hidden className={busy ? 'spin' : ''} /> {busy ? 'Checking' : 'Refresh'}
           </button>
         }
       />
 
       {b.error && (
         <div className="notice is-warn" role="alert">
-          <strong>Could not read the finance sheets.</strong> {b.error.replace(/\.+$/, '')}. {d ? 'Showing the last numbers that loaded.' : 'No numbers are shown rather than guesses.'}
+          <strong>Could not read the finance sheets.</strong> {b.error.replace(/\.+$/, '')}. <LastRead at={b.checkedAt} every={3} />
+        </div>
+      )}
+      {meta.error && (
+        <div className="notice is-warn" role="alert">
+          <strong>Could not read ad spend from Meta Ads.</strong> {meta.error.replace(/\.+$/, '')}. <LastRead at={meta.checkedAt} every={5} />
         </div>
       )}
 
@@ -249,7 +256,7 @@ export default function FinancePage() {
                 Ad budget vs actual, this month{project ? ` · ${project}` : ''}
               </h2>
               <p className="muted panel-sub">
-                Pale ticks up to the marker: planned in “{d.finance.adPlan.title}”. Solid ticks: spent on Meta so far{meta.data ? '' : ' (loading)'}.
+                Pale ticks up to the marker: planned in “{d.finance.adPlan.title}”. Solid ticks: spent on Meta so far{meta.data ? '' : meta.error ? ' (could not be read)' : ' (loading)'}.
               </p>
               {metaSpent !== null && plan > 0 && (
                 <InShort>

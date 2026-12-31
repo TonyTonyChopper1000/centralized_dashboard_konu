@@ -1,39 +1,17 @@
 /* Marketing: organic engagement on Facebook, Instagram and YouTube, last 30 days.
    A platform that isn't connected says so, and says what to add; nothing is guessed. */
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { Facebook, Instagram, Youtube, type LucideIcon } from 'lucide-react'
 import type { SocialPlatform, SocialSummary } from '../api/social'
 import { ChartSource } from './shared'
 import { DailyBars } from './bizcharts'
-import { InShort, StatusIcon } from './ui'
+import { InShort, LastRead, StatusIcon } from './ui'
 import { Nil } from './bits'
 import { count, shortDate } from './meta'
-import { apiFetch } from './session'
+import { createLive } from './live'
 
-let cached: SocialSummary | null = null
-
-function useSocial() {
-  const [data, setData] = useState<SocialSummary | null>(cached)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    if (cached) return
-    let live = true
-    apiFetch('/api/social')
-      .then((r) => {
-        if (!r.ok) throw new Error(`Server returned ${r.status}`)
-        return r.json() as Promise<SocialSummary>
-      })
-      .then((d) => {
-        cached = d
-        if (live) setData(d)
-      })
-      .catch(() => live && setError('Couldn’t reach the social media check.'))
-    return () => {
-      live = false
-    }
-  }, [])
-  return { data, error }
-}
+const social = createLive<SocialSummary, object>({ path: '/api/social', name: 'the social media check', poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
+const useSocial = social.useLive
 
 const LOOK: Record<SocialPlatform['key'], { label: string; Icon: LucideIcon; noun: string }> = {
   facebook: { label: 'Facebook', Icon: Facebook, noun: 'reactions, comments and shares' },
@@ -126,7 +104,7 @@ function PlatformCard({ p, days }: { p: SocialPlatform; days: string[] }) {
 }
 
 export function SocialEngagement() {
-  const { data, error } = useSocial()
+  const { data, error, checkedAt } = useSocial()
   const live = data?.platforms.filter((p): p is Extract<SocialPlatform, { ok: true }> => p.ok) ?? []
   const best = [...live].sort((a, b) => b.engagement30 - a.engagement30)[0]
   return (
@@ -141,7 +119,11 @@ export function SocialEngagement() {
           {live.length < 3 && ` ${3 - live.length} platform${3 - live.length === 1 ? ' is' : 's are'} not connected yet.`}
         </InShort>
       )}
-      {error && <p className="soc-why">{error}</p>}
+      {error && (
+        <p className="soc-why" role="status">
+          Could not read social media: {error}. <LastRead at={checkedAt} every={10} />
+        </p>
+      )}
       {!data && !error && <div className="skeleton" aria-hidden />}
       {data && (
         <>

@@ -1,29 +1,11 @@
-import { useEffect, useSyncExternalStore } from 'react'
 import type { MetaSummary } from '../api/meta'
 import type { Alert, Metric, Status, Team } from './data'
-import { apiFetch } from './session'
+import { createLive } from './live'
 
 export type MetaOk = Extract<MetaSummary, { ok: true }>
 export type Change = { key: string; text: string; tone: 'up' | 'down' | 'info' }
 
-type State = {
-  data: MetaOk | null
-  error: string | null
-  loading: boolean
-  checkedAt: number | null
-  changes: Change[] // what moved since the previous snapshot
-  changedKeys: string[] // figures to highlight
-}
-
-const POLL_MS = 5 * 60_000
 const STORE_KEY = 'konu.meta.snapshot.v1'
-
-let state: State = { data: null, error: null, loading: false, checkedAt: null, changes: [], changedKeys: [] }
-const listeners = new Set<() => void>()
-const emit = (next: Partial<State>) => {
-  state = { ...state, ...next }
-  listeners.forEach((l) => l())
-}
 
 /* ---------- formatting ---------- */
 
@@ -133,57 +115,22 @@ function saveSnapshot(s: Snapshot) {
 
 /* ---------- fetching ---------- */
 
-let inflight: Promise<void> | null = null
-
-export function refreshMeta(force = false) {
-  if (inflight) return inflight
-  emit({ loading: true })
-  inflight = apiFetch(`/api/meta${force ? '?fresh=1' : ''}`, { headers: { Accept: 'application/json' } })
-    .then(async (r) => {
-      const body = (await r.json().catch(() => null)) as MetaSummary | null
-      if (!body) throw new Error(`Server returned ${r.status}`)
-      if (!body.ok) throw new Error(body.error)
-      const prev = state.data ? snapshot(state.data) : readSnapshot()
-      const { changes, keys } = prev ? diff(prev, body) : { changes: [], keys: [] }
-      saveSnapshot(snapshot(body))
-      emit({
-        data: body,
-        error: null,
-        checkedAt: Date.now(),
-        // keep the last list of changes on screen until something new moves
-        changes: changes.length ? changes : state.changes,
-        changedKeys: keys,
-      })
-    })
-    .catch((e: unknown) => emit({ error: e instanceof Error ? e.message : 'Could not reach Meta', checkedAt: Date.now() }))
-    .finally(() => {
-      inflight = null
-      emit({ loading: false })
-    })
-  return inflight
-}
-
-let started = false
-function start() {
-  if (started) return
-  started = true
-  refreshMeta()
-  window.setInterval(() => document.visibilityState === 'visible' && refreshMeta(), POLL_MS)
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (!state.checkedAt || Date.now() - state.checkedAt > 60_000)) refreshMeta()
-  })
-}
-
-export function useMeta(): State {
-  useEffect(start, [])
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb)
-      return () => listeners.delete(cb)
-    },
-    () => state,
-  )
-}
+const live = createLive<MetaSummary, { changes: Change[]; changedKeys: string[] }>({
+  path: '/api/meta',
+  name: 'Meta',
+  poll: 5 * 60_000,
+  empty: { changes: [], changedKeys: [] },
+  onDrop: { changes: [], changedKeys: [] },
+  onRead: (body, was) => {
+    const prev = was.data ? snapshot(was.data) : readSnapshot()
+    const { changes, keys } = prev ? diff(prev, body) : { changes: [], keys: [] }
+    saveSnapshot(snapshot(body))
+    // keep the last list of changes on screen until something new moves
+    return { changes: changes.length ? changes : was.changes, changedKeys: keys }
+  },
+})
+export const refreshMeta = live.refresh
+export const useMeta = live.useLive
 
 /* ---------- Marketing, derived from live data ---------- */
 

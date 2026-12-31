@@ -189,7 +189,8 @@ async function findExcelFiles(token: string): Promise<{ sites: number; files: Fo
    their files are skipped and the newest copy elsewhere is used. Add more with SKIP_SHAREPOINT_SITES
    (comma-separated parts of a link, e.g. "/personal/someone_konu_co_in/"). */
 const SKIP_SITES = ['/personal/vijay_konu_co_in/']
-const lockedSites = new Set<string>() // sites Microsoft answered 423 for, learned while this server runs
+const lockedSites = new Map<string, number>() // sites Microsoft answered 423 for → when to try them again
+const LOCKED_MS = 10 * 60_000 // a short lock must not leave an older copy in use
 
 const siteRoot = (url: string) => decodeURIComponent(url).match(/^https?:\/\/[^/]+\/(?:personal|sites|teams)\/[^/]+\//i)?.[0].toLowerCase() ?? ''
 
@@ -201,7 +202,7 @@ function skippedSite(url: string) {
     .filter(Boolean)
   if ([...SKIP_SITES, ...fromEnv].some((part) => u.includes(part.toLowerCase()))) return true
   const root = siteRoot(url)
-  return !!root && lockedSites.has(root)
+  return !!root && (lockedSites.get(root) ?? 0) > Date.now()
 }
 
 async function searchExcelFiles(token: string): Promise<{ sites: number; files: FoundFile[]; note?: string }> {
@@ -1014,7 +1015,7 @@ export async function business(env: Env, force = false): Promise<Business> {
         } catch (e) {
           const error = (e instanceof Error ? e.message : 'Microsoft request failed').replace(/\.+$/, '')
           if (/Graph 423/.test(error)) {
-            lockedSites.add(siteRoot(f.url))
+            lockedSites.set(siteRoot(f.url), Date.now() + LOCKED_MS)
             continue
           }
           files[key] = f

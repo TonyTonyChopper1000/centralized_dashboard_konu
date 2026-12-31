@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight, MessageCircle } from 'lucide-react'
 import { askAssistant } from './assistant'
 import { SUGGEST } from './suggest'
 import { useBusiness } from './business'
+import { oldestRead } from './live'
 import type { Status, TeamId } from './data'
 import { millions } from './DataPage'
 import { INV } from './datainv'
@@ -353,13 +354,13 @@ function Teams() {
 
 export default function TodayPage() {
   const { alerts } = useLiveTeams()
-  const zoho = useZoho()
+  const read = oldestRead(useZoho(), useBusiness(), useMeta())
   return (
     <div className="tdy">
       <Brief />
       <Numbers />
       <div className="panel today-alerts">
-        <AlertList alerts={alerts} showTeam link headingId="today-alerts-h" checked={zoho.checkedAt ? ago(zoho.checkedAt) : undefined} />
+        <AlertList alerts={alerts} showTeam link headingId="today-alerts-h" checked={read ? ago(read) : undefined} />
       </div>
       <TrendCard />
       <SourcesCard />

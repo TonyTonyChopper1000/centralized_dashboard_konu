@@ -8,7 +8,7 @@ import { MonthByMonth } from './monthly'
 import { FilterBar, projectsOf, scopeLabel, scopeMeta, useMarketingFilter, type MFilter, type Scoped } from './mfilter'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
-import { AlertList, Group, InShort, JumpNav, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
+import { AlertList, Group, InShort, JumpNav, KpiCard, KpiGrid, LastRead, LivePill, PageHeader, StatusIcon } from './ui'
 import { colorOf } from './palette'
 import { projectColors } from './charts'
 import { Nil } from './bits'
@@ -296,7 +296,7 @@ export default function MarketingPage() {
 
       {meta.error && (
         <div className="notice is-warn" role="alert">
-          <strong>Could not load Meta Ads.</strong> {meta.error}. {d ? 'Showing the last numbers that loaded.' : 'No numbers are shown rather than guesses.'}
+          <strong>Could not load Meta Ads.</strong> {meta.error}. <LastRead at={meta.checkedAt} every={5} />
         </div>
       )}
 

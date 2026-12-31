@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { RefreshCw, TrendingUp } from "lucide-react";
 import { BlockedSheets, ChartSource, useLiveTeams } from "./shared";
-import { AlertList, Group, InShort, JumpNav, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from "./ui";
+import { AlertList, Group, InShort, JumpNav, KpiCard, KpiGrid, LastRead, LivePill, PageHeader, StatusIcon } from "./ui";
+import { oldestRead } from "./live";
 import { Nil } from "./bits";
 import { refreshBusiness, useBusiness, type BizOk } from "./business";
 import { ago, compactRupees, count, shortDate } from "./meta";
@@ -160,9 +161,7 @@ function ZohoSection() {
       {z.error && (
         <div className="notice is-warn" role="alert">
           <strong>Could not read Zoho CRM.</strong> {z.error}.{" "}
-          {d
-            ? `These numbers were read ${z.checkedAt ? ago(z.checkedAt) : "earlier"}; they are removed once they are 30 minutes old.`
-            : "Trying again every 2 minutes. No old numbers are shown."}
+          <LastRead at={z.checkedAt} every={2} />
         </div>
       )}
       <SalesFilterBar f={f} setF={setF} sources={sources} loading={z.loading} />
@@ -542,7 +541,7 @@ export default function SalesPage() {
         title="Sales"
         status={team.status}
         reason={team.headline}
-        fresh={<LivePill checkedAt={z.checkedAt ?? (z.error ? null : b.checkedAt)} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
+        fresh={<LivePill part={!!z.data || !!b.data} checkedAt={oldestRead(z, b)} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
         actions={
           <button
             className="btn"
@@ -619,7 +618,7 @@ export default function SalesPage() {
               </span>
             )}
             <span className="muted">
-              {b.checkedAt ? `Checked ${ago(b.checkedAt)}` : "Checking…"}
+              {b.checkedAt ? `Read ${ago(b.checkedAt)}` : b.loading ? "Reading the sheets…" : "Not loaded"}
             </span>
           </span>
         </div>
@@ -627,9 +626,7 @@ export default function SalesPage() {
         {b.error && (
           <div className="notice is-warn" role="alert">
             <strong>Could not read the sales sheets.</strong> {b.error.replace(/\.+$/, "")}.{" "}
-            {d
-              ? "Showing the last numbers that loaded."
-              : "No numbers are shown rather than guesses."}
+            <LastRead at={b.checkedAt} every={3} />
           </div>
         )}
 

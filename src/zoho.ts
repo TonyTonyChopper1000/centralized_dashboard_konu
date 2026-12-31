@@ -1,38 +1,11 @@
-import { useEffect, useSyncExternalStore } from "react";
 import type { ZohoSummary } from "../api/zoho";
 import type { Alert, Metric, Team } from "./data";
 import { ago, count, type Change } from "./meta";
-import { apiFetch } from "./session";
+import { createLive, readLive } from "./live";
 
 export type ZohoOk = Extract<ZohoSummary, { ok: true }>;
 
-type State = {
-  data: ZohoOk | null;
-  error: string | null;
-  loading: boolean;
-  checkedAt: number | null; // when the numbers on screen were read; a failed read never moves it
-  changes: Change[];
-  changedKeys: string[];
-};
-
-const POLL_MS = 2 * 60_000; // how often an open page asks again
-export const MAX_AGE_MS = 30 * 60_000; // older than this is never shown: it is dropped and read again straight from Zoho
-const TIMEOUT_MS = 90_000; // a request that hangs (a laptop waking up) must not block the next one
 const STORE_KEY = "konu.zoho.snapshot.v1";
-
-let state: State = {
-  data: null,
-  error: null,
-  loading: false,
-  checkedAt: null,
-  changes: [],
-  changedKeys: [],
-};
-const listeners = new Set<() => void>();
-const emit = (next: Partial<State>) => {
-  state = { ...state, ...next };
-  listeners.forEach((l) => l());
-};
 
 /* ---------- the pipeline, in order: every step is a count from Zoho ---------- */
 
@@ -181,91 +154,23 @@ function saveSnapshot(s: Snapshot) {
 
 /* ---------- fetching ---------- */
 
-let inflight: Promise<void> | null = null;
-let triedAt = 0;
-
-// one read of /api/zoho: never a browser copy, and given up on after TIMEOUT_MS whatever it is stuck on
-export async function readZoho(query = ""): Promise<ZohoOk> {
-  let timer = 0;
-  const late = new Promise<never>((_, no) => {
-    timer = window.setTimeout(() => no(new Error("Zoho took too long to answer")), TIMEOUT_MS);
-  });
-  try {
-    const r = await Promise.race([apiFetch(`/api/zoho${query}`, { cache: "no-store" }), late]);
-    const body = (await Promise.race([r.json().catch(() => null), late])) as ZohoSummary | null;
-    if (!body) throw new Error(`Server returned ${r.status}`);
-    if (!body.ok) throw new Error(body.error);
-    return body;
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
-export const tooOld = (at: number | null) => at !== null && Date.now() - at >= MAX_AGE_MS;
-
-export function refreshZoho(force = false) {
-  if (inflight) return inflight;
-  triedAt = Date.now();
-  emit({ loading: true });
-  inflight = readZoho(force ? "?fresh=1" : "")
-    .then((body) => {
-      const prev = state.data ? snapshot(state.data) : readSnapshot();
-      const { changes, keys } = prev
-        ? diff(prev, body)
-        : { changes: [], keys: [] };
-      saveSnapshot(snapshot(body));
-      emit({
-        data: body,
-        error: null,
-        checkedAt: Date.now(),
-        changes: changes.length ? changes : state.changes,
-        changedKeys: keys,
-      });
-    })
-    .catch((e: unknown) =>
-      emit({
-        error: e instanceof Error ? e.message : "Could not reach Zoho",
-      }),
-    )
-    .finally(() => {
-      inflight = null;
-      emit({ loading: false });
-    });
-  return inflight;
-}
-
-// Drops numbers past MAX_AGE_MS, then reads again if the last try is `wait` old. With nothing recent on screen the
-// read skips the server's copy too.
-function check(wait: number) {
-  if (tooOld(state.checkedAt))
-    emit({ data: null, checkedAt: null, changes: [], changedKeys: [] });
-  if (document.visibilityState === "visible" && Date.now() - triedAt >= wait)
-    refreshZoho(state.checkedAt === null);
-}
-
-let started = false;
-function start() {
-  if (started) return;
-  started = true;
-  refreshZoho();
-  // a short beat, so a computer that slept or a throttled tab catches up within seconds
-  window.setInterval(() => check(POLL_MS), 10_000);
-  const back = () => check(60_000);
-  document.addEventListener("visibilitychange", back);
-  window.addEventListener("pageshow", back);
-  window.addEventListener("online", () => check(5_000));
-}
-
-export function useZoho(): State {
-  useEffect(start, []);
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => state,
-  );
-}
+const live = createLive<ZohoSummary, { changes: Change[]; changedKeys: string[] }>({
+  path: '/api/zoho',
+  name: 'Zoho',
+  poll: 2 * 60_000,
+  empty: { changes: [], changedKeys: [] },
+  onDrop: { changes: [], changedKeys: [] },
+  onRead: (body, was) => {
+    const prev = was.data ? snapshot(was.data) : readSnapshot()
+    const { changes, keys } = prev ? diff(prev, body) : { changes: [], keys: [] }
+    saveSnapshot(snapshot(body))
+    // keep the last list of changes on screen until something new moves
+    return { changes: changes.length ? changes : was.changes, changedKeys: keys }
+  },
+})
+export const refreshZoho = live.refresh
+export const useZoho = live.useLive
+export const readZoho = (query: string) => readLive<ZohoSummary>(`/api/zoho${query}`, 'Zoho')
 
 export function liveZohoAlerts(d: ZohoOk): Alert[] {
   return d.alerts.map((a) => ({

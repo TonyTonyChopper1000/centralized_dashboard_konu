@@ -68,7 +68,8 @@ meetings, tasks and follow-up logs; and alerts. No names, phone numbers or e-mai
 `GET /api/zoho?check=1` lists modules, fields and picklists. An open page re-checks every 2 minutes
 and highlights what changed. The server reuses one read for at most 90 seconds (`?fresh=1` skips that copy). Zoho
 numbers are never shown once they are 30 minutes old: they are removed and read again straight from Zoho
-(`MAX_AGE_MS` in `src/zoho.ts`). A failed read keeps the time of the last good one.
+(`MAX_AGE_MS` in `src/live.ts`). A failed read keeps the time of the last good one. The team sheets (every 3 minutes),
+Meta Ads and the file list (5) and social media (10) follow the same rules, through the same code.
 
 Set in Vercel: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` (made from a Self Client grant
 code), and optionally `ZOHO_ACCOUNTS_URL` (default `https://accounts.zoho.in`) and `ZOHO_API_DOMAIN`
