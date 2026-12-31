@@ -239,7 +239,10 @@ export default function TechPage() {
         ))}
       </KpiGrid>
 
-      <div className="mk-grid">
+      <section className="panel alerts-wide">
+        <AlertList alerts={mine} headingId="t-alerts-h" />
+      </section>
+
         <section className="panel" aria-labelledby="t-funnel-h">
           <h2 id="t-funnel-h" className="panel-title">
             From raw scrape to usable rows
@@ -278,10 +281,6 @@ export default function TechPage() {
           </div>
           <Src />
         </section>
-        <aside className="panel">
-          <AlertList alerts={mine} headingId="t-alerts-h" />
-        </aside>
-      </div>
 
       <div className="mk-grid two">
         <div className="stack">

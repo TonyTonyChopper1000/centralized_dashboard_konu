@@ -686,6 +686,7 @@
 }
 .dbl-l {
   display: block;
+  height: 18px;
   margin-top: 8px;
   font-size: 0.75rem;
   text-align: center;
@@ -1430,4 +1431,169 @@
   .trend-head .seg {
     flex: none;
   }
+}
+
+/* ---------- no empty space ----------
+   One 16px gap between cards wherever they sit, rows of tiles and small charts that always fill their last line,
+   and plots that grow into a card stretched to match its neighbour. */
+.stack > .panel + .panel,
+.mk-grid + .mk-grid,
+.mk-grid + .panel,
+.panel + .mk-grid,
+.group > .panel + .mk-grid,
+.group > .mk-grid + .mk-grid {
+  margin-top: 16px;
+}
+.stack > .panel + .panel {
+  margin-top: 0;
+}
+.qgroup {
+  margin-top: 32px;
+}
+.qgroup-head {
+  margin-bottom: 14px;
+}
+
+.fup-tiles.fup-tiles,
+.zsrc,
+.dprogs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.fup-tiles.fup-tiles > * {
+  flex: 1 1 92px;
+  min-width: 0;
+}
+.fup-tiles.ztiles > *,
+.fup-tiles.nb-tiles > *,
+.fup-tiles.tcosts > * {
+  flex-basis: 140px;
+}
+.zsrc > * {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.dprogs > * {
+  flex: 1 1 150px;
+}
+/* on phones the first figure takes a whole row, so it is an even last card that is left alone */
+@container page (max-width: 640px) {
+  .kgrid > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+  .kgrid > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+/* Marketing: as many columns as months returned, and a table as tall as the chart */
+.mbm {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.proj-card {
+  display: flex;
+  flex-direction: column;
+}
+.proj-card > :is(.cpl-track, .proj-note) {
+  margin-top: auto;
+}
+.proj-card > .proj-card-dl {
+  margin-bottom: 12px;
+}
+.proj-note {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+@container page (min-width: 1030px) {
+  .mbm-wrap {
+    align-items: stretch;
+  }
+  .mbm-wrap .mbm-detail {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .mbm-table tbody :is(th, td) {
+    padding-block: 18px;
+  }
+  .mbm-bar {
+    height: 150px;
+  }
+}
+
+/* a short ranked list beside a taller chart opens up to its height */
+@container page (min-width: 900px) {
+  .pipe-split > div:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .pipe-split .rbars {
+    flex: 1;
+    align-content: space-around;
+  }
+  .dsplit {
+    align-items: stretch;
+  }
+  .dsplit .vbars {
+    align-content: space-between;
+  }
+}
+
+/* the plot takes the spare height of a stretched card */
+@container page (min-width: 1031px) {
+  .panel.is-filled.is-filled:has(> .dbl) > :not(:first-child):not(.panel-sub):not(.chart-src) {
+    margin-top: 14px;
+  }
+  .mk-grid .panel > .dbl {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .mk-grid .panel > .dbl > .dbl-plot {
+    flex: 1;
+    min-height: 278px;
+  }
+  .mk-grid .dbl-axis {
+    height: auto;
+    margin-bottom: 20px;
+  }
+  .mk-grid .dbl-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .mk-grid .dbl-slot {
+    flex: 1;
+    height: auto;
+  }
+  .panel.is-spread > .tspread {
+    flex: 1;
+    grid-auto-rows: 1fr;
+  }
+  .panel.is-spread .tspread > li {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel.is-spread .tspread-track {
+    flex: 1;
+    min-height: 60px;
+  }
+  .panel.is-spread.is-spread > .chart-src {
+    margin-top: 16px;
+  }
+}
+.alerts-wide .alist-group:only-child {
+  grid-column: 1 / -1;
+}
+@container un (min-width: 641px) {
+  .un-grid:not(.is-few) {
+    grid-template-columns: repeat(50, minmax(0, 1fr));
+    max-width: none;
+  }
+}
+.dprogs .dprog-head {
+  align-items: flex-end;
+  min-height: 2.7em;
 }

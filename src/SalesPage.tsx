@@ -665,7 +665,7 @@ export default function SalesPage() {
                 <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: Pipeline status and Requirement" />
               </section>
 
-            <div className="mk-grid two">
+            <div className="mk-grid two" data-balance>
               <div className="stack">
               <section className="panel" aria-labelledby="call-h">
                 <h3 id="call-h" className="panel-title">
@@ -743,7 +743,7 @@ export default function SalesPage() {
               </div>
             </div>
 
-            <div className="mk-grid two">
+            <div className="mk-grid two" data-balance>
               <section className="panel" aria-labelledby="adfu-h">
                 <h3 id="adfu-h" className="panel-title">
                   Ad leads followed up

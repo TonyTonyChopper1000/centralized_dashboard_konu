@@ -152,6 +152,7 @@ function Projects({ d, period }: { d: MetaOk; period: string }) {
                     {c !== null && <span className={`cpl-at ${high ? 'is-high' : ''}`} style={{ left: `${(c / dearest) * 100}%` }} />}
                   </span>
                 )}
+                {p.hiring && <span className="proj-note">Applicants, so not compared on cost per lead</span>}
               </li>
             )
           })}
@@ -320,6 +321,10 @@ export default function MarketingPage() {
 
           <Figures s={s} f={f} changed={meta.changedKeys} />
 
+          <section className="panel alerts-wide">
+            <AlertList alerts={mAlerts} headingId="mk-alerts-h" checked={meta.checkedAt ? ago(meta.checkedAt) : undefined} />
+          </section>
+
           <JumpNav
             label="On this page"
             items={[
@@ -364,7 +369,6 @@ export default function MarketingPage() {
             </section>
 
 
-          <div className="mk-grid">
             <section className="panel" aria-labelledby="daily-h">
               <h2 id="daily-h" className="panel-title">
                 Day by day, by project
@@ -373,11 +377,6 @@ export default function MarketingPage() {
               <ProjectDays key={`pd-${f.project ?? 'all'}`} daily={d.daily} projects={d.chartProjects} range={f.days} />
               <ChartSource from="Meta Ads" detail="ad account Konu Proptech Active" />
             </section>
-
-            <aside className="panel">
-              <AlertList alerts={mAlerts} headingId="mk-alerts-h" checked={meta.checkedAt ? ago(meta.checkedAt) : undefined} />
-            </aside>
-          </div>
 
           </Group>
 
