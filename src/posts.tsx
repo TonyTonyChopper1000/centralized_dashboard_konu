@@ -11,21 +11,22 @@ import { createLive, readLive, tooOld } from './live'
 import { count, shortDate } from './meta'
 
 export type Platform = 'instagram' | 'youtube' | 'facebook'
-const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook' }
+export const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook' }
 const ORDER: Platform[] = ['instagram', 'youtube', 'facebook']
 const pathOf = (p: Platform) => `/api/social?posts=${p}`
 const source = (p: Platform) => createLive<PostsPage, object>({ path: pathOf(p), name: NAME[p], poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
 const LIVE = { instagram: source('instagram'), youtube: source('youtube'), facebook: source('facebook') }
 
-const KIND: Record<Post['kind'], string> = { photo: 'Photo', video: 'Video', reel: 'Reel', album: 'Album', text: 'Text post' }
+export const KIND: Record<Post['kind'], string> = { photo: 'Photo', video: 'Video', reel: 'Reel', album: 'Album', text: 'Text post' }
 type Sort = 'new' | 'engaged' | 'viewed'
 const SORT: Record<Sort, string> = { new: 'Newest', engaged: 'Most engagement', viewed: 'Most views' }
 
-const engagement = (p: Post) => (p.likes ?? 0) + (p.comments ?? 0) + (p.shares ?? 0)
+export const engagement = (p: Post) => (p.likes ?? 0) + (p.comments ?? 0) + (p.shares ?? 0)
 const small = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
 const clock = (s: number) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${s >= 3600 ? String(Math.floor((s % 3600) / 60)).padStart(2, '0') : Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const day = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
-const titleOf = (p: Post) => p.text.split('\n')[0].trim() || `${KIND[p.kind]} without a caption`
+export const timeOf = (iso: string) => new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
+export const titleOf = (p: Post) => p.text.split('\n')[0].trim() || `${KIND[p.kind]} without a caption`
 
 export function Posts({ connected }: { connected: Platform[] }) {
   const tabs = ORDER.filter((p) => connected.includes(p))
@@ -149,20 +150,20 @@ function Feed({ platform }: { platform: Platform }) {
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 // the middle post of those loaded: one viral post doesn't move it
-const usual = (posts: Post[]) => {
+export const usual = (posts: Post[]) => {
   const x = posts.map(engagement).sort((a, b) => a - b)
   return posts.length >= 5 ? x[Math.floor(x.length / 2)] : null
 }
 
 type Stat = { k: string; Icon: LucideIcon; n: number | null; label: string }
-const statsOf = (p: Post, platform: Platform): Stat[] => [
+export const statsOf = (p: Post, platform: Platform): Stat[] => [
   ...(platform === 'youtube' ? [{ k: 'views', Icon: Eye, n: p.views, label: 'Views' }] : []),
   { k: 'likes', Icon: Heart, n: p.likes, label: platform === 'facebook' ? 'Reactions' : 'Likes' },
   { k: 'comments', Icon: MessageCircle, n: p.comments, label: 'Comments' },
   ...(platform === 'facebook' ? [{ k: 'shares', Icon: Send, n: p.shares, label: 'Shares' }] : []),
 ]
 
-function Picture({ p, eager }: { p: Post; eager?: boolean }) {
+export function Picture({ p, eager }: { p: Post; eager?: boolean }) {
   const [broken, setBroken] = useState(false)
   if (!p.image || broken) return <span className="post-words">{cut(p.text, 140) || KIND[p.kind]}</span>
   return <img src={p.image} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
@@ -250,7 +251,7 @@ function Media({ p, platform }: { p: Post; platform: Platform }) {
   )
 }
 
-function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform: Platform; usual: number | null; onClose: () => void; go: { prev?: string; next?: string; to: (id: string) => void } }) {
+export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform: Platform; usual: number | null; onClose: () => void; go: { prev?: string; next?: string; to: (id: string) => void } }) {
   const box = useRef<HTMLDialogElement>(null)
   const extra = useInsights(p, platform)
   useLayoutEffect(() => {
@@ -318,7 +319,7 @@ function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform: Platfo
             <strong>{count(eng)}</strong> engagement{eng === 1 ? '' : 's'}
             <span className="muted">
               {' '}
-              · {day(p.date)}
+              · {day(p.date)}, {timeOf(p.date)}
               {times !== null && ` · ${times >= 1.5 ? `${times.toFixed(1)} times the usual post` : times <= 0.67 ? 'below the usual post' : 'about the usual post'}`}
             </span>
           </p>
