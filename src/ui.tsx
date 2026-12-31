@@ -111,9 +111,10 @@ export type KpiProps = {
   href?: string
   changed?: boolean
   valueTitle?: string
+  chart?: ReactNode // a small shape beside the number, decoration for a series shown in full elsewhere
 }
 
-export function KpiCard({ label, value, source, note, dir, tone, href: to, changed, valueTitle }: KpiProps) {
+export function KpiCard({ label, value, source, note, dir, tone, href: to, changed, valueTitle, chart }: KpiProps) {
   const Arrow = dir === 'up' ? ArrowUp : dir === 'down' ? ArrowDown : null
   const body = (
     <>
@@ -134,6 +135,7 @@ export function KpiCard({ label, value, source, note, dir, tone, href: to, chang
           <span>{note}</span>
         </span>
       )}
+      {chart}
     </>
   )
   const cls = `kcard ${changed ? 'is-changed' : ''}`
@@ -341,8 +343,8 @@ export function Section({
 export function InShort({ children }: { children: ReactNode }) {
   return (
     <p className="inshort">
-      <span className="inshort-k">In short</span>
-      <span className="inshort-t">{children}</span>
+      <span className="sr-only">In short: </span>
+      {children}
     </p>
   )
 }
@@ -367,15 +369,12 @@ export function Details({ label = 'Show details', openLabel = 'Hide details', ch
 // a page part that answers one founder question: a heading, its plain answer, then the cards
 // with `fold`, a phone shows only the heading and its answer until asked: a long page becomes a short list of answers
 const onPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches
-export function Group({ id, n, title, summary, fold, children }: { id: string; n: number; title: string; summary: ReactNode; fold?: string; children: ReactNode }) {
+export function Group({ id, title, summary, fold, children }: { id: string; title: string; summary: ReactNode; fold?: string; children: ReactNode }) {
   const [open, setOpen] = useState(() => !fold || !onPhone())
   const bodyId = `${id}-body`
   return (
     <section className="qgroup" aria-labelledby={id}>
       <header className="qgroup-head">
-        <span className="qgroup-n" aria-hidden>
-          {n}
-        </span>
         <div>
           <h2 id={id} className="qgroup-title">
             {title}
@@ -393,6 +392,49 @@ export function Group({ id, n, title, summary, fold, children }: { id: string; n
         {children}
       </div>
     </section>
+  )
+}
+
+/* ---------- a long page's parts, one press away; it stays under the top bar and marks where you are ---------- */
+
+export function JumpNav({ label, items }: { label: string; items: { id: string; label: string }[] }) {
+  const [here, setHere] = useState(items[0]?.id)
+  const bar = useRef<HTMLElement>(null)
+  const ids = items.map((i) => i.id).join(' ')
+  useEffect(() => {
+    let raf = 0
+    const read = () => {
+      raf = 0
+      const line = (bar.current?.getBoundingClientRect().bottom ?? 0) + 48
+      const all = ids.split(' ')
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      const past = all.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line)
+      setHere(atEnd && past.length ? all[all.length - 1] : (past.pop() ?? all[0]))
+    }
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(read)
+    }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', on)
+      cancelAnimationFrame(raf)
+    }
+  }, [ids])
+  const jump = (id: string) => {
+    const h = document.getElementById(id)
+    if (!h) return
+    h.tabIndex = -1
+    h.focus({ preventScroll: true })
+    ;(h.closest('.qgroup') ?? h).scrollIntoView({ block: 'start' })
+  }
+  return (
+    <nav className="jump" aria-label={label} ref={bar}>
+      {items.map((i) => (
+        <button key={i.id} type="button" className="jump-btn" aria-current={here === i.id ? 'true' : undefined} onClick={() => jump(i.id)}>
+          {i.label}
+        </button>
+      ))}
+    </nav>
   )
 }
 

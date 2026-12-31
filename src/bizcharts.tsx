@@ -9,12 +9,12 @@ import { Nil } from './bits'
 /* Pipeline stages are ordered, so they use one blue ramp light → dark (dataviz ordinal ramp, step 250 → 650).
    Lost is a warm grey; "Not mentioned" is a pale outline so gaps in the sheet stay visible. */
 export const STAGE_COLOR: Record<Stage, string> = {
-  New: '#84b9f3',
-  'In discussion': '#519ced',
-  'Site visit': '#257de0',
-  Negotiation: '#1b64be',
+  New: 'var(--ramp-1)',
+  'In discussion': 'var(--ramp-2)',
+  'Site visit': 'var(--ramp-3)',
+  Negotiation: 'var(--ramp-4)',
   'On hold': '#cbb27a',
-  Closed: '#0f4a96',
+  Closed: 'var(--ramp-5)',
   Lost: '#8f897e',
   'Not mentioned': 'var(--hatch)',
   Other: '#d6d1c7',

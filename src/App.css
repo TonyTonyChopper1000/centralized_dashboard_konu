@@ -31,34 +31,6 @@ a {
 
 /* ---------- header ---------- */
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding-bottom: 16px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-}
-
-.brand-logo {
-  height: 30px;
-  width: auto;
-  display: block;
-}
-
-.brand-name {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
 .tabs {
   display: flex;
   gap: 4px;
@@ -94,16 +66,6 @@ a {
   height: 2px;
   border-radius: 2px;
   background: var(--brand);
-}
-
-.chip {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--warn-soft);
-  color: var(--warning-ink);
-  white-space: nowrap;
 }
 
 /* ---------- page bar ---------- */
@@ -146,35 +108,7 @@ a {
 
 /* ---------- KPI strip / figures ---------- */
 
-.figures {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.figure {
-  display: block;
-  padding: 18px 20px;
-  min-width: 0;
-}
-
-.figure + .figure {
-  border-left: 1px solid var(--line);
-}
-
 /* ---------- panels ---------- */
-
-.stage {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 340px;
-  gap: 24px;
-  margin-top: 24px;
-  align-items: start;
-}
 
 .panel {
   background: var(--surface);
@@ -216,14 +150,6 @@ a {
   font-weight: 600;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-  background: currentColor;
-}
-
 .sub-h {
   font-size: 0.875rem;
   font-weight: 650;
@@ -245,14 +171,6 @@ a {
   50% {
     opacity: 0.35;
   }
-}
-
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 64px;
-  margin-top: 18px;
 }
 
 .bar {
@@ -287,16 +205,7 @@ a {
 
 /* ---------- orbit ---------- */
 
-
-.ring {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 0.15;
-  stroke-dasharray: 0.6 0.9;
-}
-
 /* data travelling from each team into Konu */
-
 
 @keyframes flow {
   to {
@@ -305,7 +214,6 @@ a {
 }
 
 /* only "Act now" pings */
-
 
 @keyframes ping {
   0% {
@@ -342,37 +250,6 @@ a {
 
 /* ---------- alerts ---------- */
 
-.alerts {
-  display: grid;
-  gap: 2px;
-}
-
-.alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px;
-  margin: 0 -10px;
-  border-radius: var(--radius-sm);
-  transition:
-    background-color 160ms ease,
-    transform 140ms var(--ease-out);
-}
-
-.alert .dot {
-  margin-top: 7px;
-}
-
-.dot.is-bad {
-  color: var(--bad);
-}
-.dot.is-warn {
-  color: var(--warn);
-}
-.dot.is-ok {
-  color: var(--ok);
-}
-
 .empty {
   display: flex;
   align-items: center;
@@ -383,31 +260,6 @@ a {
 }
 
 /* ---------- team page ---------- */
-
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 16px 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  font-weight: 600;
-  font-size: 0.9375rem;
-  transition:
-    border-color 160ms ease,
-    transform 140ms var(--ease-out);
-}
-
-.trend {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  height: 220px;
-  margin-top: 20px;
-}
 
 @keyframes grow {
   from {
@@ -431,37 +283,6 @@ a {
 
 /* ---------- overview ---------- */
 
-.tally {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
-.pill {
-  display: inline-grid;
-  place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.8125rem;
-}
-
-.pill.is-ok {
-  background: var(--ok);
-}
-.pill.is-warn {
-  background: var(--warn);
-}
-.pill.is-bad {
-  background: var(--bad);
-}
-
 /* ---------- hover and press ---------- */
 
 @media (hover: hover) and (pointer: fine) {
@@ -472,18 +293,10 @@ a {
   .tab:hover {
     background: rgb(23 25 28 / 0.04);
   }
-  .back:hover {
-    border-color: var(--line-strong);
-  }
-  .alert:not(.is-static):hover {
-    background: rgb(23 25 28 / 0.025);
-  }
 }
 
 .tab:active,
-.seg-btn:active,
-.back:active,
-.alert:not(.is-static):active {
+.seg-btn:active {
   transform: scale(0.97);
 }
 
@@ -493,39 +306,11 @@ a {
   font-feature-settings: 'pnum' 1;
 }
 
-/* labels sit on the page colour so the spokes pass behind them */
-
-
 /* ---------- responsive ---------- */
 
-@media (max-width: 1240px) {
-  .stage {
-    grid-template-columns: 1fr 1fr;
-  }
-  .figures {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .figure:nth-child(4) {
-    border-left: 0;
-  }
-  .figure:nth-child(n + 4) {
-    border-top: 1px solid var(--line);
-  }
-}
-
-@media (max-width: 860px) {
-  .tally {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .app {
     padding: 12px 16px 32px;
-  }
-  .top {
-    flex-wrap: wrap;
-    gap: 8px 16px;
   }
   .tabs {
     order: 3;
@@ -536,36 +321,10 @@ a {
     flex: 1;
     justify-content: center;
   }
-  .chip {
-    margin-left: auto;
-  }
   .seg-btn {
     flex: 1;
     padding: 0 6px;
     min-height: 40px;
-  }
-  .stage {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .figure {
-    padding: 14px 16px;
-  }
-  .figure:nth-child(odd) {
-    border-left: 0;
-  }
-  .figure:nth-child(4) {
-    border-left: 1px solid var(--line);
-  }
-  .figure:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-  .trend {
-    height: 170px;
-    gap: 8px;
   }
 }
 
@@ -577,34 +336,19 @@ a {
     animation-delay: 0ms;
   }
   .tab:active,
-.seg-btn:active,
-.back:active,
-.alert:active {
+.seg-btn:active {
     transform: none;
   }
 }
 
-
 /* ---------- hover preview on Home ---------- */
 
-
-/* hover / preview: the disc fills with its own status tint, the halo widens and the disc lifts.
-   No colour flip to black: the team keeps its status colour, so the ring stays calm. */
-
-
 /* quick crossfade only: this swaps many times as the pointer moves */
-
 
 @keyframes swap-in {
   from {
     opacity: 0;
   }
-}
-
-.metrics {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-top: 1px solid var(--line);
 }
 
 .metric {
@@ -626,9 +370,7 @@ a {
   font-size: 0.8125rem;
 }
 
-
 /* ---------- live Meta data ---------- */
-
 
 .source-line {
   display: inline-flex;
@@ -785,22 +527,6 @@ a {
   margin: 20px 0 0;
 }
 
-.tip {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  translate: -50% 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 6px 16px -6px rgb(23 25 28 / 0.4);
-  z-index: 2;
-}
-
 /* tables */
 .table {
   width: 100%;
@@ -847,60 +573,10 @@ a {
   white-space: nowrap;
 }
 
-.t-bar {
-  width: 42%;
-}
-
-.cell-bar {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 10px;
-}
-
-.cell-track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--bg);
-  overflow: hidden;
-}
-
-.cell-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ink);
-  opacity: 0.75;
-  transform-origin: left;
-}
-
-.cell-val {
-  min-width: 74px;
-  text-align: right;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .proj-name {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-.dot.is-idle {
-  color: var(--line-strong);
-}
-
-.legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  font-size: 0.75rem;
-}
-
-.legend .dot:not(:first-child) {
-  margin-left: 8px;
 }
 
 .campaigns {
@@ -921,10 +597,6 @@ a {
 
 .state.is-idle {
   color: var(--muted);
-}
-
-.state.is-idle .dot {
-  color: var(--line-strong);
 }
 
 .edits {
@@ -990,23 +662,17 @@ a {
   white-space: nowrap;
 }
 
-@media (max-width: 1240px) {
+@container page (max-width: 1180px) {
   .mk-grid,
 .mk-grid.two {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .mk-grid {
     gap: 16px;
     margin-top: 16px;
-  }
-  .t-bar {
-    width: auto;
-  }
-  .cell-track {
-    display: none;
   }
 }
 
@@ -1030,7 +696,6 @@ a {
   margin-top: 6px;
   font-size: 0.75rem;
 }
-
 
 /* ---------- interactive charts ---------- */
 
@@ -1265,14 +930,14 @@ a {
 
 .cpl-line {
   fill: none;
-  stroke: #257de0;
+  stroke: var(--ramp-3);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .cpl-dot {
-  fill: #257de0;
+  fill: var(--ramp-3);
   stroke: var(--surface);
   stroke-width: 2;
   transition: r 120ms var(--ease-out);
@@ -1287,44 +952,9 @@ a {
   list-style: none;
 }
 
-.fstep {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'label value'
-    'note value';
-  align-items: center;
-  column-gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-}
-
 /* ordinal blue steps from the dataviz ramp: darker = further down the funnel */
 
-.fstep .fnote {
-  color: #24364d;
-}
-
-.flabel {
-  grid-area: label;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.fvalue {
-  grid-area: value;
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.fnote {
-  grid-area: note;
-  font-size: 0.8125rem;
-}
-
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .pchart-total {
     margin-left: 0;
     width: 100%;
@@ -1345,7 +975,6 @@ a {
   }
 }
 
-
 /* ---------- Team files (Overview) ---------- */
 
 .team-files {
@@ -1364,51 +993,6 @@ a {
 
 .files-skeleton {
   height: 260px;
-}
-
-.fgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
-.fgroup {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 16px 16px 10px;
-  box-shadow: var(--shadow);
-  min-width: 0;
-}
-
-.fgroup-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.fgroup-head h2 {
-  font-size: 0.9375rem;
-  font-weight: 650;
-}
-
-.flist {
-  display: grid;
-}
-
-.frow {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-
-.frow.is-marked .fname {
-  font-weight: 650;
 }
 
 .ficon {
@@ -1486,19 +1070,12 @@ a {
   transform: scale(0.97);
 }
 
-.fmore {
-  margin: 4px 0 6px;
-}
-
 .change.is-info {
   background: var(--highlight);
   color: var(--warning-ink);
 }
 
-@media (max-width: 720px) {
-  .fgrid {
-    grid-template-columns: 1fr;
-  }
+@container page (max-width: 720px) {
   .fopen {
     min-height: 44px;
   }
@@ -1517,7 +1094,6 @@ a {
   min-width: 0;
 }
 
-
 /* ---------- Team files: search, filters, groups ---------- */
 
 .ftools {
@@ -1529,7 +1105,8 @@ a {
 }
 
 .fsearch {
-  flex: 1 1 320px;
+  flex: 1 1 280px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1658,34 +1235,6 @@ a {
   transform: scale(0.97);
 }
 
-/* group cards */
-.fgroup-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.fgroup-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--ink);
-  flex: none;
-}
-
-.fgroup-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.fgroup-title p {
-  font-size: 0.75rem;
-}
-
 /* filtered results */
 .fresults {
   background: var(--surface);
@@ -1702,10 +1251,6 @@ a {
   gap: 12px;
   padding: 10px 0;
   font-size: 0.875rem;
-}
-
-.fresults .frow {
-  grid-template-columns: auto 1fr auto auto;
 }
 
 .fgroup-tag {
@@ -1732,19 +1277,12 @@ a {
   margin-bottom: 4px;
 }
 
-.frow mark {
-  background: var(--highlight);
-  color: inherit;
-  border-radius: 3px;
-  padding: 0 1px;
-}
-
 .changes-btn {
   margin-left: auto;
   min-height: 32px;
 }
 
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .fwhen {
     width: 100%;
     overflow-x: auto;
@@ -1763,9 +1301,6 @@ a {
   .fresults {
     padding: 4px 14px 8px;
   }
-  .fresults .frow {
-    grid-template-columns: auto 1fr auto;
-  }
   .fgroup-tag {
     display: none;
   }
@@ -1777,9 +1312,7 @@ a {
   }
 }
 
-
 /* ---------- Home: live tags ---------- */
-
 
 /* ---------- stage bars ---------- */
 
@@ -2025,7 +1558,7 @@ a {
   display: block;
   width: 100%;
   border-radius: 4px 4px 2px 2px;
-  background: #257de0;
+  background: var(--ramp-3);
 }
 
 .fday-n {
@@ -2068,7 +1601,7 @@ a {
 .adfu-track {
   height: 12px;
   border-radius: 999px;
-  background: repeating-linear-gradient(135deg, var(--bg) 0 6px, #ebe7df 6px 8px);
+  background: repeating-linear-gradient(135deg, var(--bg) 0 6px, var(--line) 6px 8px);
   overflow: hidden;
 }
 
@@ -2076,7 +1609,7 @@ a {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #257de0;
+  background: var(--ramp-3);
   transform-origin: left;
   animation: bar-in 280ms var(--ease-out) backwards;
 }
@@ -2173,7 +1706,7 @@ a {
   height: 100%;
   min-width: 4px;
   border-radius: 4px;
-  background: #257de0;
+  background: var(--ramp-3);
   transform-origin: left;
   animation: bar-in 280ms var(--ease-out) backwards;
 }
@@ -2185,7 +1718,6 @@ a {
 }
 
 /* ---------- site visits ---------- */
-
 
 .svup {
   display: grid;
@@ -2211,97 +1743,6 @@ a {
 }
 
 /* ---------- finance: deals ---------- */
-
-.ladder {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.lrow {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--bg);
-}
-
-.lhead {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.lname {
-  font-weight: 650;
-}
-
-.lvalue {
-  font-size: 1.25rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.lcomm {
-  font-size: 0.8125rem;
-}
-
-.lsteps {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  margin: 12px 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.lstep {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.lstep + .lstep::before {
-  content: '';
-  flex: 0 0 24px;
-  height: 2px;
-  margin-right: 6px;
-  background: var(--line-strong);
-}
-
-.lstep.is-done + .lstep.is-done::before {
-  background: var(--ok);
-}
-
-.ldot {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
-  font-size: 0.75rem;
-}
-
-.lstep.is-done {
-  color: var(--ink);
-}
-
-.lstep.is-done .ldot {
-  background: var(--ok);
-  color: #fff;
-  box-shadow: none;
-}
-
-.lexp {
-  font-size: 0.8125rem;
-  font-weight: 550;
-}
 
 /* ---------- finance: budget bullets ---------- */
 
@@ -2332,7 +1773,7 @@ a {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 5px;
-  background: #cfe3fb;
+  background: var(--brand-soft);
 }
 
 .bl-actual {
@@ -2397,7 +1838,7 @@ a {
   border-top: 1px solid var(--line);
 }
 
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .fup-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2420,10 +1861,6 @@ a {
   }
   .otip {
     left: 0;
-  }
-  .lsteps {
-    flex-wrap: wrap;
-    row-gap: 8px;
   }
 }
 
@@ -2456,18 +1893,8 @@ a {
 }
 
 /* Team files: cards flow into columns like a masonry wall, so short groups leave no holes */
-.fgrid {
-  display: block;
-  columns: 3 340px;
-  column-gap: 16px;
-}
 
-.fgrid > .fgroup {
-  break-inside: avoid;
-  margin-bottom: 16px;
-}
-
-@media (max-width: 1240px) {
+@container page (max-width: 1180px) {
   .stack {
     gap: 16px;
   }
@@ -2695,7 +2122,7 @@ a {
   max-width: 72ch;
 }
 
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .vrow {
     grid-template-columns: 96px 1fr 60px 44px;
     gap: 8px;
@@ -2732,7 +2159,7 @@ a {
   margin-top: 16px;
 }
 
-@media (max-width: 960px) {
+@container page (max-width: 960px) {
   .pipe-split {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -2759,11 +2186,6 @@ a {
 }
 
 /* ---------- Coming soon: teams and cards not connected yet ---------- */
-
-
-.dot.is-soon {
-  color: #b9b4aa;
-}
 
 .soon-connect {
   display: flex;
@@ -2802,18 +2224,6 @@ a {
   border-radius: 50%;
   border: 1.5px solid var(--line-strong);
 }
-
-/* Home: data feed card */
-
-
-/* Home: preview for a coming-soon team */
-
-
-/* Overview */
-
-
-/* Coming-soon page */
-
 
 /* ---------- Sales: two source groups (Zoho CRM, team sheets) ---------- */
 
@@ -2914,7 +2324,7 @@ a {
 }
 
 .zstep-n {
-  font-size: clamp(1.625rem, 1.2rem + 1vw, 2.25rem);
+  font-size: clamp(1.625rem, 1.2rem + 1.1cqi, 2.125rem);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -3036,7 +2446,6 @@ a {
 
 /* ---------- lead temperature ---------- */
 
-
 .zsrc {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -3092,7 +2501,7 @@ a {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #257de0;
+  background: var(--ramp-3);
 }
 
 .zdeal-group.is-won .zdeal-dots i {
@@ -3100,7 +2509,7 @@ a {
 }
 
 .zdeal-group.is-lost .zdeal-dots i {
-  background: #b9b4aa;
+  background: var(--cat-unknown);
 }
 
 .zdeal-none {
@@ -3128,7 +2537,7 @@ a {
   opacity: 0.8;
 }
 
-@media (max-width: 1100px) {
+@container page (max-width: 1030px) {
   .zpipe {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 22px;
@@ -3145,7 +2554,7 @@ a {
   }
 }
 
-@media (max-width: 640px) {
+@container page (max-width: 640px) {
   .zpipe {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3206,12 +2615,7 @@ a {
 
 .chart-src-k {
   flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 650;
+  color: var(--ink-3);
 }
 
 /* keep the source line at the foot of a stretched panel */
@@ -3229,7 +2633,6 @@ a {
 }
 
 /* ---------- Tech (PeopleTech): property scrape snapshot ---------- */
-
 
 .tdup {
   display: grid;
@@ -3250,11 +2653,11 @@ a {
 }
 
 .tdup-bar.is-rows {
-  background: #c9def7;
+  background: var(--brand-soft);
 }
 
 .tdup-bar.is-listings {
-  background: #1b64be;
+  background: var(--ramp-4);
   animation-delay: 80ms;
 }
 
@@ -3324,7 +2727,7 @@ a {
   top: 0;
   bottom: 0;
   border-radius: 999px;
-  background: #519ced;
+  background: var(--ramp-2);
 }
 
 .tspread-mid {
@@ -3427,7 +2830,7 @@ a {
   font-weight: 600;
 }
 
-@media (max-width: 640px) {
+@container page (max-width: 640px) {
   .tfill li {
     grid-template-columns: minmax(0, 1fr) 60px;
   }
@@ -3464,86 +2867,20 @@ a {
 /* bedrooms are categories, not time: one colour, no "latest" emphasis */
 .tmix .mbar-col span,
 .tmix .mbar:last-child .mbar-col span {
-  background: #519ced;
+  background: var(--ramp-2);
 }
 
 .tmix .mbar.is-on .mbar-col span {
-  background: #1b64be;
+  background: var(--ramp-4);
 }
 
 /* ---------- Data: Telangana data inventory ---------- */
-
-.dcov {
-  margin-top: 16px;
-}
-
-.dcov-grid {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 6px;
-  max-width: 520px;
-}
-
-.dcov-grid span {
-  aspect-ratio: 1;
-  border-radius: 6px;
-  animation: tile-in 280ms var(--ease-out) backwards;
-  animation-delay: calc(var(--i) * 18ms);
-}
 
 @keyframes tile-in {
   from {
     opacity: 0;
     transform: scale(0.85);
   }
-}
-
-.dcov .is-done {
-  background: var(--ok);
-}
-
-.dcov .is-captcha {
-  background: var(--bad);
-}
-
-.dcov .is-other {
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
-}
-
-.dcov-keys {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  font-size: 0.8125rem;
-}
-
-.dcov-keys li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.dcov-keys i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
-.dcov.is-compact .dcov-grid {
-  gap: 4px;
-}
-
-.dcov.is-compact .dcov-grid span {
-  border-radius: 4px;
-}
-
-.dcov.is-compact .dcov-keys {
-  font-size: 0.75rem;
-  gap: 4px 12px;
 }
 
 .dprogs {
@@ -3641,7 +2978,6 @@ a {
 }
 
 .dsrc-panel,
-.dsites-panel,
 .dcav-panel {
   margin-top: 24px;
 }
@@ -3753,7 +3089,7 @@ a {
 }
 
 .dbig-n {
-  font-size: clamp(2rem, 1.5rem + 1.4vw, 2.75rem);
+  font-size: clamp(2rem, 1.5rem + 1.6cqi, 2.5rem);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.05;
@@ -3797,10 +3133,6 @@ a {
   gap: 12px;
   align-items: start;
   font-size: 0.875rem;
-}
-
-.dlist li .dot {
-  margin-top: 7px;
 }
 
 .dlist li > span:last-child {
@@ -3849,8 +3181,7 @@ a {
 
 /* Home card */
 
-
-@media (max-width: 640px) {
+@container page (max-width: 640px) {
   .dsrc li {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
@@ -3866,38 +3197,17 @@ a {
 .dcat {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .panel .alerts {
-    max-height: 360px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dcov-grid span,
-.dprog-t span {
+  .dprog-t span {
     animation: none;
   }
 }
 
 /* ---------- phone polish (last, so it wins) ---------- */
 
-@media (max-width: 720px) {
-  /* one header row: logo, name, then Home / Overview */
-  .top {
-    flex-wrap: nowrap;
-    gap: 12px;
-    padding-bottom: 10px;
-    margin-bottom: 16px;
-  }
-  .brand {
-    gap: 10px;
-    min-width: 0;
-  }
-  .brand-logo {
-    height: 22px;
-  }
-  .brand-name {
-    font-size: 0.9375rem;
-  }
+@container page (max-width: 720px) {
   .tabs {
     order: 0;
     width: auto;
@@ -3909,15 +3219,10 @@ a {
     padding: 0 10px;
     font-size: 0.875rem;
   }
-  .chip {
-    display: none;
-  }
 
   /* KPI labels wrap instead of cutting off; the source tag sits on its own line */
 
-
   /* touch screens have no hover: the hint would mislead */
-
 
   /* more room for content */
   .panel {
@@ -3933,17 +3238,8 @@ a {
 }
 
 /* Overview tally: 4 or 5 tiles, 2 per row on phones */
-.tally {
-  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
-}
 
-@media (max-width: 860px) {
-  .tally {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   /* page header links wrap instead of running off the screen */
 
   /* ring labels clear the card below */
@@ -3959,7 +3255,7 @@ a {
 }
 
 /* government websites table: labelled cards on phones */
-@media (max-width: 640px) {
+@container page (max-width: 640px) {
   .dsites thead {
     display: none;
   }
@@ -3989,73 +3285,21 @@ a {
 }
 
 /* Data: long labels get a wider column and wrap instead of cutting off */
-.dfolders li,
-.dwide .rbars li {
+.dfolders li {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 56px;
 }
 
-.dfolders .rb-l,
-.dwide .rb-l {
+.dfolders .rb-l {
   white-space: normal;
   overflow: visible;
   line-height: 1.3;
 }
 
-.dfolders .rb-v,
-.dwide .rb-v {
+.dfolders .rb-v {
   text-align: right;
 }
 
 /* ---------- Home: status line, left column, sources card ---------- */
-
-.today-head {
-  display: grid;
-  gap: 6px;
-}
-
-.today {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 18px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-/* the attention box matches the row height and scrolls inside it */
-@media (min-width: 721px) {
-  .stage {
-    align-items: stretch;
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  .side .alerts {
-    flex: 1 1 0;
-    min-height: 240px;
-    max-height: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .today {
-    font-size: 0.875rem;
-    gap: 4px 14px;
-  }
-}
-
-.alerts {
-  align-content: start;
-}
-
-/* phones: the ring, then what needs attention, then the data cards */
-@media (max-width: 720px) {
-  .stage > .side {
-    order: 1;
-  }
-}
 
 /* ---------- Home ring, refined ---------- */
 
@@ -4063,28 +3307,6 @@ a {
 .track {
   display: none;
 }
-
-.ring {
-  stroke: var(--line-strong);
-  stroke-width: 0.14;
-  stroke-dasharray: none;
-  opacity: 0.8;
-}
-
-/* spokes fade from the team's status colour into the core */
-
-
-/* live data: a small glowing dot travels from the team into Konu (live teams only) */
-
-
-/* circles: a faint top-lit tint of their status colour */
-
-
-/* status as a small tinted pill under the name */
-
-
-/* the core: a calm disc with a soft inner ring */
-
 
 /* ---------- Agents page ---------- */
 
@@ -4213,7 +3435,6 @@ a {
 
 /* ---------- Agent map ---------- */
 
-
 .am-grid {
   margin-top: 0;
 }
@@ -4332,7 +3553,7 @@ a {
   width: 10px;
   height: 10px;
   margin: 0 2px;
-  background: #257de0;
+  background: var(--ramp-3);
   box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line-strong);
 }
 
@@ -4506,7 +3727,7 @@ a {
   }
 }
 
-@media (max-width: 1240px) {
+@container page (max-width: 1180px) {
   .am-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4515,7 +3736,7 @@ a {
   }
 }
 
-@media (max-width: 720px) {
+@container page (max-width: 720px) {
   .am-map,
 .am-map-panel {
     min-height: 420px;
@@ -4537,11 +3758,7 @@ a {
 }
 
 /* four header tabs: on phones they take their own row under the logo */
-@media (max-width: 720px) {
-  .top {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
+@container page (max-width: 720px) {
   .tabs {
     order: 3;
     width: 100%;
@@ -4567,6 +3784,6 @@ a {
 
 /* areas use the map's violet, so the list and the bubbles read as one */
 .ag-area .rb-t span {
-  background: #6a4ce2;
+  background: var(--ramp-3);
 }
 

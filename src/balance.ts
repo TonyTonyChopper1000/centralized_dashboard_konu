@@ -47,10 +47,13 @@ export function watchBalance() {
     if (list.some((m) => !(m.target instanceof Element && m.target.closest('[role="status"]')))) schedule()
   })
   mo.observe(document.body, { childList: true, subtree: true, characterData: true })
-  window.addEventListener('resize', schedule)
+  // the page's own width: the window, the sidebar and the docked assistant all change it
+  const page = document.querySelector('.page')
+  const ro = new ResizeObserver(schedule)
+  if (page) ro.observe(page)
   schedule()
   return () => {
     mo.disconnect()
-    window.removeEventListener('resize', schedule)
+    ro.disconnect()
   }
 }

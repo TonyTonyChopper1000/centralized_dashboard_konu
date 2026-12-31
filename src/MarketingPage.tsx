@@ -8,7 +8,7 @@ import { MonthByMonth } from './monthly'
 import { FilterBar, projectsOf, scopeLabel, scopeMeta, useMarketingFilter, type MFilter, type Scoped } from './mfilter'
 import { Megaphone, RefreshCw } from 'lucide-react'
 import { useLiveTeams } from './shared'
-import { AlertList, Group, InShort, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
+import { AlertList, Group, InShort, JumpNav, KpiCard, KpiGrid, LivePill, PageHeader, StatusIcon } from './ui'
 import { colorOf } from './palette'
 import { projectColors } from './charts'
 import { Nil } from './bits'
@@ -312,11 +312,21 @@ export default function MarketingPage() {
 
           <Figures s={s} f={f} changed={meta.changedKeys} />
 
-          <Group id="mg0" n={1} title="Social media" summary="Followers and how people engage with our own posts, not the paid ads. The filters above don’t change this section.">
+          <JumpNav
+            label="On this page"
+            items={[
+              { id: 'mg0', label: 'Social media' },
+              { id: 'mg1', label: 'Ad spend' },
+              { id: 'mg2', label: 'Spend to leads' },
+              { id: 'mg3', label: 'Campaigns' },
+            ]}
+          />
+
+          <Group id="mg0" title="Social media" summary="Followers and how people engage with our own posts, not the paid ads. The filters above don’t change this section.">
             <SocialEngagement />
           </Group>
 
-          <Group id="mg1" n={2} title="Where the ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
+          <Group id="mg1" title="Where the ad money goes" summary="Spend, leads and cost per lead for each project: this period, month by month, and since the ads began.">
           <Projects d={d} period={period} />
 
           <MonthByMonth key={`mm-${f.project ?? 'all'}`} d={d} colorOf={swatchOf(full)} thisMonth={d.thisMonth.from.slice(0, 7)} />
@@ -365,7 +375,6 @@ export default function MarketingPage() {
 
           <Group
             id="mg2"
-            n={3}
             fold="Show week by week"
             title="Is the money turning into leads?"
             summary={
@@ -425,7 +434,7 @@ export default function MarketingPage() {
 
           </Group>
 
-          <Group id="mg3" n={4} fold="Show every campaign" title="Every campaign" summary="Each campaign on its own, and the latest changes made to the ads.">
+          <Group id="mg3" fold="Show every campaign" title="Every campaign" summary="Each campaign on its own, and the latest changes made to the ads.">
             <Campaigns d={d} />
 
             <Edits d={d} changed={meta.changedKeys.includes('edits')} />

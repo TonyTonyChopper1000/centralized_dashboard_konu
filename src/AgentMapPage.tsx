@@ -106,7 +106,11 @@ export default function AgentMapPage({ area }: { area?: string }) {
     const points = L.layerGroup().addTo(m)
     layers.current = { areas, points, cover }
     map.current = m
+    // the sidebar and the docked assistant change the map's width without a window resize
+    const ro = new ResizeObserver(() => m.invalidateSize({ pan: false }))
+    ro.observe(el)
     return () => {
+      ro.disconnect()
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('touchmove', onTouch)
       window.clearTimeout(hintTimer.current)

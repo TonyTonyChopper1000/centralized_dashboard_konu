@@ -1,8 +1,11 @@
-import { categoryColors, isUnknown } from './palette'
+import { HEX, categoryColors, isUnknown } from './palette'
 import { count } from './meta'
 
 // white label text needs 4.5:1; on lighter fills (violet, teal, ochre, pale ramps) it sits on a dark chip
-const VAR_HEX: Record<string, string> = { '--cat-1': '#073fe3', '--cat-2': '#9783e7', '--cat-3': '#1aa68f', '--cat-4': '#c10a9b', '--cat-5': '#4b575f', '--cat-6': '#967a14' }
+const VAR_HEX: Record<string, string> = {
+  '--cat-1': HEX.blue, '--cat-2': HEX.violet, '--cat-3': HEX.teal, '--cat-4': HEX.magenta, '--cat-5': HEX.slate, '--cat-6': HEX.ochre,
+  '--ramp-1': '#9db8f0', '--ramp-2': '#6c93e6', '--ramp-3': '#3f70d8', '--ramp-4': '#1f55c4', '--ramp-5': '#163f94', '--ramp-6': '#102e6c',
+}
 function whiteFails(color: string) {
   const hex = color.startsWith('var(') ? VAR_HEX[color.slice(4, -1).trim()] : color
   if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return false
