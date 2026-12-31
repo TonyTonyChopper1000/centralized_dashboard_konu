@@ -70,6 +70,9 @@ export function MonthByMonth({
   const prevCpl = prev ? perLead(prev) : null;
   const change =
     selCpl && prevCpl ? Math.round(((selCpl - prevCpl) / prevCpl) * 100) : null;
+  // the cost-per-lead line has its own lane under the columns, from ₹0 at the bottom
+  const dearest = Math.max(1, ...months.map((m) => perLead(m) ?? 0));
+  const laneY = (v: number) => 92 - (v / dearest) * 80;
   const color = (s: string) => (s === "Hiring" ? "var(--hatch)" : colorOf(s));
 
   return (
@@ -148,6 +151,17 @@ export function MonthByMonth({
                   <span className="mbm-leads">
                     {m.leads ? `${count(m.leads)} leads` : "No leads"}
                   </span>
+                  <span className="mbm-lane" aria-hidden>
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                      {cpl !== null && i > 0 && perLead(months[i - 1]) !== null && (
+                        <path d={`M0,${(laneY(cpl) + laneY(perLead(months[i - 1])!)) / 2}L50,${laneY(cpl)}`} />
+                      )}
+                      {cpl !== null && i < months.length - 1 && perLead(months[i + 1]) !== null && (
+                        <path d={`M50,${laneY(cpl)}L100,${(laneY(cpl) + laneY(perLead(months[i + 1])!)) / 2}`} />
+                      )}
+                    </svg>
+                    {cpl !== null && <i style={{ top: `${laneY(cpl)}%` }} />}
+                  </span>
                   <span className="mbm-cpl">
                     {cpl ? `${short(cpl)} each` : " "}
                   </span>
@@ -155,6 +169,7 @@ export function MonthByMonth({
               );
             })}
           </div>
+          <p className="viz-key">Columns: ad spend by project. Line: cost per lead, on its own scale from ₹0.</p>
         </div>
         {sel && (
           <div className="mbm-detail" aria-live="polite">

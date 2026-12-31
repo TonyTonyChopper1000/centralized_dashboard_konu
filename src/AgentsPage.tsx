@@ -339,7 +339,6 @@ export default function AgentsPage() {
               ]}
               changed={[]}
               label="From lead to partner"
-              flow
               rate={(n, prev) => `${prev.n ? Math.round((n / prev.n) * 100) : 0}%`}
             />
             <div className="nextstep">

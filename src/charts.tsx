@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import type { DayPoint, WeekPoint } from '../api/meta'
 import { count, cpl, rupees, shortDate } from './meta'
 import { categoryColors } from './palette'
 import { useChartHover } from './hover'
+import { Area } from './viz'
 
 /* A project keeps its colour on every chart (src/palette.ts); smaller projects fold into "Other". */
 export const OTHER = 'Other'
@@ -11,26 +12,7 @@ export function projectColors(projects: string[]) {
   return categoryColors([...projects, OTHER])
 }
 
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [w, setW] = useState(0)
-  useEffect(() => {
-    if (!ref.current) return
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
-    ro.observe(ref.current)
-    return () => ro.disconnect()
-  }, [])
-  return [ref, w] as const
-}
-
-function niceMax(v: number) {
-  if (v <= 0) return 1
-  const p = 10 ** Math.floor(Math.log10(v))
-  const n = v / p
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p
-}
-
-/* ---------- 1. Spend or leads per day, stacked by project ---------- */
+/* ---------- 1. Spend or leads per day: one row per project, so each keeps its own rhythm ---------- */
 
 type Metric = 'spend' | 'leads'
 const RANGES = [7, 30, 90] as const
@@ -58,10 +40,26 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
   }
   const visible = series.filter((s) => !hidden.includes(s))
   const totals = days.map((d) => visible.reduce((t, s) => t + val(d, s), 0))
-  const top = niceMax(Math.max(...totals))
+  const top = Math.max(0, ...visible.flatMap((s) => days.map((d) => val(d, s))))
+  const peak = Math.max(1, top)
   const seriesTotal = (s: string) => days.reduce((t, d) => t + val(d, s), 0)
   const grand = totals.reduce((a, b) => a + b, 0)
+  // one row of day marks: its own name, its total (or the picked day's value), and a bar a day
+  const row = (name: string, values: number[], scale: number, color: string, all = false) => (
+    <div key={name} className={`rd-row ${all ? 'is-all' : ''}`} style={{ '--c': color } as CSSProperties}>
+      <span className="rd-name">{name}</span>
+      <span className="rd-v">{fmt(hover === null ? values.reduce((a, b) => a + b, 0) : values[hover])}</span>
+      <span className="rd-days" aria-hidden>
+        {values.map((v, i) => (
+          <span key={days[i].date} className={`rd-d ${hover === i ? 'is-on' : ''}`} onPointerEnter={() => setHover(i)}>
+            <span style={{ height: v ? `${Math.max(5, (v / scale) * 100)}%` : 0 }} />
+          </span>
+        ))}
+      </span>
+    </div>
+  )
   const toggle = (s: string) => setHidden((h) => (h.includes(s) ? h.filter((x) => x !== s) : visible.length > 1 ? [...h, s] : h))
+  if (!days.length) return <p className="viz-empty">Meta returned no days for this period.</p>
 
   return (
     <div className="pchart">
@@ -98,67 +96,29 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
         })}
       </div>
 
-      <div className="pbars-wrap">
-        <div className="pbars-grid" aria-hidden>
-          <span>{fmt(top)}</span>
-          <span>{fmt(top / 2)}</span>
-          <span>0</span>
-        </div>
+      <div className={`rd ${hover === null ? '' : 'has-on'}`}>
         <div
-          className="pbars"
+          className="rd-rows"
           {...keys}
           role="group"
           aria-roledescription="chart"
-          aria-label={`${metric === 'spend' ? 'Spend' : 'Business leads'} per day for the last ${range} days, by project. Total ${fmt(grand)}. Use the arrow keys to read each day.`}
+          aria-label={`${metric === 'spend' ? 'Spend' : 'Business leads'} per day for the last ${days.length} days, by project. Total ${fmt(grand)}. Use the arrow keys to read each day.`}
         >
-          {days.map((d, i) => (
-            <div key={d.date} className={`pcol ${hover === i ? 'is-on' : ''}`} onMouseEnter={() => setHover(i)}>
-              <div className="pstack" style={{ height: `${(totals[i] / top) * 100}%` }}>
-                {visible
-                  .map((s) => ({ s, v: val(d, s) }))
-                  .filter((x) => x.v > 0)
-                  .reverse()
-                  .map(({ s, v }) => (
-                    <span key={s} className="pseg" style={{ flexGrow: v, background: colors[s] }} />
-                  ))}
-              </div>
-            </div>
-          ))}
-          {hover !== null && (
-            <div
-              className={`ptip ${hover > days.length * 0.6 ? 'is-left' : ''}`}
-              style={{ left: `${((hover + 0.5) / days.length) * 100}%`, top: `clamp(0%, calc(${100 - (totals[hover] / top) * 100}% - 16px), 55%)` }}
-              role="status"
-            >
-              <p className="ptip-date">{shortDate(days[hover].date)}</p>
-              {visible.map((s) => {
-                const v = val(days[hover], s)
-                return v > 0 ? (
-                  <p key={s} className="ptip-row">
-                    <span className="swatch" style={{ background: colors[s] }} aria-hidden />
-                    <span>{s}</span>
-                    <strong>{fmt(v)}</strong>
-                  </p>
-                ) : null
-              })}
-              <p className="ptip-row ptip-sum">
-                <span />
-                <span>Total</span>
-                <strong>{fmt(totals[hover])}</strong>
-              </p>
-              {metric === 'spend' ? (
-                <p className="ptip-note">{days[hover].leads} business lead{days[hover].leads === 1 ? '' : 's'}</p>
-              ) : (
-                <p className="ptip-note">{rupees(days[hover].spend)} spent</p>
-              )}
-            </div>
-          )}
+          {visible.length > 1 && row('All shown', totals, Math.max(1, ...totals), 'var(--ink)', true)}
+          {visible.map((s) => row(s, days.map((d) => val(d, s)), peak, colors[s]))}
         </div>
-      </div>
-      <div className="day-axis muted pbars-axis" aria-hidden>
-        <span>{shortDate(days[0].date)}</span>
-        <span>{shortDate(days[Math.floor(days.length / 2)].date)}</span>
-        <span>{shortDate(days[days.length - 1].date)}</span>
+        <div className="pd-axis" aria-hidden>
+          <span>{shortDate(days[0].date)}</span>
+          <span>{shortDate(days[Math.floor(days.length / 2)].date)}</span>
+          <span>{shortDate(days[days.length - 1].date)}</span>
+        </div>
+        <p className="viz-key" aria-live="polite">
+          {hover === null
+            ? !top
+              ? `No ${metric} on any of these days`
+              : `Projects share one scale (${fmt(top)} at most in a day)${visible.length > 1 ? '; the top row has its own' : ''}`
+            : `${shortDate(days[hover].date)}: ${metric === 'spend' ? `${days[hover].leads} business lead${days[hover].leads === 1 ? '' : 's'}` : `${rupees(days[hover].spend)} spent`}, all projects`}
+        </p>
       </div>
     </div>
   )
@@ -166,100 +126,21 @@ export function ProjectDays({ daily, projects, range: fixed }: { daily: DayPoint
 
 /* ---------- 2. Cost per lead, week by week ---------- */
 
+/* The bigger the dot, the more leads that week: a cheap week on two leads says less than one on forty. */
 export function WeeklyCpl({ weekly }: { weekly: WeekPoint[] }) {
-  const [box, width] = useWidth<HTMLDivElement>()
-  const { hover, setHover, keys } = useChartHover(weekly.length)
-  const H = 200
-  const pad = { l: 56, r: 12, t: 14, b: 26 }
-  const pts = weekly.map((w) => ({ ...w, c: cpl(w.spend, w.leads) }))
-  const vals = pts.map((p) => p.c).filter((c): c is number => c !== null)
-  const top = niceMax(Math.max(1, ...vals))
-  const iw = Math.max(0, width - pad.l - pad.r)
-  const ih = H - pad.t - pad.b
-  const x = (i: number) => pad.l + (pts.length > 1 ? (i / (pts.length - 1)) * iw : iw / 2)
-  const y = (v: number) => pad.t + ih - (v / top) * ih
-
-  // line breaks where a week had no leads
-  const segs: string[] = []
-  let cur = ''
-  pts.forEach((p, i) => {
-    if (p.c === null) {
-      if (cur) segs.push(cur)
-      cur = ''
-      return
-    }
-    cur += `${cur ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.c).toFixed(1)}`
-  })
-  if (cur) segs.push(cur)
-
-  const ticks = [0, top / 2, top]
-  // keep week labels about 72px apart so they never collide
-  const labelEvery = Math.max(1, Math.ceil(pts.length / Math.max(1, Math.floor(iw / 72))))
-  const onMove = (e: React.MouseEvent) => {
-    const rect = (e.currentTarget as SVGElement).getBoundingClientRect()
-    const rel = e.clientX - rect.left - pad.l
-    const i = Math.round((rel / iw) * (pts.length - 1))
-    setHover(Math.max(0, Math.min(pts.length - 1, i)))
-  }
-  const h = hover !== null ? pts[hover] : null
-
   return (
-    <div className="lchart" ref={box} {...keys} role="group" aria-roledescription="chart" aria-label="Cost per lead by week. Use the arrow keys to read each week.">
-      {width > 0 && (
-        <svg
-          width={width}
-          height={H}
-          onMouseMove={onMove}
-          role="img"
-          aria-label={`Cost per lead by week: ${pts.map((p) => `${shortDate(p.week)} ${p.c ? rupees(p.c) : 'no leads'}`).join(', ')}`}
-        >
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'axis' : 'grid'} />
-              <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" className="tick">
-                {rupees(t)}
-              </text>
-            </g>
-          ))}
-          {pts.map((p, i) =>
-            i % labelEvery === 0 ? (
-              <text key={p.week} x={x(i)} y={H - 6} textAnchor="middle" className="tick">
-                {shortDate(p.week)}
-              </text>
-            ) : null,
-          )}
-          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + ih} className="crosshair" />}
-          {segs.map((d) => (
-            <path key={d} d={d} className="cpl-line" />
-          ))}
-          {pts.map((p, i) =>
-            p.c !== null ? <circle key={p.week} cx={x(i)} cy={y(p.c)} r={hover === i ? 6 : 4} className="cpl-dot" /> : null,
-          )}
-          {/* with a handful of weeks every point carries its value, so nobody has to hover */}
-          {pts.length <= 10 &&
-            pts.map((p, i) =>
-              p.c !== null ? (
-                <text key={`v-${p.week}`} x={Math.min(width - pad.r - 4, Math.max(pad.l + 4, x(i)))} y={y(p.c) - 12} textAnchor={i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'} className={`cpl-val ${p.c === Math.min(...vals) ? 'is-low' : ''}`}>
-                  {rupees(p.c)}
-                </text>
-              ) : null,
-            )}
-        </svg>
-      )}
-      {h && hover !== null && (
-        <div className={`ltip ${hover > pts.length * 0.6 ? 'is-left' : ''}`} style={{ left: x(hover), top: Math.max(0, Math.min(H - 90, (h.c !== null ? y(h.c) : H / 2) - 30)) }} role="status">
-          <p className="ptip-date">Week of {shortDate(h.week)}</p>
-          <p className="ptip-row">
-            <span />
-            <span>Cost per lead</span>
-            <strong>{h.c ? rupees(h.c) : 'No leads'}</strong>
-          </p>
-          <p className="ptip-note">
-            {rupees(h.spend)} spent · {h.leads} lead{h.leads === 1 ? '' : 's'}
-          </p>
-        </div>
-      )}
-    </div>
+    <>
+      <Area
+        label="Cost per lead by week"
+        pin="low"
+        none="No leads"
+        format={rupees}
+        points={weekly.map((w) => {
+          const more = `${rupees(w.spend)} spent, ${w.leads} lead${w.leads === 1 ? '' : 's'}`
+          return { key: w.week, tick: shortDate(w.week), full: `Week of ${shortDate(w.week)}`, v: cpl(w.spend, w.leads), weight: w.leads, more, moreText: more }
+        })}
+      />
+      <p className="viz-key">A bigger dot means more leads that week</p>
+    </>
   )
 }
-

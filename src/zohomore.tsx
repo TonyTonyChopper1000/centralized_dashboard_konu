@@ -4,6 +4,7 @@
 import { useSpan } from "./sfilter";
 import { ChartSource } from "./shared";
 import { RankBars } from "./bizcharts";
+import { Ticks } from "./viz";
 import { InShort, StatusIcon } from "./ui";
 import { Nil } from "./bits";
 import { compactRupees, count, shortDate } from "./meta";
@@ -312,6 +313,7 @@ export function ZHealth({ d }: { d: ZohoOk }) {
             <span className="wl-l">
               {r.module} · {r.field}
               <span className="muted"> · {count(r.filled)} of {count(r.total)} filled</span>
+              <Ticks share={r.total ? r.filled / r.total : 0} of={1} color={r.weak ? "var(--warning)" : "var(--ramp-3)"} />
               {r.offList.length > 0 && (
                 <span className="zh-off">
                   Not in the dropdown: {r.offList.map((o) => `${o.label} (${count(o.count)})`).join(", ")}

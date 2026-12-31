@@ -152,7 +152,7 @@ function ZohoSection() {
             <span className="muted">Last edit in Zoho {ago(d.lastChange)}</span>
           )}
           <span className="muted">
-            {z.checkedAt ? `Checked ${ago(z.checkedAt)}` : "Checking…"}
+            {z.checkedAt ? `Read from Zoho ${ago(z.checkedAt)}` : z.loading ? "Reading Zoho…" : "Not loaded"}
           </span>
         </span>
       </div>
@@ -161,8 +161,8 @@ function ZohoSection() {
         <div className="notice is-warn" role="alert">
           <strong>Could not read Zoho CRM.</strong> {z.error}.{" "}
           {d
-            ? "Showing the last numbers that loaded."
-            : "No numbers are shown rather than guesses."}
+            ? `These numbers were read ${z.checkedAt ? ago(z.checkedAt) : "earlier"}; they are removed once they are 30 minutes old.`
+            : "Trying again every 2 minutes. No old numbers are shown."}
         </div>
       )}
       <SalesFilterBar f={f} setF={setF} sources={sources} loading={z.loading} />
@@ -199,7 +199,7 @@ function ZohoSection() {
               Every step counted live in Zoho · the % is how many made it from
               the step before
             </p>
-            <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} flow />
+            <ZPipeline steps={pipelineSteps(d)} changed={z.changedKeys} />
             <ChartSource from="Zoho CRM" detail="Enquiries, Site Visits, Offers and Deals modules" />
           </section>
 
@@ -542,7 +542,7 @@ export default function SalesPage() {
         title="Sales"
         status={team.status}
         reason={team.headline}
-        fresh={<LivePill checkedAt={z.checkedAt ?? b.checkedAt} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
+        fresh={<LivePill checkedAt={z.checkedAt ?? (z.error ? null : b.checkedAt)} error={z.error ?? b.error} loading={z.loading || b.loading} extra="Zoho CRM and team sheets" />}
         actions={
           <button
             className="btn"
@@ -665,7 +665,8 @@ export default function SalesPage() {
                 <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: Pipeline status and Requirement" />
               </section>
 
-            <div className="mk-grid two">
+            <div className="mk-grid two" data-balance>
+              <div className="stack">
               <section className="panel" aria-labelledby="call-h">
                 <h3 id="call-h" className="panel-title">
                   Interns’ calling
@@ -681,6 +682,17 @@ export default function SalesPage() {
                 />
                 <ChartSource from="Active Leads Sheet" detail="“Calling Sheet Interns” tab" />
               </section>
+                <section className="panel" aria-labelledby="own-h">
+                  <h3 id="own-h" className="panel-title">
+                    Who holds which leads
+                  </h3>
+                  <p className="muted panel-sub">
+                    Active leads per owner (POC), by stage
+                  </p>
+                  <OwnerStack owners={d.sales.pipeline.byOwner} />
+                  <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: POC column" />
+                </section>
+              </div>
               <div className="stack">
                 <section className="panel" aria-labelledby="fu-h">
                   <h3 id="fu-h" className="panel-title">
@@ -728,20 +740,10 @@ export default function SalesPage() {
                   )}
                   <ChartSource from="Active Leads Sheet" detail="“Leads” tab: follow-up date, salesperson, closing revenue" />
                 </section>
-                <section className="panel" aria-labelledby="own-h">
-                  <h3 id="own-h" className="panel-title">
-                    Who holds which leads
-                  </h3>
-                  <p className="muted panel-sub">
-                    Active leads per owner (POC), by stage
-                  </p>
-                  <OwnerStack owners={d.sales.pipeline.byOwner} />
-                  <ChartSource from="Active Leads Sheet" detail="“Active Leads” tab: POC column" />
-                </section>
               </div>
             </div>
 
-            <div className="mk-grid two">
+            <div className="mk-grid two" data-balance>
               <section className="panel" aria-labelledby="adfu-h">
                 <h3 id="adfu-h" className="panel-title">
                   Ad leads followed up
@@ -759,6 +761,9 @@ export default function SalesPage() {
                         label: monthLabel(m.month),
                         value: m.count,
                       }))}
+                      latest={d.sales.campaigns.byMonth[d.sales.campaigns.byMonth.length - 1].month === new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 7)}
+                      label="Ad leads by month"
+                      noun="lead"
                     />
                   </>
                 )}

@@ -5,6 +5,7 @@ import { Breakdown } from './breakdown'
 import { compactRupees, count, rupees, shortDate } from './meta'
 import { MiniBars, RankBars } from './bizcharts'
 import { ZPipeline } from './zohocharts'
+import { Ticks } from './viz'
 import { BHK, COSTS, FACING, FIELDS, FIXES, FURNISHING, PORTALS, SCRAPE as S, SPREAD, STATUS, TECH_AS_OF, TECH_DETAIL, TECH_SOURCE, TECH_SOURCE_URL } from './tech'
 
 const pct = (n: number, d: number) => Math.round((n / d) * 100)
@@ -123,6 +124,27 @@ function FixGroups() {
   )
 }
 
+/* every field as one column, lowest first, as tall as the share of rows that fill it */
+function FieldSkyline() {
+  const rows = BAND_ROWS.flatMap((b) => b.rows.map((f) => ({ label: f.label, v: fillOf(f), low: b.id === 'low' })))
+  return (
+    <div className="sky">
+      <div className="sky-plot" role="img" aria-label={`Share of rows filled, by field: ${rows.map((r) => `${r.label} ${Math.round(r.v)}%`).join(', ')}`}>
+        <span className="sky-line" style={{ bottom: '60%' }}>
+          <span>60%</span>
+        </span>
+        <span className="sky-line" style={{ bottom: '90%' }}>
+          <span>90%</span>
+        </span>
+        {rows.map((r) => (
+          <span key={r.label} className={`sky-col ${r.low ? 'is-low' : ''}`} style={{ height: `${r.v}%` }} title={`${r.label}: ${Math.round(r.v)}%`} />
+        ))}
+      </div>
+      <p className="viz-key">One column is one field, from emptiest to fullest</p>
+    </div>
+  )
+}
+
 function FieldFill() {
   const shownOf = (f: (typeof FIELDS)[number]) => f.real ?? f.fill
   return (
@@ -147,10 +169,7 @@ function FieldFill() {
                         {f.label}
                         {f.note && <span className="muted tfill-note">{f.note}</span>}
                       </span>
-                      <span className="tfill-t" aria-hidden>
-                        {f.real !== undefined && <span className="tfill-ghost" style={{ width: `${f.fill}%` }} />}
-                        <span className="tfill-bar is-low" style={{ width: `${shown}%` }} />
-                      </span>
+                      <Ticks share={shown / 100} of={f.real !== undefined ? f.fill / 100 : 1} color="var(--warning)" />
                       <span className="tfill-v">
                         {Math.round(shown)}%{f.real !== undefined && <span className="muted"> real</span>}
                       </span>
@@ -220,7 +239,10 @@ export default function TechPage() {
         ))}
       </KpiGrid>
 
-      <div className="mk-grid">
+      <section className="panel alerts-wide">
+        <AlertList alerts={mine} headingId="t-alerts-h" />
+      </section>
+
         <section className="panel" aria-labelledby="t-funnel-h">
           <h2 id="t-funnel-h" className="panel-title">
             From raw scrape to usable rows
@@ -234,18 +256,17 @@ export default function TechPage() {
             ]}
             changed={[]}
             label="From raw scrape to usable rows"
-            flow
           />
           <h3 className="sub-h">One listing, many rows</h3>
           <div className="tdup" role="img" aria-label={`${count(S.linkRows)} rows with a link are ${count(S.listings)} listings`}>
             <div>
-              <span className="tdup-bar is-rows" style={{ width: '100%' }} />
+              <Ticks share={1} color="var(--ramp-1)" />
               <span className="tdup-l">
                 <strong>{count(S.linkRows)}</strong> rows with a link
               </span>
             </div>
             <div>
-              <span className="tdup-bar is-listings" style={{ width: `${(S.listings / S.linkRows) * 100}%` }} />
+              <Ticks share={S.listings / S.linkRows} of={1} />
               <span className="tdup-l">
                 <strong>{count(S.listings)}</strong> real listings
               </span>
@@ -260,10 +281,6 @@ export default function TechPage() {
           </div>
           <Src />
         </section>
-        <aside className="panel">
-          <AlertList alerts={mine} headingId="t-alerts-h" />
-        </aside>
-      </div>
 
       <div className="mk-grid two">
         <div className="stack">
@@ -289,6 +306,7 @@ export default function TechPage() {
               <strong>{bandN('ok')} fields are ready</strong>, {bandN('mid')} are usable and <strong>{bandN('low')} need work</strong>:{' '}
               {BAND_ROWS[0].rows.map((f) => `${lc(f.label)} (${Math.round(fillOf(f))}%)`).join(', ')}.
             </InShort>
+            <FieldSkyline />
             <ul className="tband-sum" aria-label="Fields by readiness">
               {[...BAND_ROWS].reverse().map((b) => (
                 <li key={b.id} className={`tband-sum-${b.id}`}>
@@ -346,7 +364,7 @@ export default function TechPage() {
         <div className="tmix">
           <div>
             <h3 className="sub-h">Bedrooms</h3>
-            <MiniBars items={BHK.map((b) => ({ label: b.label, value: b.count }))} latest={false} />
+            <MiniBars items={BHK.map((b) => ({ label: b.label, value: b.count }))} latest={false} label="Listings by bedrooms" noun="listing" />
           </div>
           <div>
             <h3 className="sub-h">Construction stage</h3>

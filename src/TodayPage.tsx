@@ -12,6 +12,8 @@ import Hub from './Hub'
 import { ago, leadCost, rupees, useMeta, type MetaOk } from './meta'
 import { SECTION_NAME, SECTION_NOTE, useParts, type Part } from './parts'
 import { STATUS_WORD, formatInr, href, inr, useLiveTeams } from './shared'
+import type { Stage } from '../api/excel'
+import { MiniLine } from './viz'
 import { TrendCard } from './trend'
 import { AlertList, KpiCard, LivePill, SnapshotPill, StatusIcon, StatusPill } from './ui'
 import { useZoho } from './zoho'
@@ -116,9 +118,7 @@ function Money() {
           <span>Konu commission</span>
           <strong>{c ? formatInr(c.commission) : '—'}</strong>
         </span>
-        <span className="money-track" aria-hidden>
-          <span style={{ transform: `scaleX(${share})` }} />
-        </span>
+        {(c || !biz.error) && <Gauge share={share} known={!!c && c.commission > 0} />}
         {c && (
           <span className="money-row is-sub">
             <span>{formatInr(c.received)} received</span>
@@ -131,15 +131,47 @@ function Money() {
   )
 }
 
-/* the last six months as small bars; the current one is lighter because it is still running */
-function Spark({ d, pick }: { d: MetaOk; pick: (m: MetaOk['monthly'][number]) => number | null }) {
-  const v = d.monthly.map((m) => pick(m) ?? 0)
-  const top = Math.max(1, ...v)
+/* how much of the commission is in: a dial of 48 ticks, filled for the share received */
+function Gauge({ share, known }: { share: number; known: boolean }) {
+  const n = 48
+  const lit = share >= 1 ? n : Math.min(n - 1, Math.max(share > 0 ? 1 : 0, Math.round(share * n)))
   return (
-    <span className="spark" aria-hidden>
-      {v.map((x, i) => (
-        <i key={d.monthly[i].month} style={{ height: `${Math.max(x ? 8 : 3, (x / top) * 100)}%` }} />
-      ))}
+    <span className="gauge" aria-hidden>
+      <svg viewBox="0 0 200 108">
+        {Array.from({ length: n }, (_, i) => {
+          const a = Math.PI * (1 - i / (n - 1))
+          const at = (r: number) => `${(100 + r * Math.cos(a)).toFixed(2)},${(102 - r * Math.sin(a)).toFixed(2)}`
+          return <path key={i} d={`M${at(72)}L${at(94)}`} className={i < lit ? 'is-lit' : ''} />
+        })}
+      </svg>
+      <span className="gauge-v">
+        <strong>{known ? `${share > 0 && share < 0.01 ? '<1' : share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%` : '—'}</strong>
+        <span>received</span>
+      </span>
+    </span>
+  )
+}
+
+/* the last six months as a small line; the current one is open because it is still running */
+function Spark({ d, pick }: { d: MetaOk; pick: (m: MetaOk['monthly'][number]) => number | null }) {
+  return <MiniLine values={d.monthly.map(pick)} caption={`${d.monthly.length} months, this one so far`} />
+}
+
+/* where the active leads stand: one strip, a shade a stage, with the fullest stage named */
+function StageStrip({ stages, total }: { stages: { stage: Stage; count: number }[]; total: number }) {
+  const some = stages.filter((s) => s.count > 0)
+  if (!total || !some.length) return null
+  const top = some.reduce((a, s) => (s.count > a.count ? s : a))
+  return (
+    <span className="kviz">
+      <span className="kviz-strip" aria-hidden>
+        {some.map((s) => (
+          <span key={s.stage} style={{ flexGrow: s.count, background: s === top ? 'var(--ramp-4)' : 'var(--ramp-1)' }} title={`${s.stage}: ${s.count}`} />
+        ))}
+      </span>
+      <span className="kviz-c">
+        Most: {top.stage.toLowerCase()}, {inr.format(top.count)}
+      </span>
     </span>
   )
 }
@@ -162,6 +194,7 @@ function Numbers() {
           value={b ? inr.format(b.sales.pipeline.total) : '—'}
           note={b ? `${b.sales.leads.followUps.overdue} overdue` : wait(biz.error)}
           tone={b && b.sales.leads.followUps.overdue ? 'bad' : undefined}
+          chart={b && <StageStrip stages={b.sales.pipeline.stages} total={b.sales.pipeline.total} />}
         />
         <KpiCard
           label="Ad leads, this month"
@@ -177,6 +210,18 @@ function Numbers() {
           href={href.team('data')}
           value={`~${millions(INV.csvRows)}`}
           note={`+ ${millions(INV.parcelsSaved)} parcels`}
+          chart={
+            <span className="kviz">
+              <span className="kviz-sq" aria-hidden>
+                {Array.from({ length: INV.links }, (_, i) => (
+                  <i key={i} className={i < INV.collected ? 'is-lit' : ''} />
+                ))}
+              </span>
+              <span className="kviz-c">
+                {INV.collected} of {INV.links} sources in
+              </span>
+            </span>
+          }
         />
         <KpiCard
           label="Cost per lead"

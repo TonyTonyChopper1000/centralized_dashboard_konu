@@ -7,6 +7,7 @@ import { Flame } from "lucide-react";
 import { ChartSource } from "./shared";
 import { RankBars } from "./bizcharts";
 import { Breakdown } from "./breakdown";
+import { Blocks, Ticks } from "./viz";
 import { Details, InShort, StatusIcon } from "./ui";
 import { count } from "./meta";
 import { ZPipeline } from "./zohocharts";
@@ -109,7 +110,7 @@ export function ZAsks({ d }: { d: ZohoOk }) {
           {segs.map((s, i) => {
             const r = rects[i];
             const area = (r.w * r.h) / (BOX.w * BOX.h);
-            const size = area < 0.05 ? "is-xs" : area < 0.12 ? "is-sm" : "";
+            const size = area < 0.05 ? "is-xs" : area < 0.12 ? "is-sm" : area < 0.24 ? "is-md" : "";
             const isWarm = s === warmest && s.warm > 0;
             return (
               <li
@@ -138,6 +139,9 @@ export function ZAsks({ d }: { d: ZohoOk }) {
                 <span className="tm-meta">
                   {s.label === "Other groups" ? rest.map((x) => `${x.label} ${x.count}`).join(" · ") : [s.budget, s.place, s.purpose].filter(Boolean).join(" · ") || "No budget or place given"}
                 </span>
+                <span className="tm-warm">
+                  <Ticks share={s.count ? s.warm / s.count : 0} of={1} color="var(--ink)" />
+                </span>
                 <span className="tm-meta">
                   {count(s.warm)} warm or hot · {count(s.visits)} visited · {count(s.lost)} lost
                 </span>
@@ -150,7 +154,7 @@ export function ZAsks({ d }: { d: ZohoOk }) {
         {a.byBudget.length > 0 && (
           <div>
             <h4 className="sub-h">Budget they gave</h4>
-            <Breakdown items={a.byBudget} label="Budgets" />
+            <Blocks items={a.byBudget.map((b) => ({ label: b.label, value: b.count }))} label="Budgets clients gave" noun="client" />
             <p className="zmini">{count(a.byBudget.reduce((n, b) => n + b.count, 0))} clients named a budget</p>
           </div>
         )}
@@ -195,9 +199,7 @@ function Side({ rows, kind, peak }: { rows: { label: string; people: number; rec
       {rows.map((r) => (
         <li key={r.label}>
           <span className="dv-l">{r.label}</span>
-          <span className="dv-t" aria-hidden>
-            <span style={{ width: `${(r.people / peak) * 100}%` }} />
-          </span>
+          <Ticks share={r.people / peak} color={kind === "back" ? "var(--cat-6)" : "var(--cat-3)"} />
           <span className="dv-v">{count(r.people)}</span>
           {r.recent > 0 && (
             <span className="dv-new">
@@ -262,7 +264,7 @@ export function ZNotes({ d }: { d: ZohoOk }) {
       {stageItems.length > 0 && (
         <>
           <h4 className="sub-h">Where each client stands, from their latest note</h4>
-          <Breakdown items={stageItems} label="Where clients stand" />
+          <Breakdown items={stageItems} label="Where clients stand" noun="client" />
           <Details label="Show every reason" openLabel="Hide reasons">
             <RankBars items={n.standing} />
           </Details>
@@ -285,7 +287,6 @@ const waitText = (h: number) => (h < 1 ? "under an hour" : h < 48 ? `${h} hour${
 export function ZAdFollow({ d }: { d: ZohoOk }) {
   const a = d.adLeads;
   if (!a) return null;
-  const peak = Math.max(1, ...a.monthly.map((m) => m.total));
   return (
     <section className="panel" aria-labelledby="zad-h">
       <h3 id="zad-h" className="panel-title">
@@ -338,22 +339,12 @@ export function ZAdFollow({ d }: { d: ZohoOk }) {
       <div className="zsrc">
         <div>
           <h4 className="sub-h">Month by month</h4>
-          <ol className="mcols" aria-label="Ad enquiries each month and how many were followed up">
-            {a.monthly.map((m) => (
-              <li key={m.month} aria-label={`${monthShort(m.month)}: ${m.total} in, ${m.followed} followed up`}>
-                <span className="mcol" aria-hidden>
-                  <span className="mcol-all" style={{ height: `${(m.total / peak) * 100}%` }}>
-                    <span className="mcol-fu" style={{ height: `${m.total ? (m.followed / m.total) * 100 : 0}%` }} />
-                  </span>
-                </span>
-                <span className="mcol-v">{m.total ? `${m.followed}/${m.total}` : "–"}</span>
-                <span className="mcol-m">{monthShort(m.month)}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="zmini">
-            <span className="key is-fu" aria-hidden /> followed up <span className="key is-all" aria-hidden /> not yet
-          </p>
+          <Blocks
+            label="Ad enquiries each month and how many were followed up"
+            items={a.monthly.map((m) => ({ label: monthShort(m.month), value: m.total || null, part: m.total ? m.followed : undefined }))}
+            note={{ part: "followed up", rest: "not yet" }}
+            noun="enquiry"
+          />
         </div>
         <div>
           <h4 className="sub-h">By campaign</h4>
@@ -361,9 +352,7 @@ export function ZAdFollow({ d }: { d: ZohoOk }) {
             {a.byCampaign.map((c) => (
               <li key={c.label}>
                 <span className="cm-l">{c.label}</span>
-                <span className="cm-t" aria-hidden>
-                  <span style={{ width: `${pct(c.followed, c.total)}%` }} />
-                </span>
+                <Ticks share={c.total ? c.followed / c.total : 0} of={1} />
                 <span className="cm-v">
                   {count(c.followed)} of {count(c.total)}
                 </span>

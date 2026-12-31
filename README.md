@@ -13,6 +13,9 @@ npm run build   # type-check and build to dist/
 
 - `src/shell.tsx`, `src/shell.css`: sidebar, top bar, phone tabs. `src/assistant.ts`: opens Ask Pulse from anywhere.
 - `src/TodayPage.tsx`, `src/trend.tsx`, `src/today.css`: the Today page. `src/parts.ts` feeds its team list and map.
+- `src/viz.tsx`, `src/viz.css`: the chart marks every page shares, one mark per job: `Area` for a level over time,
+  `Blocks` for amounts per period, `Ticks` and `Dots` for rankings and progress, `Units` for shares of a whole,
+  `HeatDays` and `PairDays` for daily figures. Each has its own empty state, keyboard reading and spoken summary.
 - `src/index.css`: every colour, for light and dark. `src/redesign.css`: shared parts. `src/App.css`: chart internals.
 - Page layouts use container queries on `.page`, not window widths, because the sidebar and the docked assistant
   change how wide the page is.
@@ -62,8 +65,10 @@ Workbook types: `targets`, `active_leads`, `site_visits`, `campaign_leads`, `mar
 `GET /api/zoho` returns sales totals only: enquiries by week, status, source and platform; the pipeline
 (enquiries → status given → warm or hot → site visits → offers → deals won); deals by stage; calls,
 meetings, tasks and follow-up logs; and alerts. No names, phone numbers or e-mails leave the server.
-`GET /api/zoho?check=1` lists modules, fields and picklists. The Sales page re-checks every 2 minutes
-and highlights what changed.
+`GET /api/zoho?check=1` lists modules, fields and picklists. An open page re-checks every 2 minutes
+and highlights what changed. The server reuses one read for at most 90 seconds (`?fresh=1` skips that copy). Zoho
+numbers are never shown once they are 30 minutes old: they are removed and read again straight from Zoho
+(`MAX_AGE_MS` in `src/zoho.ts`). A failed read keeps the time of the last good one.
 
 Set in Vercel: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN` (made from a Self Client grant
 code), and optionally `ZOHO_ACCOUNTS_URL` (default `https://accounts.zoho.in`) and `ZOHO_API_DOMAIN`

@@ -7,7 +7,7 @@ import { DOCK, closeAssistant, useAssistant, useMedia } from './assistant'
 import { useMeta } from './meta'
 import { useLiveTeams, type Route } from './shared'
 import { useBusiness } from './business'
-import { useZoho } from './zoho'
+import { tooOld, useZoho } from './zoho'
 import { apiFetch } from './session'
 import { dashboardSnapshot, todayLabel } from './chatdata'
 import { ChartPending, ChatChart } from './chatchart'
@@ -90,11 +90,14 @@ function useAsk() {
   useLayoutEffect(() => {
     now.current = { teams, alerts, meta, biz, zoho }
   })
-  const snap = useRef<{ data: unknown; today: string } | null>(null)
+  const snap = useRef<{ data: unknown; today: string; at: number } | null>(null)
 
   const ask = async (history: { role: 'user' | 'assistant'; content: string }[], onText: (t: string) => void, signal: AbortSignal) => {
-    // the numbers are read once per chat, so every answer in it works from the same figures
-    if (!snap.current) snap.current = { data: await dashboardSnapshot(now.current), today: todayLabel() }
+    // answers in one chat work from the same figures, until those figures are 30 minutes old
+    if (!snap.current || tooOld(snap.current.at)) {
+      const read = [now.current.zoho, now.current.biz, now.current.meta].map((s) => s.checkedAt ?? Date.now())
+      snap.current = { data: await dashboardSnapshot(now.current), today: todayLabel(), at: Math.min(...read) }
+    }
     const res = await apiFetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

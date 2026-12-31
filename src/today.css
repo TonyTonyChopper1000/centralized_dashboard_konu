@@ -187,20 +187,6 @@
   color: var(--hero-ink-2);
 }
 
-.money-track {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--hero-line);
-}
-
-.money-track span {
-  display: block;
-  height: 100%;
-  background: var(--hero-bar);
-  transform-origin: left;
-}
-
 .money-src {
   margin-top: 14px;
   font-size: 0.75rem;
@@ -229,27 +215,6 @@
 
 .numbers-grid .k-note {
   margin-top: auto;
-}
-
-.spark {
-  position: absolute;
-  right: 20px;
-  top: 46px;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  width: 57px;
-  height: 28px;
-}
-
-.spark i {
-  flex: 1;
-  border-radius: 2px 2px 0 0;
-  background: var(--ramp-3);
-}
-
-.spark i:last-child {
-  background: var(--ramp-1);
 }
 
 /* ---------- needs attention: as tall as the two rows beside it, scrolling inside ---------- */
@@ -318,122 +283,7 @@
   font-size: 0.875rem;
 }
 
-.trend-plot {
-  position: relative;
-  display: flex;
-  flex: 1;
-  gap: 12px;
-  min-height: 248px;
-  margin-top: 24px;
-}
-
-.trend-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-bottom: 22px;
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  line-height: 14px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.trend-bars {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  border-radius: 6px;
-}
-
-.trend-col {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-width: 0;
-}
-
 /* gridlines at the top, middle and foot of the scale, level with the axis labels */
-.trend-slot {
-  position: relative;
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  justify-content: center;
-  margin-block: 7px;
-  background:
-    linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat,
-    linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.trend-bar {
-  width: min(56%, 44px);
-  height: calc(var(--h) * 100%);
-  min-height: 2px;
-  border-radius: 4px 4px 0 0;
-  background: var(--ramp-3);
-}
-
-.trend-col.is-now .trend-bar {
-  background: var(--ramp-1);
-}
-
-.trend-bars:has(.is-on) .trend-col:not(.is-on) .trend-bar {
-  opacity: 0.45;
-}
-
-.trend-none {
-  padding-bottom: 6px;
-  color: var(--ink-3);
-  font-size: 0.75rem;
-}
-
-.trend-tick {
-  overflow: hidden;
-  color: var(--ink-3);
-  font-size: 0.75rem;
-  line-height: 15px;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.trend-col.is-on .trend-tick,
-.trend-col.is-now .trend-tick {
-  color: var(--ink);
-}
-
-.trend-tip {
-  position: absolute;
-  bottom: min(calc(var(--h) * 100% + 8px), calc(100% - 40px));
-  left: 50%;
-  z-index: 2;
-  display: grid;
-  padding: 7px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: 0.75rem;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-.trend-tip.is-start {
-  left: 0;
-  transform: none;
-}
-
-.trend-tip.is-end {
-  right: 0;
-  left: auto;
-  transform: none;
-}
-
-.trend-tip strong {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
 
 /* ---------- sources ---------- */
 
@@ -713,11 +563,6 @@
   .numbers-grid .k-value {
     font-size: 1.5rem;
   }
-  .spark {
-    position: static;
-    height: 26px;
-    margin-top: 2px;
-  }
   .fresh-src ul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -732,9 +577,6 @@
   .trend-head .seg-btn {
     padding-inline: 4px;
     font-size: 0.75rem;
-  }
-  .trend-tick.is-odd {
-    visibility: hidden;
   }
   .team {
     padding-block: 14px;

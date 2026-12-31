@@ -1,0 +1,1599 @@
+/* The chart marks in src/viz.tsx, and the page-level charts built from them.
+   --tick is the one texture they share: 3px on, 2px off. Colour comes from the tokens in index.css. */
+:root {
+  --tick: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+  --ghost: color-mix(in oklab, var(--ink) 10%, transparent);
+  --l1: color-mix(in oklab, var(--brand) 12%, var(--surface));
+  --l2: color-mix(in oklab, var(--brand) 26%, var(--surface));
+  --l3: color-mix(in oklab, var(--brand) 42%, var(--surface));
+  --l4: color-mix(in oklab, var(--brand) 86%, var(--surface));
+  --l5: var(--brand);
+}
+
+.viz-key {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.viz-key > i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 3px 0 2px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.viz-key > .k-on {
+  background: var(--ramp-4);
+}
+.viz-key > .k-rest {
+  background: var(--hatch);
+}
+.viz-key > .k-short {
+  background: var(--cat-6);
+}
+.viz-key > .k-ahead {
+  background: var(--ramp-1);
+}
+.viz-empty {
+  padding: 24px 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+/* ---------- ticks ---------- */
+
+.tk {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 14px;
+  max-height: 14px;
+}
+.tk-of,
+.tk-on {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  min-width: 3px;
+  -webkit-mask: var(--tick);
+  mask: var(--tick);
+}
+.tk-of {
+  background: var(--ghost);
+}
+.tk-on {
+  background: var(--ramp-4);
+}
+.tk-on.is-over {
+  background: var(--critical);
+  -webkit-mask: none;
+  mask: none;
+}
+.tk-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+/* ---------- units ---------- */
+
+.un {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  container: un / inline-size;
+}
+.un > .viz-key {
+  margin-top: 0;
+}
+.un-grid {
+  display: grid;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  gap: 3px;
+  max-width: 640px;
+}
+.un-grid.is-few {
+  grid-template-columns: repeat(auto-fill, 24px);
+}
+@container un (max-width: 400px) {
+  .un-grid:not(.is-few) {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+  }
+}
+.un-grid i {
+  aspect-ratio: 1;
+  border-radius: 22%;
+  transition: opacity var(--fast) ease;
+}
+.un.has-on .un-grid i:not(.is-on) {
+  opacity: 0.28;
+}
+.un-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0 24px;
+}
+.un-keys li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.un-keys li.is-on {
+  color: var(--ink);
+}
+.un-keys i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.un-l {
+  flex: 1;
+  min-width: 0;
+}
+.un-keys strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.un-p {
+  min-width: 34px;
+  text-align: right;
+  color: var(--ink-3);
+}
+
+/* ---------- blocks ---------- */
+
+.bk-plot {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 112px));
+  gap: 0 clamp(4px, 2cqi, 14px);
+  border-radius: 8px;
+}
+.bk {
+  container: bk / inline-size;
+  min-width: 0;
+}
+.bk-col {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  text-align: center;
+  min-width: 0;
+}
+.bk-v {
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bk-slot {
+  --u: 14px;
+  position: relative;
+  height: calc(var(--rows) * var(--u));
+  /* the gaps between blocks, cut from ghost and fill alike */
+  -webkit-mask: repeating-linear-gradient(0deg, #000 0 calc(var(--u) - 2px), transparent calc(var(--u) - 2px) var(--u));
+  mask: repeating-linear-gradient(0deg, #000 0 calc(var(--u) - 2px), transparent calc(var(--u) - 2px) var(--u));
+}
+.trend-blocks {
+  padding-top: 18px;
+}
+.trend-blocks .bk-plot {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.trend-blocks .bk-slot {
+  --u: 24px;
+}
+.bk-ghost,
+.bk-fill {
+  position: absolute;
+  inset: auto 0 0;
+}
+.bk-ghost {
+  height: 100%;
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+.bk-fill {
+  background: var(--ramp-3);
+  transition: background-color var(--fast) ease;
+}
+.is-top .bk-fill:not(.is-rest) {
+  background: var(--ramp-4);
+}
+.is-now .bk-fill:not(.is-rest) {
+  background: var(--ramp-1);
+}
+.bk-fill.is-rest {
+  background: var(--hatch);
+}
+.bk-plot.has-on .bk-col:not(.is-on) .bk-fill {
+  opacity: 0.4;
+}
+.bk-l,
+.bk-so {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+.bk-l {
+  margin-top: 8px;
+}
+.bk-so {
+  color: var(--ink-3);
+}
+@container bk (max-width: 420px) {
+  .bk-v,
+  .bk-l,
+  .bk-so {
+    font-size: 0.6875rem;
+  }
+}
+
+/* ---------- area ---------- */
+
+.ar {
+  position: relative;
+  min-width: 0;
+  border-radius: 8px;
+}
+.ar svg {
+  display: block;
+  touch-action: pan-y;
+}
+.ar-hatch {
+  fill: var(--ramp-2);
+}
+.ar-line,
+.mini-l {
+  fill: none;
+  stroke: var(--ramp-4);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.is-open.ar-line,
+.is-open.mini-l {
+  stroke-dasharray: 1 6;
+}
+.ar-dot {
+  fill: var(--ramp-4);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.ar-dot.is-open {
+  fill: var(--surface);
+  stroke: var(--ramp-4);
+  stroke-width: 2.5;
+}
+.ar-grid {
+  stroke: var(--line);
+  stroke-dasharray: 2 5;
+}
+.ar-base {
+  stroke: var(--line-strong);
+}
+.ar-tick {
+  font-size: 12px;
+  fill: var(--ink-3);
+}
+.ar-tick.is-on {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.ar-band {
+  fill: var(--ghost);
+}
+.ar-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.ar-tip.is-start {
+  transform: translate(-14px, calc(-100% - 12px));
+}
+.ar-tip.is-end {
+  transform: translate(calc(-100% + 14px), calc(-100% - 12px));
+}
+.ar-tip.is-under {
+  transform: translate(-50%, 14px);
+}
+.ar-tip.is-under.is-end {
+  transform: translate(calc(-100% + 14px), 14px);
+}
+.ar-tip.is-hover {
+  flex-wrap: wrap;
+  max-width: 230px;
+  width: max-content;
+}
+.ar-tip.is-hover[style*='top'] {
+  z-index: 3;
+}
+.ar-more {
+  flex-basis: 100%;
+}
+.mini,
+.kviz {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+}
+.mini svg {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  overflow: visible;
+}
+.mini-base {
+  stroke: var(--line-strong);
+}
+.mini-d {
+  fill: var(--surface);
+  stroke: var(--ramp-4);
+  stroke-width: 2.5;
+}
+.mini-c,
+.kviz-c {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.kviz-strip {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.kviz-strip span {
+  flex-basis: 0;
+  min-width: 3px;
+  -webkit-mask: var(--tick);
+  mask: var(--tick);
+}
+.kviz-sq {
+  display: grid;
+  grid-template-columns: repeat(10, 12px);
+  gap: 3px;
+}
+.kviz-sq i {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--ghost);
+}
+.kviz-sq .is-lit {
+  background: var(--ramp-3);
+}
+
+/* ---------- pipeline ---------- */
+
+.fn {
+  --tall: 170px;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* every step shares the same five rows, so the baselines line up however long a label runs */
+.fn-step {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+.fn-l {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.fn-n {
+  font-size: clamp(1.375rem, 2.6cqi, 2.125rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.fn-note {
+  padding-right: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.fn-plot {
+  --join: 24%;
+  position: relative;
+  height: var(--tall);
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.fn-bar,
+.fn-gone {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: var(--join);
+}
+.fn-step:last-child .fn-plot > * {
+  right: 0;
+}
+.fn-bar {
+  height: calc(var(--h) * 100%);
+  background: var(--c);
+  transform-origin: bottom;
+}
+.fn-gone {
+  bottom: calc(var(--h) * 100%);
+  height: calc((var(--was) - var(--h)) * 100%);
+  background: var(--hatch);
+  opacity: 0.55;
+}
+.is-worst .fn-gone {
+  opacity: 1;
+}
+.fn-join {
+  position: absolute;
+  inset: 0 0 0 calc(100% - var(--join));
+  background: color-mix(in oklab, var(--c) 26%, var(--surface));
+  clip-path: polygon(0 calc((1 - var(--h)) * 100%), 100% calc((1 - var(--next)) * 100%), 100% 100%, 0 100%);
+}
+/* a dozen or fewer: every record is a block */
+.fn.is-units {
+  --tall: calc(var(--top) * clamp(16px, 120px / var(--top), 34px));
+}
+.is-units .fn-bar,
+.is-units .fn-gone {
+  --u: calc(var(--tall) / var(--top));
+  -webkit-mask: repeating-linear-gradient(0deg, #000 0 calc(var(--u) - 3px), transparent calc(var(--u) - 3px) var(--u));
+  mask: repeating-linear-gradient(0deg, #000 0 calc(var(--u) - 3px), transparent calc(var(--u) - 3px) var(--u));
+}
+.fn-foot {
+  display: grid;
+  gap: 2px;
+  padding: 10px 10px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.fn-rate {
+  font-weight: 600;
+}
+.fn-rate.is-start {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.fn-drop {
+  color: var(--ink-2);
+}
+.is-worst .fn-drop {
+  font-weight: 600;
+  color: var(--ink);
+}
+.fn-step.is-changed .fn-n {
+  background: var(--highlight);
+}
+.fn.is-per100 {
+  gap: 0 clamp(16px, 5cqi, 56px);
+}
+.fn-100 {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 320px;
+  margin-top: 14px;
+}
+.fn-100 i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ghost);
+}
+.fn-100 .is-lit {
+  background: linear-gradient(90deg, var(--c) var(--f), var(--ghost) 0);
+}
+
+/* narrow panels and phones: the same funnel on its side */
+@container page (max-width: 640px) {
+  .fn:not(.is-per100) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .fn:not(.is-per100) .fn-step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-row: auto;
+    grid-template-rows: none;
+    align-items: baseline;
+    column-gap: 12px;
+  }
+  .fn:not(.is-per100) .fn-n {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-size: 1.5rem;
+  }
+  .fn:not(.is-per100) .fn-l {
+    grid-row: 1;
+    font-size: 0.9375rem;
+    color: var(--ink);
+  }
+  .fn:not(.is-per100) .fn-note {
+    grid-row: 2;
+  }
+  .fn:not(.is-per100) .fn-plot,
+  .fn:not(.is-per100) .fn-foot {
+    grid-column: 1 / -1;
+  }
+  .fn:not(.is-per100) .fn-plot {
+    height: 26px;
+    margin-top: 8px;
+    border-bottom: 0;
+    border-left: 1px solid var(--line-strong);
+  }
+  .fn:not(.is-per100) .fn-plot > .fn-bar {
+    inset: 0 auto 0 0;
+    width: calc(var(--h) * 100%);
+    height: auto;
+  }
+  .fn:not(.is-per100) .fn-plot > .fn-gone {
+    inset: 0 auto 0 calc(var(--h) * 100%);
+    width: calc((var(--was) - var(--h)) * 100%);
+    height: auto;
+  }
+  .fn:not(.is-per100) .fn-join {
+    display: none;
+  }
+  .fn.is-units:not(.is-per100) .fn-bar,
+  .fn.is-units:not(.is-per100) .fn-gone {
+    -webkit-mask: none;
+    mask: none;
+  }
+  .fn:not(.is-per100) .fn-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 6px 0 0;
+  }
+  .fn.is-per100 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .fn.is-per100 .fn-step {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+}
+
+/* ---------- enquiries and calls: dumbbells ---------- */
+
+.dbl {
+  margin-top: 14px;
+}
+.dbl-read,
+.pd-read {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.dbl-read strong,
+.pd-read strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dbl-read i,
+.pd-read i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+.dbl-read .is-enq {
+  background: var(--ramp-4);
+}
+.dbl-read .is-call {
+  border: 2.5px solid var(--ink);
+}
+.dbl-plot {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  border-radius: 8px;
+}
+.dbl-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 272px;
+  margin: -6px 0;
+  font-size: 0.75rem;
+  line-height: 12px;
+  text-align: right;
+  color: var(--ink-3);
+}
+.dbl-cols {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.dbl-col {
+  flex: 1;
+  min-width: 0;
+}
+.dbl-slot {
+  position: relative;
+  display: block;
+  height: 260px;
+  border-bottom: 1px solid var(--line-strong);
+  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+}
+.dbl-gap,
+.dbl-enq,
+.dbl-call {
+  position: absolute;
+  left: 50%;
+}
+.dbl-gap {
+  bottom: calc(var(--lo) * 100%);
+  width: 6px;
+  height: calc(var(--gap) * 100%);
+  margin-left: -3px;
+  background: var(--ramp-1);
+}
+.is-short .dbl-gap {
+  background: var(--cat-6);
+}
+.dbl-enq,
+.dbl-call {
+  width: 14px;
+  height: 14px;
+  margin: 0 0 -7px -7px;
+  border-radius: 50%;
+}
+.dbl-enq {
+  bottom: calc(var(--e) * 100%);
+  background: var(--ramp-4);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.dbl-call {
+  bottom: calc(var(--k) * 100%);
+  background: var(--surface);
+  border: 2.5px solid var(--ink);
+}
+.dbl-col.is-on .dbl-slot {
+  background-color: var(--ghost);
+}
+.dbl-plot.has-on .dbl-col:not(.is-on) .dbl-slot > * {
+  opacity: 0.4;
+}
+.dbl-l {
+  display: block;
+  height: 18px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+.dbl-l:not(:empty) {
+  margin-inline: -20px;
+}
+.dbl-col.is-now .dbl-l {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- calendar of days ---------- */
+
+.hd {
+  margin: 0;
+  container: hd / inline-size;
+}
+.hd-read {
+  min-height: 1.45em;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.hd-read strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hd-dow,
+.hd-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.hd-dow {
+  margin: 10px 0 4px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  text-align: center;
+}
+.hd-grid {
+  border-radius: 8px;
+}
+.hd-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--l0, color-mix(in oklab, var(--ink) 4%, transparent));
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+.hd-date {
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.hd-v {
+  font-weight: 600;
+}
+.l1 {
+  background: var(--l1);
+}
+.l2 {
+  background: var(--l2);
+}
+.l3 {
+  background: var(--l3);
+}
+.l4 {
+  background: var(--l4);
+}
+.l5 {
+  background: var(--l5);
+}
+.l3 .hd-date {
+  color: var(--ink);
+}
+.l4,
+.l5,
+.l4 .hd-date,
+.l5 .hd-date {
+  color: var(--surface);
+}
+.hd-day.is-on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+@container hd (max-width: 440px) {
+  .hd-day {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    height: 42px;
+    padding: 0 2px;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+  }
+  .hd-v {
+    max-width: 100%;
+    overflow: hidden;
+  }
+}
+
+/* ---------- two daily measures ---------- */
+
+.pd {
+  margin-top: 14px;
+}
+.pd-plot {
+  margin-top: 12px;
+  border-radius: 8px;
+}
+.pd-half {
+  position: relative;
+  display: flex;
+  height: 104px;
+}
+.pd-half.is-down {
+  border-top: 1px solid var(--ink);
+}
+.pd-peak {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  padding: 0 0 0 8px;
+  background: var(--surface);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.is-up .pd-peak {
+  top: -20px;
+}
+.is-down .pd-peak {
+  bottom: -20px;
+}
+.pd-d,
+.rd-d {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 0 clamp(0.5px, 12%, 4px);
+}
+.is-up .pd-d,
+.rd-d {
+  align-items: flex-end;
+}
+.pd-d > span,
+.rd-d > span {
+  width: 100%;
+  max-width: 12px;
+  margin-inline: auto;
+  background: var(--c);
+}
+.is-up .pd-d > span,
+.rd-d > span {
+  border-radius: 2px 2px 0 0;
+}
+.is-down .pd-d > span {
+  border-radius: 0 0 2px 2px;
+}
+.has-on .pd-d:not(.is-on) > span,
+.has-on .rd-d:not(.is-on) > span {
+  opacity: 0.35;
+}
+.pd-d.is-on,
+.rd-d.is-on {
+  background: var(--ghost);
+}
+.pd-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+/* ---------- one row a project, one mark a day ---------- */
+
+.rd {
+  margin-top: 14px;
+}
+.rd-rows {
+  display: grid;
+  border-radius: 8px;
+}
+.rd-row {
+  display: grid;
+  grid-template-columns: 140px 84px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.rd-name,
+.rd-v {
+  padding-bottom: 6px;
+  line-height: 1.25;
+}
+.rd-v {
+  text-align: right;
+  font-weight: 600;
+}
+.rd-days {
+  display: flex;
+  height: 46px;
+}
+.is-all .rd-days {
+  height: 76px;
+}
+.is-all .rd-name {
+  font-weight: 600;
+}
+.rd .pd-axis {
+  margin: 8px 0 0 248px;
+}
+@container page (max-width: 640px) {
+  .rd-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-top: 10px;
+  }
+  .rd-days {
+    grid-column: 1 / -1;
+    height: 36px;
+  }
+  .rd-name,
+  .rd-v {
+    padding-bottom: 2px;
+  }
+  .rd .pd-axis {
+    margin-left: 0;
+  }
+}
+
+/* ---------- owners by stage ---------- */
+
+.mx-wrap {
+  position: relative;
+  margin-top: 14px;
+  overflow-x: auto;
+}
+.mx {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.8125rem;
+}
+.mx thead th {
+  padding: 0 2px 6px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  vertical-align: bottom;
+  color: var(--ink-3);
+}
+.mx th:first-child {
+  position: sticky;
+  left: 0;
+  padding-right: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+.mx tbody th {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.mx td {
+  padding: 0;
+  text-align: center;
+}
+.mx-c {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.mx-c.l0 {
+  background: color-mix(in oklab, var(--ink) 4%, transparent);
+}
+.mx .mx-all {
+  padding-left: 8px;
+  font-weight: 600;
+}
+
+/* ---------- district scatter ---------- */
+
+.dsplit {
+  display: grid;
+  gap: 24px;
+}
+@container page (min-width: 900px) {
+  .dsplit {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 40px;
+  }
+}
+.sc {
+  margin: 0;
+}
+.sc-y {
+  margin-bottom: 12px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.sc-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+}
+.sc-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -6px 0;
+  font-size: 0.75rem;
+  line-height: 12px;
+  text-align: right;
+  color: var(--ink-3);
+}
+.sc-plot {
+  position: relative;
+  height: 340px;
+  border-bottom: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
+  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
+}
+.sc-avg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--ink-3);
+}
+.sc-dot {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: 0 0 -6.5px -6.5px;
+  border-radius: 50%;
+  background: var(--ramp-3);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.sc-dot.is-high {
+  background: var(--warning);
+}
+.sc-dot.is-dim {
+  opacity: 0.35;
+}
+.sc-dot.is-on {
+  z-index: 2;
+  background: var(--ink);
+}
+.sc-dot.is-named {
+  z-index: 1;
+}
+.sc-name {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.sc-name.is-end {
+  left: auto;
+  right: -4px;
+  top: 16px;
+  bottom: auto;
+  transform: none;
+}
+.sc-x {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+/* ---------- smaller pieces ---------- */
+
+/* Tech: fields by how full they are */
+.sky-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 110px;
+  margin-top: 16px;
+  padding-right: 34px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.sky-col {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--ramp-3);
+}
+.sky-col.is-low {
+  background: var(--warning);
+}
+.sky-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--line-strong);
+}
+.sky-line > span {
+  position: absolute;
+  right: 0;
+  top: -9px;
+  background: var(--surface);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.sky + .tband-sum {
+  margin-top: 16px;
+}
+
+/* Marketing: where a project's cost per lead sits against the average */
+.cpl-track {
+  position: relative;
+  display: block;
+  height: 16px;
+  margin: 12px 6px 0;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) 0 50% / 100% 2px no-repeat;
+}
+.cpl-avg {
+  position: absolute;
+  inset-block: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.cpl-at {
+  position: absolute;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--ramp-4);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.cpl-at.is-high {
+  background: var(--warning);
+}
+
+/* Sales sheets: a dot a follow-up */
+.fday-n {
+  min-height: 1.45em;
+}
+.fday-dots {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  min-height: 98px;
+  padding-bottom: 4px;
+}
+.fday-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ramp-3);
+}
+.is-today .fday-dots i {
+  background: var(--ramp-5);
+}
+
+/* Data: a square a source */
+.dstat-sq {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.dstat-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dstat-set i {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.dstat-set .is-ok {
+  background: var(--ok);
+}
+.dstat-set .is-warn {
+  background: var(--warning);
+}
+.dstat-set .is-bad {
+  background: var(--critical);
+}
+.dstat-set .is-soon {
+  background: var(--hatch);
+}
+
+/* Marketing: cost per lead under the month columns */
+.mbm-lane {
+  position: relative;
+  display: block;
+  justify-self: stretch;
+  height: 58px;
+  margin: 10px -9px 4px;
+}
+.mbm-lane svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mbm-lane path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.mbm-lane i {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.is-on .mbm-lane i {
+  background: var(--ink);
+  transform: scale(1.3);
+}
+
+.tm-warm {
+  display: block;
+  width: min(100%, 150px);
+  margin: 4px 0;
+}
+.tm-warm .tk {
+  height: 8px;
+}
+.is-xs .tm-warm,
+.is-sm .tm-warm,
+.is-md .tm-warm {
+  display: none;
+}
+
+/* Today: commission received */
+.gauge {
+  position: relative;
+  display: block;
+  width: min(100%, 240px);
+  margin: 8px auto 6px;
+}
+.gauge svg {
+  display: block;
+}
+.gauge path {
+  stroke: var(--hero-line);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.gauge .is-lit {
+  stroke: var(--hero-bar);
+}
+.gauge-v {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--hero-ink-2);
+}
+.gauge-v strong {
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--hero-ink);
+}
+
+/* rankings: beside the label where there is room, under it where there isn't */
+.dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dt i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.rbars {
+  container: rb / inline-size;
+}
+@container rb (max-width: 380px) {
+  .rbars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .rbars li > :is(.tk, .dt) {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .rbars li > .tk {
+    height: 10px;
+  }
+}
+.ce-cpe .tk {
+  flex: none;
+  width: 110px;
+}
+.dbig + .tk {
+  margin: 12px 0;
+}
+.proj-cards-wrap > .viz-key {
+  margin: 6px 0 12px;
+}
+.wl-list li {
+  grid-template-columns: 4.25rem 1fr auto;
+}
+.wl-list .tk {
+  margin: 6px 0 2px;
+}
+@container page (max-width: 640px) {
+  .wl-list li {
+    grid-template-columns: 4.25rem 1fr;
+  }
+}
+
+/* GIS: the two-part bars, in the same ticks */
+.gset-bar,
+.vrow .vbar {
+  -webkit-mask: var(--tick);
+  mask: var(--tick);
+  border-radius: 0;
+  height: 16px;
+}
+@container page (min-width: 900px) {
+  .dsplit .vrow {
+    grid-template-columns: 128px minmax(0, 1fr) 76px 60px;
+  }
+}
+
+/* Tech: middle half and median, as a tall band with the median standing in it */
+.tspread {
+  gap: 26px;
+}
+.tspread-track {
+  height: 60px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--ghost) 0 1px, transparent 1px 5px);
+}
+.tspread-band {
+  border-radius: 0;
+  background: var(--ramp-3);
+  -webkit-mask: var(--tick);
+  mask: var(--tick);
+}
+.tspread-mid {
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* assistant answers use the same ticks */
+.cc-bt > span {
+  -webkit-mask: var(--tick);
+  mask: var(--tick);
+  border-radius: 0;
+}
+
+/* one short entrance for the two marks that carry a story; the values are readable from the first frame */
+@media (prefers-reduced-motion: no-preference) {
+  .fn-bar {
+    animation: fn-up 280ms var(--ease-out) backwards;
+  }
+}
+@keyframes fn-up {
+  from {
+    transform: scaleY(0.94);
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .tk-on,
+  .bk-fill,
+  .fn-bar,
+  .un-grid i,
+  .hd-day,
+  .mx-c,
+  .sc-dot,
+  .dbl-enq {
+    forced-color-adjust: none;
+  }
+}
+
+/* the whole owner matrix fits a phone with its stage names turned upright */
+@container page (max-width: 480px) {
+  .mx {
+    table-layout: fixed;
+    min-width: 0;
+  }
+  .mx thead th:not(:first-child) {
+    padding-inline: 0;
+    vertical-align: bottom;
+    text-align: left;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+  .mx th:first-child {
+    width: 72px;
+    padding-left: 0;
+  }
+  .mx tbody th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mx td {
+    padding-inline: 0;
+  }
+  .mx-c {
+    min-width: 0;
+  }
+}
+
+/* the trend heading gives way before its tabs drop to a second line */
+@container page (min-width: 641px) {
+  .trend-head {
+    flex-wrap: nowrap;
+  }
+  .trend-head .seg {
+    flex: none;
+  }
+}
+
+/* ---------- no empty space ----------
+   One 16px gap between cards wherever they sit, rows of tiles and small charts that always fill their last line,
+   and plots that grow into a card stretched to match its neighbour. */
+.stack > .panel + .panel,
+.mk-grid + .mk-grid,
+.mk-grid + .panel,
+.panel + .mk-grid,
+.group > .panel + .mk-grid,
+.group > .mk-grid + .mk-grid {
+  margin-top: 16px;
+}
+.stack > .panel + .panel {
+  margin-top: 0;
+}
+.qgroup {
+  margin-top: 32px;
+}
+.qgroup-head {
+  margin-bottom: 14px;
+}
+
+.fup-tiles.fup-tiles,
+.zsrc,
+.dprogs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.fup-tiles.fup-tiles > * {
+  flex: 1 1 92px;
+  min-width: 0;
+}
+.fup-tiles.ztiles > *,
+.fup-tiles.nb-tiles > *,
+.fup-tiles.tcosts > * {
+  flex-basis: 140px;
+}
+.zsrc > * {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.dprogs > * {
+  flex: 1 1 150px;
+}
+/* on phones the first figure takes a whole row, so it is an even last card that is left alone */
+@container page (max-width: 640px) {
+  .kgrid > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+  .kgrid > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+
+/* Marketing: as many columns as months returned, and a table as tall as the chart */
+.mbm {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.proj-card {
+  display: flex;
+  flex-direction: column;
+}
+.proj-card > :is(.cpl-track, .proj-note) {
+  margin-top: auto;
+}
+.proj-card > .proj-card-dl {
+  margin-bottom: 12px;
+}
+.proj-note {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+@container page (min-width: 1030px) {
+  .mbm-wrap {
+    align-items: stretch;
+  }
+  .mbm-wrap .mbm-detail {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .mbm-table tbody :is(th, td) {
+    padding-block: 18px;
+  }
+  .mbm-bar {
+    height: 150px;
+  }
+}
+
+/* a short ranked list beside a taller chart opens up to its height */
+@container page (min-width: 900px) {
+  .pipe-split > div:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .pipe-split .rbars {
+    flex: 1;
+    align-content: space-around;
+  }
+  .dsplit {
+    align-items: stretch;
+  }
+  .dsplit .vbars {
+    align-content: space-between;
+  }
+}
+
+/* the plot takes the spare height of a stretched card */
+@container page (min-width: 1031px) {
+  .panel.is-filled.is-filled:has(> .dbl) > :not(:first-child):not(.panel-sub):not(.chart-src) {
+    margin-top: 14px;
+  }
+  .mk-grid .panel > .dbl {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .mk-grid .panel > .dbl > .dbl-plot {
+    flex: 1;
+    min-height: 278px;
+  }
+  .mk-grid .dbl-axis {
+    height: auto;
+    margin-bottom: 20px;
+  }
+  .mk-grid .dbl-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .mk-grid .dbl-slot {
+    flex: 1;
+    height: auto;
+  }
+  .panel.is-spread > .tspread {
+    flex: 1;
+    grid-auto-rows: 1fr;
+  }
+  .panel.is-spread .tspread > li {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel.is-spread .tspread-track {
+    flex: 1;
+    min-height: 60px;
+  }
+  .panel.is-spread.is-spread > .chart-src {
+    margin-top: 16px;
+  }
+}
+.alerts-wide .alist-group:only-child {
+  grid-column: 1 / -1;
+}
+@container un (min-width: 641px) {
+  .un-grid:not(.is-few) {
+    grid-template-columns: repeat(50, minmax(0, 1fr));
+    max-width: none;
+  }
+}
+.dprogs .dprog-head {
+  align-items: flex-end;
+  min-height: 2.7em;
+}
