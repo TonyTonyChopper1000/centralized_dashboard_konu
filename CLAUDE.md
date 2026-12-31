@@ -26,7 +26,7 @@ Where the skills disagree, explain the tradeoff and pick one rather than mixing 
   it only for its copy and anti-slop rules here.
 - `ui-ux-pro-max --design-system` suggests a whole palette and font pairing. Konu Pulse already has its
   own look (Schibsted Grotesk, neutral greys, ink for picked controls, one blue for links and data, crimson
-  only in the logo, status-only red/amber/green), so take its UX rules
+  only in the logo, status-only red/amber/green, and each social platform's own colour to tell platforms apart in Marketing), so take its UX rules
   and checklists, not its palette or fonts, unless a redesign is asked for.
 - Motion follows Emil's rules (they agree with `interface-design`'s): under 300ms for UI, custom ease-out,
   transform and opacity only, nothing on keyboard-repeated actions.

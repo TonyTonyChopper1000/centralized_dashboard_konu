@@ -3,7 +3,7 @@
    Kept light: one platform is read at a time, 48 posts a time, pictures load as they are scrolled to, and reach,
    saves and shares are asked for only when a post is opened. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Eye, FileText, Heart, Images, MessageCircle, Play, Radio, Send, X, type LucideIcon } from 'lucide-react'
+import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Eye, Facebook, FileText, Heart, Images, Instagram, MessageCircle, Play, Radio, Send, X, Youtube, type LucideIcon } from 'lucide-react'
 import type { Post, PostInsights, PostsPage } from '../api/social'
 import { ChartSource } from './shared'
 import { InShort, LastRead } from './ui'
@@ -12,6 +12,7 @@ import { count, shortDate } from './meta'
 
 export type Platform = 'instagram' | 'youtube' | 'facebook'
 export const NAME: Record<Platform, string> = { instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook' }
+const ICON: Record<Platform, LucideIcon> = { instagram: Instagram, youtube: Youtube, facebook: Facebook }
 const ORDER: Platform[] = ['instagram', 'youtube', 'facebook']
 const pathOf = (p: Platform) => `/api/social?posts=${p}`
 const source = (p: Platform) => createLive<PostsPage, object>({ path: pathOf(p), name: NAME[p], poll: 10 * 60_000, empty: {}, onRead: () => ({}) })
@@ -43,11 +44,14 @@ export function Posts({ connected }: { connected: Platform[] }) {
           <p className="muted panel-sub">Each post with its own engagement, all the way back. Press one to open it.</p>
         </div>
         <div className="seg seg-sm" role="radiogroup" aria-label="Platform">
-          {tabs.map((p) => (
-            <button key={p} role="radio" aria-checked={p === now} className="seg-btn" onClick={() => setPicked(p)}>
-              {NAME[p]}
-            </button>
-          ))}
+          {tabs.map((p) => {
+            const Icon = ICON[p]
+            return (
+              <button key={p} role="radio" aria-checked={p === now} className="seg-btn pl-tab" data-pl={p} onClick={() => setPicked(p)}>
+                <Icon size={15} aria-hidden /> {NAME[p]}
+              </button>
+            )
+          })}
         </div>
       </div>
       <Feed key={now} platform={now} />
@@ -264,6 +268,7 @@ export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform:
     }
   }, [])
   const eng = engagement(p)
+  const Mark = ICON[platform]
   const ig = platform === 'instagram'
   const wait = ig && !extra.data && !extra.error
   const stats: Stat[] = [
@@ -302,7 +307,8 @@ export function Viewer({ p, platform, usual, onClose, go }: { p: Post; platform:
         </div>
         <div className="pv-side">
           <header className="pv-head">
-            <h3 id="pv-h">
+            <h3 id="pv-h" data-pl={platform}>
+              <Mark size={18} aria-hidden />
               {NAME[platform]} {KIND[p.kind].toLowerCase()}
             </h3>
             <button type="button" className="pv-btn" onClick={() => go.prev && go.to(go.prev)} disabled={!go.prev} aria-label="Previous post">

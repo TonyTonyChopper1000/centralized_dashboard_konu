@@ -50,7 +50,7 @@ function PlatformCard({ p, days }: { p: SocialPlatform; days: string[] }) {
     )
   const per = p.posts30 ? p.engagement30 / p.posts30 : null
   return (
-    <article className="soc-card" aria-label={label}>
+    <article className="soc-card" data-pl={p.key} aria-label={label}>
       <header className="soc-head">
         <Icon size={18} aria-hidden />
         <h3>{label}</h3>

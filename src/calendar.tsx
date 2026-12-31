@@ -109,6 +109,8 @@ export function ContentCalendar() {
           {feeds.some((f) => !f.complete) && <p className="soc-why">This month is far back and not all of it could be read in time. It carries on from here at the next check.</p>}
           {data.platforms.some((p) => !p.ok) && <p className="soc-why">Not shown, because not read: {data.platforms.filter((p) => !p.ok).map((p) => NAME[p.key]).join(', ')}.</p>}
 
+          <Key entries={entries} />
+
           <div className="mcal-dow" aria-hidden>
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
               <span key={d}>{d}</span>
@@ -133,11 +135,11 @@ export function ContentCalendar() {
                       </>
                     )
                     return e.post ? (
-                      <button key={e.id} type="button" className="mcal-item" onClick={() => setOpenId(e.post!.id)} aria-haspopup="dialog" title={`${name}, ${timeText(e)}${tag ? `, ${tag.text.toLowerCase()}` : ''}`}>
+                      <button key={e.id} type="button" className="mcal-item" data-pl={e.platform} onClick={() => setOpenId(e.post!.id)} aria-haspopup="dialog" title={`${name}, ${timeText(e)}${tag ? `, ${tag.text.toLowerCase()}` : ''}`}>
                         {body}
                       </button>
                     ) : (
-                      <span key={e.id} className={`mcal-item is-${e.state}`} title={`${name}${tag ? `, ${tag.text.toLowerCase()}` : ''}`}>
+                      <span key={e.id} className={`mcal-item is-${e.state}`} data-pl={e.platform ?? 'other'} title={`${name}${tag ? `, ${tag.text.toLowerCase()}` : ''}`}>
                         {body}
                       </span>
                     )
@@ -145,7 +147,7 @@ export function ContentCalendar() {
                   {list.length > show.length && <span className="mcal-more">{list.length - show.length} more</span>}
                   <span className="mcal-dots" aria-hidden>
                     {list.slice(0, 3).map((e) => (
-                      <i key={e.id} className={e.post ? 'is-out' : `is-${e.state}`} />
+                      <i key={e.id} data-pl={e.platform ?? 'other'} className={e.post ? 'is-out' : `is-${e.state}`} />
                     ))}
                     {list.length > 3 && <b>+{list.length - 3}</b>}
                   </span>
@@ -171,6 +173,36 @@ export function ContentCalendar() {
         />
       )}
     </section>
+  )
+}
+
+// the colours' key: each platform with what went out on it this month, then the marks for posts that aren't out
+function Key({ entries }: { entries: Entry[] }) {
+  const order = Object.keys(LOOK) as PlanPlatform[]
+  const shown = order.filter((k) => entries.some((e) => e.platform === k))
+  if (!shown.length) return null
+  return (
+    <ul className="mcal-key" aria-label="Platforms this month">
+      {shown.map((k) => {
+        const { name, Icon } = LOOK[k]
+        const n = entries.filter((e) => e.platform === k && e.post).length
+        return (
+          <li key={k} data-pl={k}>
+            <Icon size={15} aria-hidden /> {name} {n > 0 ? <strong>{count(n)}</strong> : <span className="muted">planned only</span>}
+          </li>
+        )
+      })}
+      {entries.some((e) => e.state === 'planned') && (
+        <li className="is-mark">
+          <i className="is-planned" aria-hidden /> Planned
+        </li>
+      )}
+      {entries.some((e) => e.state === 'missing') && (
+        <li className="is-mark">
+          <i className="is-missing" aria-hidden /> Not posted
+        </li>
+      )}
+    </ul>
   )
 }
 
@@ -289,11 +321,11 @@ function Agenda({ day, list, covered, today, onOpen }: { day: string; list: Entr
             return (
               <li key={e.id}>
                 {e.post ? (
-                  <button type="button" className="mcal-row" onClick={() => onOpen(e.post!.id)} aria-haspopup="dialog">
+                  <button type="button" className="mcal-row" data-pl={e.platform} onClick={() => onOpen(e.post!.id)} aria-haspopup="dialog">
                     {body}
                   </button>
                 ) : (
-                  <div className="mcal-row">{body}</div>
+                  <div className="mcal-row" data-pl={e.platform ?? 'other'}>{body}</div>
                 )}
               </li>
             )

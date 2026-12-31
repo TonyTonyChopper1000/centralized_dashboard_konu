@@ -1,4 +1,69 @@
-/* Marketing: the post grid, one opened post, and Meta beside Google */
+/* Marketing: the post grid, one opened post, Meta beside Google, and the content calendar */
+
+/* A platform's own colour, close to its brand, checked as a set for colour blindness and contrast in both themes.
+   Only for telling social platforms apart, always next to its icon or name; amber and red still mean a status. */
+:root {
+  --pl-instagram: #b832a8;
+  --pl-youtube: #d92d20;
+  --pl-facebook: #1a6fe0;
+  --pl-linkedin: #0f8a7a;
+}
+:root[data-theme='dark'] {
+  --pl-instagram: #d65bc4;
+  --pl-youtube: #e8493a;
+  --pl-facebook: #4b8df0;
+  --pl-linkedin: #1f9f90;
+}
+[data-pl] {
+  --pl: var(--ink-3);
+  --pl-tint: color-mix(in srgb, var(--pl) 13%, var(--surface));
+}
+[data-pl='instagram'] {
+  --pl: var(--pl-instagram);
+}
+[data-pl='youtube'] {
+  --pl: var(--pl-youtube);
+}
+[data-pl='facebook'] {
+  --pl: var(--pl-facebook);
+}
+[data-pl='linkedin'] {
+  --pl: var(--pl-linkedin);
+}
+[data-pl='x'] {
+  --pl: var(--ink);
+}
+/* the engagement cards: the platform's colour on its icon and through its day-by-day shades */
+.soc-card[data-pl] .hd {
+  --l1: color-mix(in srgb, var(--pl) 12%, var(--surface));
+  --l2: color-mix(in srgb, var(--pl) 26%, var(--surface));
+  --l3: color-mix(in srgb, var(--pl) 42%, var(--surface));
+  --l4: var(--pl);
+  --l5: color-mix(in srgb, var(--pl) 76%, var(--ink));
+}
+.soc-card[data-pl] .soc-head > svg,
+#pv-h svg,
+.mcal-key svg {
+  color: var(--pl);
+}
+#pv-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pl-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.pl-tab svg {
+  flex: none;
+  color: var(--pl);
+}
+.pl-tab[aria-checked='true'] svg {
+  color: inherit;
+}
 .gvm-share {
   display: inline-flex;
   align-items: center;
@@ -406,8 +471,38 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
+.mcal-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+.mcal-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mcal-key strong {
+  color: var(--ink);
+}
+.mcal-key i {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.mcal-key .is-planned {
+  border: 1.5px dashed var(--ink-3);
+}
+.mcal-key .is-missing {
+  background: var(--warning);
+}
 .mcal-dow {
-  margin: 16px 0 6px;
+  margin: 14px 0 6px;
   color: var(--muted);
   font-size: 0.75rem;
 }
@@ -485,7 +580,7 @@
   padding: 0 6px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--surface-2);
+  background: var(--pl-tint);
   color: var(--ink);
   font: inherit;
   font-size: 0.75rem;
@@ -499,6 +594,7 @@ span.mcal-item {
 }
 .mcal-item svg {
   flex: none;
+  color: var(--pl);
 }
 .mcal-item span {
   overflow: hidden;
@@ -508,7 +604,7 @@ span.mcal-item {
 .mcal-item.is-planned,
 .mcal-item.is-unknown,
 .mcal-item.is-dropped {
-  border: 1px dashed var(--line-strong);
+  border: 1px dashed var(--pl);
   background: none;
   color: var(--ink-2);
 }
@@ -518,6 +614,9 @@ span.mcal-item {
 .mcal-item.is-missing {
   background: var(--warning-bg);
   color: var(--warning);
+}
+.mcal-item.is-missing svg {
+  color: inherit;
 }
 .mcal-more {
   padding-left: 6px;
@@ -535,7 +634,7 @@ span.mcal-item {
     border-color: var(--ink);
   }
   button.mcal-item:hover {
-    border-color: var(--line-strong);
+    border-color: var(--pl);
   }
 }
 
@@ -586,11 +685,11 @@ button.mcal-row {
   height: 48px;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--ink-3);
+  background: var(--pl-tint);
+  color: var(--pl);
 }
 .mcal-thumb.is-empty {
-  border: 1px dashed var(--line-strong);
+  border: 1px dashed var(--pl);
   background: none;
 }
 .mcal-thumb img {
@@ -618,6 +717,7 @@ button.mcal-row {
   font-size: 0.8125rem;
 }
 .mcal-meta svg {
+  color: var(--pl);
   vertical-align: -2px;
 }
 .mcal-stats {
@@ -693,10 +793,10 @@ button.mcal-row {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--cat-1);
+    background: var(--pl);
   }
   .mcal-dots i:not(.is-out) {
-    border: 1.5px solid var(--ink-3);
+    border: 1.5px solid var(--pl);
     background: none;
   }
   .mcal-dots i.is-missing {
@@ -718,5 +818,11 @@ button.mcal-row {
   .mcal-tag {
     grid-column: 2;
     justify-content: flex-start;
+  }
+}
+@container page (max-width: 340px) {
+  .posts-head .pl-tab {
+    gap: 4px;
+    padding-inline: 4px;
   }
 }
