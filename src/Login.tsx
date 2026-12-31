@@ -59,7 +59,7 @@ export default function Login({ onEnter }: { onEnter: () => void }) {
 
   return (
     <main className="login">
-      <LoginHero teams={TEAMS} />
+      <LoginHero teams={TEAMS} busy={busy} />
 
       <section className="login-panel">
         <div className="login-card">
