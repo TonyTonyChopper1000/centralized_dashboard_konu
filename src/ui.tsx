@@ -26,8 +26,8 @@ export function StatusPill({ status, label }: { status: Status; label?: string }
 
 /* ---------- freshness: neutral grey, a blue dot only when live ---------- */
 
-export function LivePill({ checkedAt, error, loading, extra }: { checkedAt: number | null; error?: string | null; loading?: boolean; extra?: string }) {
-  if (error && !checkedAt) return <span className="fresh">Could not load</span>
+export function LivePill({ checkedAt, error, loading, extra, part }: { part?: boolean; checkedAt: number | null; error?: string | null; loading?: boolean; extra?: string }) {
+  if (error && !checkedAt) return <span className="fresh">{part ? 'Part of this could not load' : 'Could not load'}</span>
   if (!checkedAt) return <span className="fresh">{loading ? 'Checking…' : 'Waiting for data'}</span>
   return (
     <span className="fresh is-live" title={new Date(checkedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}>
@@ -37,6 +37,11 @@ export function LivePill({ checkedAt, error, loading, extra }: { checkedAt: numb
       {extra ? ` · ${extra}` : ''}
     </span>
   )
+}
+
+/* after a failed read: how old the numbers on screen are, or that none are shown */
+export function LastRead({ at, every }: { at: number | null; every: number }) {
+  return at ? <>These numbers were read {ago(at)}; they are removed once they are 30 minutes old.</> : <>Trying again every {every} minutes. No old numbers are shown.</>
 }
 
 export function SnapshotPill({ date }: { date: string }) {

@@ -1,28 +1,10 @@
-import { useEffect, useSyncExternalStore } from 'react'
 import type { TeamFiles } from '../api/excel'
-import { apiFetch } from './session'
+import { createLive } from './live'
 
 type FilesOk = Extract<TeamFiles, { ok: true }>
 export type FileMark = 'new' | 'updated'
 
-type State = {
-  data: FilesOk | null
-  error: string | null
-  loading: boolean
-  checkedAt: number | null
-  marks: Record<string, FileMark> // file id → why it is highlighted
-  firstVisit: boolean
-}
-
-const POLL_MS = 5 * 60_000
 const SEEN_KEY = 'konu.files.seen.v1' // file id → lastModified the founder last saw
-
-let state: State = { data: null, error: null, loading: false, checkedAt: null, marks: {}, firstVisit: false }
-const listeners = new Set<() => void>()
-const emit = (next: Partial<State>) => {
-  state = { ...state, ...next }
-  listeners.forEach((l) => l())
-}
 
 function readSeen(): Record<string, string> | null {
   try {
@@ -55,50 +37,21 @@ function markChanges(d: FilesOk, seen: Record<string, string>): Record<string, F
   return marks
 }
 
-let inflight: Promise<void> | null = null
 let baseline: Record<string, string> | null | undefined // what was seen before this visit
 
-export function refreshFiles(force = false) {
-  if (inflight) return inflight
-  emit({ loading: true })
-  inflight = apiFetch(`/api/excel?files=1${force ? '&fresh=1' : ''}`)
-    .then(async (r) => {
-      const body = (await r.json().catch(() => null)) as TeamFiles | null
-      if (!body) throw new Error(`Server returned ${r.status}`)
-      if (!body.ok) throw new Error(body.error)
-      if (baseline === undefined) baseline = readSeen()
-      const firstVisit = baseline === null
-      // on later checks in the same visit, keep earlier marks and add anything newer
-      const marks = firstVisit ? {} : { ...state.marks, ...markChanges(body, baseline ?? {}) }
-      writeSeen(body)
-      emit({ data: body, error: null, checkedAt: Date.now(), marks, firstVisit })
-    })
-    .catch((e: unknown) => emit({ error: e instanceof Error ? e.message : 'Could not reach SharePoint', checkedAt: Date.now() }))
-    .finally(() => {
-      inflight = null
-      emit({ loading: false })
-    })
-  return inflight
-}
-
-let started = false
-function start() {
-  if (started) return
-  started = true
-  refreshFiles()
-  window.setInterval(() => document.visibilityState === 'visible' && refreshFiles(), POLL_MS)
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (!state.checkedAt || Date.now() - state.checkedAt > 60_000)) refreshFiles()
-  })
-}
-
-export function useFiles(): State {
-  useEffect(start, [])
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb)
-      return () => listeners.delete(cb)
-    },
-    () => state,
-  )
-}
+const live = createLive<TeamFiles, { marks: Record<string, FileMark>; firstVisit: boolean }>({
+  path: '/api/excel?files=1',
+  name: 'SharePoint',
+  poll: 5 * 60_000,
+  empty: { marks: {}, firstVisit: false }, // marks: file id → why it is highlighted
+  onRead: (body, was) => {
+    if (baseline === undefined) baseline = readSeen()
+    const firstVisit = baseline === null
+    // on later checks in the same visit, keep earlier marks and add anything newer
+    const marks = firstVisit ? {} : { ...was.marks, ...markChanges(body, baseline ?? {}) }
+    writeSeen(body)
+    return { marks, firstVisit }
+  },
+})
+export const refreshFiles = live.refresh
+export const useFiles = live.useLive

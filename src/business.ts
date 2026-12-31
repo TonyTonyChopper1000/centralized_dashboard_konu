@@ -1,29 +1,11 @@
-import { useEffect, useSyncExternalStore } from 'react'
 import type { Business, Stage } from '../api/excel'
 import type { Alert, Metric, Status, Team } from './data'
 import { ago, compactRupees, count, rupees, type Change } from './meta'
-import { apiFetch } from './session'
+import { createLive } from './live'
 
 export type BizOk = Extract<Business, { ok: true }>
 
-type State = {
-  data: BizOk | null
-  error: string | null
-  loading: boolean
-  checkedAt: number | null
-  changes: Change[]
-  changedKeys: string[]
-}
-
-const POLL_MS = 3 * 60_000
 const STORE_KEY = 'konu.biz.snapshot.v1'
-
-let state: State = { data: null, error: null, loading: false, checkedAt: null, changes: [], changedKeys: [] }
-const listeners = new Set<() => void>()
-const emit = (next: Partial<State>) => {
-  state = { ...state, ...next }
-  listeners.forEach((l) => l())
-}
 
 /* ---------- what moved since the last check ---------- */
 
@@ -115,50 +97,22 @@ function saveSnapshot(s: Snapshot) {
 
 /* ---------- fetching ---------- */
 
-let inflight: Promise<void> | null = null
-
-export function refreshBusiness(force = false) {
-  if (inflight) return inflight
-  emit({ loading: true })
-  inflight = apiFetch(`/api/excel?business=1${force ? '&fresh=1' : ''}`)
-    .then(async (r) => {
-      const body = (await r.json().catch(() => null)) as Business | null
-      if (!body) throw new Error(`Server returned ${r.status}`)
-      if (!body.ok) throw new Error(body.error)
-      const prev = state.data ? snapshot(state.data) : readSnapshot()
-      const { changes, keys } = prev ? diff(prev, body) : { changes: [], keys: [] }
-      saveSnapshot(snapshot(body))
-      emit({ data: body, error: null, checkedAt: Date.now(), changes: changes.length ? changes : state.changes, changedKeys: keys })
-    })
-    .catch((e: unknown) => emit({ error: e instanceof Error ? e.message : 'Could not reach SharePoint', checkedAt: Date.now() }))
-    .finally(() => {
-      inflight = null
-      emit({ loading: false })
-    })
-  return inflight
-}
-
-let started = false
-function start() {
-  if (started) return
-  started = true
-  refreshBusiness()
-  window.setInterval(() => document.visibilityState === 'visible' && refreshBusiness(), POLL_MS)
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (!state.checkedAt || Date.now() - state.checkedAt > 60_000)) refreshBusiness()
-  })
-}
-
-export function useBusiness(): State {
-  useEffect(start, [])
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb)
-      return () => listeners.delete(cb)
-    },
-    () => state,
-  )
-}
+const live = createLive<Business, { changes: Change[]; changedKeys: string[] }>({
+  path: '/api/excel?business=1',
+  name: 'SharePoint',
+  poll: 3 * 60_000,
+  empty: { changes: [], changedKeys: [] },
+  onDrop: { changes: [], changedKeys: [] },
+  onRead: (body, was) => {
+    const prev = was.data ? snapshot(was.data) : readSnapshot()
+    const { changes, keys } = prev ? diff(prev, body) : { changes: [], keys: [] }
+    saveSnapshot(snapshot(body))
+    // keep the last list of changes on screen until something new moves
+    return { changes: changes.length ? changes : was.changes, changedKeys: keys }
+  },
+})
+export const refreshBusiness = live.refresh
+export const useBusiness = live.useLive
 
 /* ---------- Sales and Finance teams for the ring, previews and Overview ---------- */
 
